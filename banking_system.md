@@ -1,4 +1,35 @@
-## Final Flow
+# ZK ATM App (Client App)
+Frontend UI for ZK-based ATM that talks to the Banking API Gateway (auth, account lookup, withdrawal/deposit, transfers, ...etc) via REST (OAuth2/JWT) using Spring WebClient.
+
+Why Spring WebClient
+- Non-blocking, reactive, well-suited for modern Java UIs.
+- Simple integration in ZK apps (pure Java).
+
+
+## Banking API Gateway:
+
+API Gateway → BVE validation flow (improved)
+
+```text
+API Gateway
+    ↓ (validate request + propagate correlationId)
+→ BVE.validate(txn)  [sync-by-default; optional async with callback]
+    ↓
+├─ if VALID:
+│    → BOS.execute(txn)  (idempotent, retries, circuit-breaker)
+│    → return 200 / success to caller
+│
+├─ if INVALID:
+│    → return appropriate error (4xx/403/422) to caller
+│    → include failure reasons (policy ids, messages) in response
+│
+└─ always (finally):
+      → LamService.enqueueAudit(txn, result)  (async, durable: Kafka)
+      → emit metrics/traces (latency, policy-fail counts)
+```
+
+
+## Banking System Flow
 
 ```
 Client App → API Gateway
@@ -21,22 +52,7 @@ Logs + Audit + Mail Service
   • Insert audit trail + send alert mail
 ```
 
-And **validation-before-CBS execution sequence**:
 
-```
-Client App → API Gateway
-    ↓
-→ BVE.validate(txn) [async or sync]
-    ↓
-if VALID
-   → BOS.execute(txn)
-else
-   → Reject (send error + audit)
-finally
-   → LamService.execute(txn)
-```
-
----
 
 # Banking Validation Engine (BVE)
 
