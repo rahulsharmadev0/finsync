@@ -1,10 +1,11 @@
 # ZK ATM App (Client App)
+
 Frontend UI for ZK-based ATM that talks to the Banking API Gateway (auth, account lookup, withdrawal/deposit, transfers, ...etc) via REST (OAuth2/JWT) using Spring WebClient.
 
 Why Spring WebClient
+
 - Non-blocking, reactive, well-suited for modern Java UIs.
 - Simple integration in ZK apps (pure Java).
-
 
 ## Banking API Gateway:
 
@@ -28,7 +29,6 @@ API Gateway
       → emit metrics/traces (latency, policy-fail counts)
 ```
 
-
 ## Banking System Flow
 
 ```
@@ -51,8 +51,6 @@ Logs + Audit + Mail Service
   • Kafka consumer
   • Insert audit trail + send alert mail
 ```
-
-
 
 # Banking Validation Engine (BVE)
 
@@ -105,7 +103,7 @@ How Drools fits in:
              +-----------+---------------+
                          |
                          v
-            
+
 ```
 
 ---
@@ -265,3 +263,36 @@ Outcome after evaluating a transaction against policies.
 - `failedPolicies`: Failed policy details (ID, rules, reasons).
 - `status`: Disposition (e.g., APPROVED, REJECTED).
 
+---
+
+## Banking Mail Service
+
+One univeral mail service capable to do these feature.
+
+1. otp send on mail and phone no.
+2. Froad detection mail.
+3. Transaction mail.
+
+---
+
+## Core Banking API Gateway
+
+1. Debit, credit & transfer (ACID)
+2. Managing balance
+3. Issusing showing card like ATM (debit), cradit card
+4. ATM pin change service
+5. account detail fetch. ..etc.
+
+---
+
+## ATM Ui interface
+
+user-friendly ATM UX for common banking operations:
+ATM Software:
+
+- Cash Deposit
+- Cash Withdrawal
+- Balance Inquiry
+- Transaction/Bank Statement
+- PIN Change
+- Fund Transfer
