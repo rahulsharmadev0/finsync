@@ -1,0 +1,213 @@
+package com.finsync.bankingsystem.gateway.service;
+
+import com.finsync.bankingsystem.gateway.domain.model.*;
+import com.finsync.bankingsystem.gateway.domain.repository.*;
+import com.finsync.bankingsystem.gateway.dto.*;
+import com.finsync.bankingsystem.gateway.repository.AtmSessionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
+
+/**
+ * Service for ATM authentication and session management.
+ * Handles card validation, PIN verification, and session lifecycle.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AtmAuthService {
+    
+    private final CardRepository cardRepository;
+    private final AccountRepository accountRepository;
+    private final CustomerRepository customerRepository;
+    private final AtmRepository atmRepository;
+    private final AtmSessionRepository sessionRepository;
+    
+    private static final int SESSION_TIMEOUT_SECONDS = 180; // 3 minutes
+    
+    /**
+     * Initialize ATM authentication by validating card details.
+     */
+    @Transactional(readOnly = true)
+    public AuthInitDto.AuthInitResponse initAuth(AuthInitDto.AuthInitRequest request, String certSerial) {
+        log.info("Auth init request: atmId={}, cardNumber=***{}", 
+            request.getAtmId(), 
+            request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+        
+        // Validate ATM exists and is online
+        atmRepository.findByAtmIdAndAtmStatus(request.getAtmId(), Atm.AtmStatus.ONLINE)
+            .orElseThrow(() -> new RuntimeException("ATM not found or offline"));
+        
+        // Find card by card number
+        Card card = cardRepository.findByCardNumber(request.getCardNumber())
+            .orElseThrow(() -> new RuntimeException("Card not found"));
+        
+        // Validate card status
+        if (card.getCardStatus() != Card.CardStatus.ACTIVE) {
+            throw new RuntimeException("Card is not active: " + card.getCardStatus());
+        }
+        
+        // Validate expiry
+        if (card.getExpiryAt().isBefore(java.time.LocalDate.now())) {
+            throw new RuntimeException("Card has expired");
+        }
+        
+        // Get account details
+        Account account = accountRepository.findById(card.getAccountId())
+            .orElseThrow(() -> new RuntimeException("Account not found"));
+        
+        if (account.getAccountStatus() != Account.AccountStatus.ACTIVE) {
+            throw new RuntimeException("Account is not active");
+        }
+        
+        // Get customer details
+        Customer customer = customerRepository.findById(account.getCustomerId())
+            .orElseThrow(() -> new RuntimeException("Customer not found"));
+        
+        // Build masked response
+        return AuthInitDto.AuthInitResponse.builder()
+            .cardHolderName(maskName(customer.getFirstName(), customer.getLastName()))
+            .accountType(account.getAccountType().name())
+            .accountNumber(account.getAccountNumber())
+            .cardNumber(maskCardNumber(card.getCardNumber()))
+            .expiryDate(card.getExpiryAt().format(DateTimeFormatter.ofPattern("MM/dd/yyyy")))
+            .cardStatus(card.getCardStatus().name())
+            .cardType(card.getCardType().name())
+            .status("PENDING_PIN")
+            .build();
+    }
+    
+    /**
+     * Verify PIN and create ATM session.
+     */
+    @Transactional
+    public PinVerificationDto.PinVerificationResponse verifyPin(PinVerificationDto.PinVerificationRequest request, String tlsSessionId, String certThumbprint) {
+        log.info("PIN verification request: atmId={}, cardNumber=***{}", 
+            request.getAtmId(),
+            request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+        
+        // Find card
+        Card card = cardRepository.findByCardNumberAndCardStatus(request.getCardNumber(), Card.CardStatus.ACTIVE)
+            .orElseThrow(() -> new RuntimeException("Card not found or not active"));
+        
+        // TODO: Decrypt and validate PIN via HSM
+        // For now, simple comparison (in production, use HSM)
+        if (!validatePin(card, request.getPin())) {
+            // Increment failed attempts
+            card.setFailedPinAttempts((card.getFailedPinAttempts() == null ? 0 : card.getFailedPinAttempts()) + 1);
+            
+            if (card.getFailedPinAttempts() >= 3) {
+                card.setCardStatus(Card.CardStatus.BLOCKED);
+                card.setBlockedAt(LocalDateTime.now());
+                log.warn("Card blocked due to too many failed PIN attempts: cardNumber=***{}", 
+                    card.getCardNumber().substring(Math.max(0, card.getCardNumber().length() - 4)));
+            }
+            
+            cardRepository.save(card);
+            throw new RuntimeException("Invalid PIN");
+        }
+        
+        // Reset failed attempts on success
+        card.setFailedPinAttempts(0);
+        card.setLastUsedAt(LocalDateTime.now());
+        cardRepository.save(card);
+        
+        // Get account
+        Account account = accountRepository.findById(card.getAccountId())
+            .orElseThrow(() -> new RuntimeException("Account not found"));
+        
+        // Create session
+        String sessionId = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now();
+        
+        AtmSession session = AtmSession.builder()
+            .sessionId(sessionId)
+            .atmId(request.getAtmId())
+            .cardNumber(card.getCardNumber())
+            .accountId(account.getAccountId())
+            .customerId(account.getCustomerId())
+            .tlsSessionId(tlsSessionId)
+            .deviceCertThumbprint(certThumbprint)
+            .createdAt(now)
+            .lastAccessTime(now)
+            .expiresAt(now.plusSeconds(SESSION_TIMEOUT_SECONDS))
+            .expiresInSeconds(SESSION_TIMEOUT_SECONDS)
+            .build();
+        
+        sessionRepository.save(session);
+        
+        log.info("Session created: sessionId={}, atmId={}, accountId={}", 
+            sessionId, request.getAtmId(), account.getAccountId());
+        
+        return PinVerificationDto.PinVerificationResponse.builder()
+            .sessionId(sessionId)
+            .expiresIn(SESSION_TIMEOUT_SECONDS)
+            .accountId(account.getAccountId())
+            .build();
+    }
+    
+    /**
+     * Validate session and return it if valid.
+     */
+    public AtmSession validateSession(String sessionToken, String atmId) {
+        AtmSession session = sessionRepository.findBySessionId(sessionToken)
+            .orElseThrow(() -> new RuntimeException("SESSION_EXPIRED"));
+        
+        if (!session.getAtmId().equals(atmId)) {
+            throw new RuntimeException("Session ATM ID mismatch");
+        }
+        
+        if (!session.isValid()) {
+            sessionRepository.delete(sessionToken);
+            throw new RuntimeException("SESSION_EXPIRED");
+        }
+        
+        // Update last access time
+        session.setLastAccessTime(LocalDateTime.now());
+        sessionRepository.updateLastAccessTime(session);
+        
+        return session;
+    }
+    
+    /**
+     * End ATM session.
+     */
+    public void endSession(String sessionToken, String atmId) {
+        AtmSession session = sessionRepository.findBySessionId(sessionToken)
+            .orElse(null);
+        
+        if (session != null && session.getAtmId().equals(atmId)) {
+            sessionRepository.delete(sessionToken);
+            log.info("Session ended: sessionId={}, atmId={}", sessionToken, atmId);
+        }
+    }
+    
+    // Helper methods
+    
+    private String maskCardNumber(String cardNumber) {
+        if (cardNumber == null || cardNumber.length() < 8) {
+            return cardNumber;
+        }
+        String first6 = cardNumber.substring(0, 6);
+        String last4 = cardNumber.substring(cardNumber.length() - 4);
+        return first6 + "******" + last4;
+    }
+    
+    private String maskName(String firstName, String lastName) {
+        if (firstName == null || firstName.isEmpty()) {
+            return "CUSTOMER";
+        }
+        return firstName.charAt(0) + ". " + (lastName != null ? lastName : "");
+    }
+    
+    private boolean validatePin(Card card, String pin) {
+        // TODO: In production, validate against HSM using vaultPinRef
+        // For now, simple stub - in real implementation, this would call HSM API
+        return pin != null && pin.length() == 4;
+    }
+}

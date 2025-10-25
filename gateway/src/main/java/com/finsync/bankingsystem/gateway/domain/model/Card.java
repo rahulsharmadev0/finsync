@@ -1,0 +1,122 @@
+package com.finsync.bankingsystem.gateway.domain.model;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.relational.core.mapping.Column;
+import org.springframework.data.relational.core.mapping.Table;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Card entity mapped to the `cards` table.
+ * Uses nested static enums for CardType and CardStatus.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+@Table("cards")
+public class Card {
+    // Primary Key
+    @Id
+    @Column("card_id")
+    private String cardId;
+
+    // Account Link
+    @Column("account_id")
+    private String accountId;
+
+    // Card Identifiers
+    @Column("card_number")
+    private String cardNumber;
+
+    @Column("card_type")
+    private CardType cardType;
+
+    // Status
+    @Column("card_status")
+    @Builder.Default
+    private CardStatus cardStatus = CardStatus.PENDING_ACTIVATION;
+
+    // Maximum allowed credit for the card
+    @Column("credit_limit")
+    @Builder.Default
+    private BigDecimal creditLimit = BigDecimal.ZERO;
+
+    // Remaining credit available to spend
+    @Column("available_credit")
+    @Builder.Default
+    private BigDecimal availableCredit = BigDecimal.ZERO;
+
+    @Builder.Default
+    @Column("two_factor_enabled")
+    private Boolean twoFactorEnabled = Boolean.FALSE;
+
+    @Builder.Default
+    @Column("is_virtual")
+    private Boolean isVirtual = Boolean.FALSE;
+
+    @Builder.Default
+    @Column("is_kyc_verified")
+    private Boolean isKycVerified = Boolean.FALSE;
+
+    @Builder.Default
+    @Column("is_international_allowed")
+    private Boolean isInternationalAllowed = Boolean.FALSE;
+
+    @Builder.Default
+    @Column("fraud_flag")
+    private Boolean fraudFlag = Boolean.FALSE;
+
+    @Column("failed_pin_attempts")
+    private Integer failedPinAttempts;
+
+    @Column("vault_pin_ref")
+    private String vaultPinRef; // reference to secure vault/HSM
+
+    @Column("risk_score")
+    private Integer riskScore;
+
+    @Column("network")
+    private String network; // VISA, MASTERCARD, RUPAY, AMEX
+
+    @Column("activated_at")
+    private LocalDateTime activatedAt;
+
+    @Column("blocked_at")
+    private LocalDateTime blockedAt;
+
+    @Column("last_used_at")
+    private LocalDateTime lastUsedAt;
+
+    @Column("issued_at")
+    private LocalDate issuedAt;
+
+    @Column("expiry_at")
+    private LocalDate expiryAt;
+
+    @CreatedDate
+    @Column("created_at")
+    private LocalDateTime createdAt;
+
+    @LastModifiedDate
+    @Column("updated_at")
+    private LocalDateTime updatedAt;
+
+    // Nested static enums for ENUM columns
+    public static enum CardType {
+        CREDIT, DEBIT
+    }
+
+    public static enum CardStatus {
+        ACTIVE, SUSPENDED, CLOSED, EXPIRED, BLOCKED, PENDING_ACTIVATION
+    }
+}
