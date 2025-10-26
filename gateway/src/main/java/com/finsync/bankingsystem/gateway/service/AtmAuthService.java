@@ -2,8 +2,9 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.dto.*;
-import com.finsync.bankingsystem.gateway.repository.AtmSessionRepository;
+import com.finsync.bankingsystem.gateway.dto.AuthInitDto.*;
+import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.*;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,7 @@ public class AtmAuthService {
      * Initialize ATM authentication by validating card details.
      */
     @Transactional(readOnly = true)
-    public AuthInitDto.AuthInitResponse initAuth(AuthInitDto.AuthInitRequest request, String certSerial) {
+    public AuthInitResponse initAuth(AuthInitRequest request, String certSerial) {
         log.info("Auth init request: atmId={}, cardNumber=***{}", 
             request.getAtmId(), 
             request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
@@ -70,7 +71,7 @@ public class AtmAuthService {
             .orElseThrow(() -> new RuntimeException("Customer not found"));
         
         // Build masked response
-        return AuthInitDto.AuthInitResponse.builder()
+        return AuthInitResponse.builder()
             .cardHolderName(maskName(customer.getFirstName(), customer.getLastName()))
             .accountType(account.getAccountType().name())
             .accountNumber(account.getAccountNumber())
@@ -86,7 +87,7 @@ public class AtmAuthService {
      * Verify PIN and create ATM session.
      */
     @Transactional
-    public PinVerificationDto.PinVerificationResponse verifyPin(PinVerificationDto.PinVerificationRequest request, String tlsSessionId, String certThumbprint) {
+    public PinVerificationResponse verifyPin(PinVerificationRequest request, String tlsSessionId, String certThumbprint) {
         log.info("PIN verification request: atmId={}, cardNumber=***{}", 
             request.getAtmId(),
             request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
@@ -144,7 +145,7 @@ public class AtmAuthService {
         log.info("Session created: sessionId={}, atmId={}, accountId={}", 
             sessionId, request.getAtmId(), account.getAccountId());
         
-        return PinVerificationDto.PinVerificationResponse.builder()
+        return PinVerificationResponse.builder()
             .sessionId(sessionId)
             .expiresIn(SESSION_TIMEOUT_SECONDS)
             .accountId(account.getAccountId())

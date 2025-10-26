@@ -152,3 +152,16 @@ VALUES
 INSERT INTO atm (atm_id, address, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled)
 VALUES 
 ('ATM1234', 'MG Road, Bangalore', 'OFFSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, TRUE);
+
+-- Idempotency Record Table (to persist idempotency state atomically with DB transactions)
+CREATE TABLE IF NOT EXISTS idempotency_record (
+    atm_id VARCHAR(50) NOT NULL,
+    idempotency_key VARCHAR(255) NOT NULL,
+    session_id VARCHAR(50),
+    transaction_id VARCHAR(50),
+    status VARCHAR(50) NOT NULL,
+    response TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME,
+    PRIMARY KEY (atm_id, idempotency_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,4 +1,4 @@
-package com.finsync.bankingsystem.gateway.repository;
+package com.finsync.bankingsystem.gateway.domain.repository;
 
 import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
 import java.util.Optional;
+import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
 
 /**
  * Redis-based repository for idempotency key management.
@@ -19,13 +20,15 @@ import java.util.Optional;
 @Slf4j
 @Repository
 @RequiredArgsConstructor
-public class IdempotencyRepository {
+public class IdempotencyRedisRepository {
     
     private static final String IDEMPOTENCY_KEY_PREFIX = "idempotency:";
     private static final Duration DEFAULT_TTL = Duration.ofHours(24); // 24 hours retention
     
     private final RedisTemplate<String, String> redisTemplate;
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper objectMapper = new ObjectMapper()
+        .registerModule(new JavaTimeModule())
+        .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     
     /**
      * Save idempotency record to Redis
@@ -61,6 +64,26 @@ public class IdempotencyRepository {
             return Optional.empty();
         }
     }
+
+    /**
+     * Atomically claim an idempotency key with a placeholder record (e.g., IN_PROGRESS).
+     * Returns true if the claim succeeded and the caller can proceed; false if key already exists.
+     */
+    public boolean claimIfAbsent(IdempotencyRecord placeholder) {
+        try {
+            String key = IDEMPOTENCY_KEY_PREFIX + placeholder.getAtmId() + ":" + placeholder.getIdempotencyKey();
+            String value = objectMapper.writeValueAsString(placeholder);
+            Boolean success = redisTemplate.opsForValue().setIfAbsent(key, value, DEFAULT_TTL);
+            if (Boolean.TRUE.equals(success)) {
+                log.info("Idempotency key claimed: key={}", placeholder.getIdempotencyKey());
+                return true;
+            }
+            return false;
+        } catch (JsonProcessingException e) {
+            log.error("Error serializing idempotency placeholder", e);
+            return false;
+        }
+    }
     
     /**
      * Check if idempotency key exists
@@ -68,5 +91,14 @@ public class IdempotencyRepository {
     public boolean exists(String atmId, String idempotencyKey) {
         String key = IDEMPOTENCY_KEY_PREFIX + atmId + ":" + idempotencyKey;
         return Boolean.TRUE.equals(redisTemplate.hasKey(key));
+    }
+
+    /**
+     * Delete idempotency key (used to rollback placeholder claims when downstream failure occurs).
+     */
+    public void delete(String atmId, String idempotencyKey) {
+        String key = IDEMPOTENCY_KEY_PREFIX + atmId + ":" + idempotencyKey;
+        redisTemplate.delete(key);
+        log.info("Idempotency key deleted: atmId={}, key={}", atmId, idempotencyKey);
     }
 }

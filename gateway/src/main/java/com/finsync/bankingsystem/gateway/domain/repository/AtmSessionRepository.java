@@ -1,4 +1,4 @@
-package com.finsync.bankingsystem.gateway.repository;
+package com.finsync.bankingsystem.gateway.domain.repository;
 
 import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -10,6 +10,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -25,7 +26,9 @@ public class AtmSessionRepository {
     private static final Duration DEFAULT_TTL = Duration.ofMinutes(3); // 3 minutes as per spec
     
     private final RedisTemplate<String, String> redisTemplate;
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper objectMapper = new ObjectMapper()
+        .registerModule(new JavaTimeModule())
+        .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     
     /**
      * Save ATM session to Redis with TTL
@@ -74,7 +77,31 @@ public class AtmSessionRepository {
      * Update session last access time
      */
     public void updateLastAccessTime(AtmSession session) {
-        save(session); // Re-save with updated timestamp and refresh TTL
+        // Ensure last access time and expiresAt are updated together so the
+        // serialized session and Redis TTL stay in sync.
+        LocalDateTime now = LocalDateTime.now();
+        session.setLastAccessTime(now);
+
+        // If session contains an expiresInSeconds value, compute a new expiresAt
+        // so the in-object expiration matches the Redis TTL. Otherwise fall
+        // back to DEFAULT_TTL semantics.
+        if (session.getExpiresInSeconds() != null && session.getExpiresInSeconds() > 0) {
+            session.setExpiresAt(now.plusSeconds(session.getExpiresInSeconds()));
+            // Write with TTL matching the session's expiresInSeconds
+            try {
+                String key = SESSION_KEY_PREFIX + session.getSessionId();
+                String value = objectMapper.writeValueAsString(session);
+                redisTemplate.opsForValue().set(key, value, Duration.ofSeconds(session.getExpiresInSeconds()));
+                log.debug("Session refreshed with custom TTL: sessionId={}, ttlSeconds={}", session.getSessionId(), session.getExpiresInSeconds());
+            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                log.error("Error serializing session during refresh", e);
+                throw new RuntimeException("Failed to refresh session", e);
+            }
+            return;
+        }
+
+        // Fallback: preserve existing save behavior which uses DEFAULT_TTL
+        save(session);
     }
     
     /**
