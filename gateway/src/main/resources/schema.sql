@@ -1,5 +1,22 @@
--- Database Schema for Banking System ATM Gateway
--- This schema supports the ATM-Flow.md design
+-- ============================================================================
+-- Banking System ATM Gateway - Complete Database Schema
+-- ============================================================================
+-- Version: 2.0
+-- Created: October 27, 2025
+-- Description: Complete schema with tables, indexes, constraints, and test data
+-- ============================================================================
+
+-- Drop existing tables in correct order to handle foreign keys
+DROP TABLE IF EXISTS idempotency_record;
+DROP TABLE IF EXISTS transaction;
+DROP TABLE IF EXISTS cards;
+DROP TABLE IF EXISTS account;
+DROP TABLE IF EXISTS atm;
+DROP TABLE IF EXISTS customer;
+
+-- ============================================================================
+-- CORE TABLES
+-- ============================================================================
 
 -- Customer Table
 CREATE TABLE IF NOT EXISTS customer (
@@ -23,10 +40,14 @@ CREATE TABLE IF NOT EXISTS customer (
     customer_status ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED', 'CLOSED') DEFAULT 'ACTIVE',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    -- Indexes for performance
     INDEX idx_customer_number (customer_number),
     INDEX idx_email (email),
-    INDEX idx_phone (phone)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    INDEX idx_phone (phone),
+    INDEX idx_customer_status (customer_status),
+    INDEX idx_kyc_status (kyc_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Customer master data';
 
 -- Account Table
 CREATE TABLE IF NOT EXISTS account (
@@ -43,10 +64,17 @@ CREATE TABLE IF NOT EXISTS account (
     closed_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (customer_id) REFERENCES customer(customer_id),
+    
+    -- Foreign Keys
+    FOREIGN KEY (customer_id) REFERENCES customer(customer_id) ON DELETE RESTRICT,
+    
+    -- Indexes for performance
     INDEX idx_account_number (account_number),
-    INDEX idx_customer_id (customer_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    INDEX idx_customer_id (customer_id),
+    INDEX idx_account_status (account_status),
+    INDEX idx_account_type (account_type),
+    INDEX idx_balance (balance)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Account master data';
 
 -- Cards Table
 CREATE TABLE IF NOT EXISTS cards (
@@ -73,11 +101,18 @@ CREATE TABLE IF NOT EXISTS cards (
     expiry_at DATE,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (account_id) REFERENCES account(account_id),
+    
+    -- Foreign Keys
+    FOREIGN KEY (account_id) REFERENCES account(account_id) ON DELETE RESTRICT,
+    
+    -- Indexes for performance
     INDEX idx_card_number (card_number),
     INDEX idx_account_id (account_id),
-    INDEX idx_card_status (card_status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    INDEX idx_card_status (card_status),
+    INDEX idx_card_type (card_type),
+    INDEX idx_expiry_at (expiry_at),
+    INDEX idx_network (network)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Debit and Credit cards';
 
 -- ATM Table
 CREATE TABLE IF NOT EXISTS atm (
@@ -99,8 +134,13 @@ CREATE TABLE IF NOT EXISTS atm (
     last_cash_refilled_at DATETIME,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_atm_status (atm_status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    
+    -- Indexes for performance
+    INDEX idx_atm_status (atm_status),
+    INDEX idx_atm_type (atm_type),
+    INDEX idx_branch_id (branch_id),
+    INDEX idx_cash_balance (current_cash_balance)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ATM machines metadata';
 
 -- Transaction Table
 CREATE TABLE IF NOT EXISTS transaction (
@@ -123,35 +163,21 @@ CREATE TABLE IF NOT EXISTS transaction (
     remarks TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (sender_account_id) REFERENCES account(account_id),
-    FOREIGN KEY (receiver_account_id) REFERENCES account(account_id),
+    
+    -- Foreign Keys
+    FOREIGN KEY (sender_account_id) REFERENCES account(account_id) ON DELETE RESTRICT,
+    FOREIGN KEY (receiver_account_id) REFERENCES account(account_id) ON DELETE RESTRICT,
+    
+    -- Indexes for performance
     INDEX idx_sender_account (sender_account_id),
     INDEX idx_receiver_account (receiver_account_id),
     INDEX idx_transaction_status (transaction_status),
-    INDEX idx_created_at (created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Sample Data Insertion (for testing)
-
--- Insert sample customer
-INSERT INTO customer (customer_id, customer_number, first_name, last_name, email, phone, customer_status, kyc_status, date_of_birth, gender)
-VALUES 
-('CUST-001', 'CN1001', 'Rahul', 'Sharma', 'rahul.sharma@example.com', '9876543210', 'ACTIVE', 'APPROVED', '1990-05-15', 'MALE');
-
--- Insert sample account
-INSERT INTO account (account_id, account_number, customer_id, account_type, account_status, balance, hold_amount, opened_at)
-VALUES 
-('ACCT-100392', '78012421422', 'CUST-001', 'SAVINGS', 'ACTIVE', 50000.00, 0.00, NOW());
-
--- Insert sample card
-INSERT INTO cards (card_id, account_id, card_number, card_type, card_status, vault_pin_ref, network, issued_at, expiry_at, is_kyc_verified)
-VALUES 
-('CARD-001', 'ACCT-100392', '5234567890123456', 'DEBIT', 'ACTIVE', 'HSM_REF_001', 'MASTERCARD', '2024-01-01', '2028-12-12', TRUE);
-
--- Insert sample ATM
-INSERT INTO atm (atm_id, address, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled)
-VALUES 
-('ATM1234', 'MG Road, Bangalore', 'OFFSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, TRUE);
+    INDEX idx_transaction_type (transaction_type),
+    INDEX idx_channel_type (channel_type),
+    INDEX idx_channel_id (channel_id),
+    INDEX idx_created_at (created_at),
+    INDEX idx_amount (amount)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Transaction history and audit trail';
 
 -- Idempotency Record Table (to persist idempotency state atomically with DB transactions)
 CREATE TABLE IF NOT EXISTS idempotency_record (
@@ -163,5 +189,163 @@ CREATE TABLE IF NOT EXISTS idempotency_record (
     response TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     expires_at DATETIME,
-    PRIMARY KEY (atm_id, idempotency_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    
+    -- Composite Primary Key for idempotency
+    PRIMARY KEY (atm_id, idempotency_key),
+    
+    -- Indexes for performance
+    INDEX idx_transaction_id (transaction_id),
+    INDEX idx_status (status),
+    INDEX idx_expires_at (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Idempotency tracking for duplicate prevention';
+
+-- ============================================================================
+-- SAMPLE DATA FOR TESTING
+-- ============================================================================
+
+-- Insert sample customers (10 customers)
+INSERT INTO customer (customer_id, customer_number, first_name, last_name, email, phone, customer_status, kyc_status, date_of_birth, gender, address, city, state, postal_code, country, kyc_approved_date, kyc_document_type, kyc_document_number)
+VALUES 
+('CUST-001', 'CN1001', 'Rahul', 'Sharma', 'rahul.sharma@example.com', '9876543210', 'ACTIVE', 'APPROVED', '1990-05-15', 'MALE', '123 MG Road', 'Bangalore', 'Karnataka', '560001', 'India', NOW(), 'AADHAAR', 'AADHAAR-001'),
+('CUST-002', 'CN1002', 'Priya', 'Patel', 'priya.patel@example.com', '9876543211', 'ACTIVE', 'APPROVED', '1992-08-20', 'FEMALE', '456 Linking Road', 'Mumbai', 'Maharashtra', '400050', 'India', NOW(), 'AADHAAR', 'AADHAAR-002'),
+('CUST-003', 'CN1003', 'Amit', 'Kumar', 'amit.kumar@example.com', '9876543212', 'ACTIVE', 'APPROVED', '1988-03-10', 'MALE', '789 Park Street', 'Kolkata', 'West Bengal', '700016', 'India', NOW(), 'PAN', 'PAN-003'),
+('CUST-004', 'CN1004', 'Sneha', 'Reddy', 'sneha.reddy@example.com', '9876543213', 'ACTIVE', 'APPROVED', '1995-11-25', 'FEMALE', '321 Jubilee Hills', 'Hyderabad', 'Telangana', '500033', 'India', NOW(), 'AADHAAR', 'AADHAAR-004'),
+('CUST-005', 'CN1005', 'Vikram', 'Singh', 'vikram.singh@example.com', '9876543214', 'ACTIVE', 'APPROVED', '1987-07-30', 'MALE', '654 Connaught Place', 'New Delhi', 'Delhi', '110001', 'India', NOW(), 'AADHAAR', 'AADHAAR-005'),
+('CUST-006', 'CN1006', 'Ananya', 'Iyer', 'ananya.iyer@example.com', '9876543215', 'ACTIVE', 'PENDING', '1993-02-14', 'FEMALE', '987 Anna Salai', 'Chennai', 'Tamil Nadu', '600002', 'India', NULL, 'AADHAAR', 'AADHAAR-006'),
+('CUST-007', 'CN1007', 'Rohan', 'Mehta', 'rohan.mehta@example.com', '9876543216', 'INACTIVE', 'APPROVED', '1991-09-05', 'MALE', '147 Ashram Road', 'Ahmedabad', 'Gujarat', '380009', 'India', NOW(), 'PAN', 'PAN-007'),
+('CUST-008', 'CN1008', 'Kavya', 'Nair', 'kavya.nair@example.com', '9876543217', 'ACTIVE', 'APPROVED', '1994-12-18', 'FEMALE', '258 Marine Drive', 'Kochi', 'Kerala', '682011', 'India', NOW(), 'AADHAAR', 'AADHAAR-008'),
+('CUST-009', 'CN1009', 'Arjun', 'Gupta', 'arjun.gupta@example.com', '9876543218', 'ACTIVE', 'APPROVED', '1989-04-22', 'MALE', '369 Civil Lines', 'Jaipur', 'Rajasthan', '302006', 'India', NOW(), 'AADHAAR', 'AADHAAR-009'),
+('CUST-010', 'CN1010', 'Isha', 'Desai', 'isha.desai@example.com', '9876543219', 'ACTIVE', 'APPROVED', '1996-06-08', 'FEMALE', '741 Boat Club Road', 'Pune', 'Maharashtra', '411001', 'India', NOW(), 'PAN', 'PAN-010');
+
+-- Insert sample accounts (15 accounts - some customers have multiple accounts)
+INSERT INTO account (account_id, account_number, customer_id, branch_id, account_type, account_status, balance, hold_amount, currency, opened_at)
+VALUES 
+-- Customer 1 accounts
+('ACCT-001', '1001234567890', 'CUST-001', 'BRANCH-001', 'SAVINGS', 'ACTIVE', 50000.00, 0.00, 'INR', NOW()),
+('ACCT-002', '1001234567891', 'CUST-001', 'BRANCH-001', 'CURRENT', 'ACTIVE', 150000.00, 5000.00, 'INR', NOW()),
+-- Customer 2 accounts
+('ACCT-003', '1002345678901', 'CUST-002', 'BRANCH-002', 'SAVINGS', 'ACTIVE', 75000.00, 0.00, 'INR', NOW()),
+-- Customer 3 accounts
+('ACCT-004', '1003456789012', 'CUST-003', 'BRANCH-003', 'SAVINGS', 'ACTIVE', 120000.00, 0.00, 'INR', NOW()),
+('ACCT-005', '1003456789013', 'CUST-003', 'BRANCH-003', 'CURRENT', 'ACTIVE', 250000.00, 10000.00, 'INR', NOW()),
+-- Customer 4 accounts
+('ACCT-006', '1004567890123', 'CUST-004', 'BRANCH-004', 'SAVINGS', 'ACTIVE', 45000.00, 0.00, 'INR', NOW()),
+-- Customer 5 accounts
+('ACCT-007', '1005678901234', 'CUST-005', 'BRANCH-001', 'CURRENT', 'ACTIVE', 180000.00, 0.00, 'INR', NOW()),
+('ACCT-008', '1005678901235', 'CUST-005', 'BRANCH-001', 'SAVINGS', 'ACTIVE', 95000.00, 0.00, 'INR', NOW()),
+-- Customer 6 accounts
+('ACCT-009', '1006789012345', 'CUST-006', 'BRANCH-005', 'SAVINGS', 'FROZEN', 30000.00, 0.00, 'INR', NOW()),
+-- Customer 7 accounts
+('ACCT-010', '1007890123456', 'CUST-007', 'BRANCH-002', 'SAVINGS', 'INACTIVE', 25000.00, 0.00, 'INR', NOW()),
+-- Customer 8 accounts
+('ACCT-011', '1008901234567', 'CUST-008', 'BRANCH-006', 'SAVINGS', 'ACTIVE', 85000.00, 0.00, 'INR', NOW()),
+-- Customer 9 accounts
+('ACCT-012', '1009012345678', 'CUST-009', 'BRANCH-001', 'CURRENT', 'ACTIVE', 200000.00, 15000.00, 'INR', NOW()),
+-- Customer 10 accounts
+('ACCT-013', '1010123456789', 'CUST-010', 'BRANCH-003', 'SAVINGS', 'ACTIVE', 65000.00, 0.00, 'INR', NOW()),
+('ACCT-014', '1010123456790', 'CUST-010', 'BRANCH-003', 'CURRENT', 'ACTIVE', 135000.00, 0.00, 'INR', NOW()),
+-- Additional test account with high balance
+('ACCT-015', '1011234567890', 'CUST-001', 'BRANCH-001', 'SAVINGS', 'ACTIVE', 500000.00, 0.00, 'INR', NOW());
+
+-- Insert sample cards (20 cards - mix of debit and credit)
+INSERT INTO cards (card_id, account_id, card_number, card_type, card_status, credit_limit, available_credit, vault_pin_ref, network, issued_at, expiry_at, is_kyc_verified, is_international_allowed, two_factor_enabled)
+VALUES 
+-- Debit cards
+('CARD-001', 'ACCT-001', '4532123456789001', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_001', 'VISA', '2024-01-01', '2029-01-01', TRUE, FALSE, TRUE),
+('CARD-002', 'ACCT-002', '5234567890123002', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_002', 'MASTERCARD', '2024-01-15', '2029-01-15', TRUE, TRUE, TRUE),
+('CARD-003', 'ACCT-003', '6011123456789003', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_003', 'RUPAY', '2024-02-01', '2029-02-01', TRUE, FALSE, FALSE),
+('CARD-004', 'ACCT-004', '4532234567890004', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_004', 'VISA', '2024-02-15', '2029-02-15', TRUE, FALSE, TRUE),
+('CARD-005', 'ACCT-005', '5234678901234005', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_005', 'MASTERCARD', '2024-03-01', '2029-03-01', TRUE, TRUE, TRUE),
+('CARD-006', 'ACCT-006', '6011234567890006', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_006', 'RUPAY', '2024-03-15', '2029-03-15', TRUE, FALSE, FALSE),
+('CARD-007', 'ACCT-007', '4532345678901007', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_007', 'VISA', '2024-04-01', '2029-04-01', TRUE, TRUE, TRUE),
+('CARD-008', 'ACCT-008', '5234789012340008', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_008', 'MASTERCARD', '2024-04-15', '2029-04-15', TRUE, FALSE, TRUE),
+('CARD-009', 'ACCT-009', '6011345678900009', 'DEBIT', 'BLOCKED', 0.00, 0.00, 'HSM_PIN_009', 'RUPAY', '2024-05-01', '2029-05-01', TRUE, FALSE, FALSE),
+('CARD-010', 'ACCT-010', '4532456789010010', 'DEBIT', 'SUSPENDED', 0.00, 0.00, 'HSM_PIN_010', 'VISA', '2024-05-15', '2029-05-15', TRUE, FALSE, FALSE),
+('CARD-011', 'ACCT-011', '5234890123400011', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_011', 'MASTERCARD', '2024-06-01', '2029-06-01', TRUE, FALSE, TRUE),
+('CARD-012', 'ACCT-012', '6011456789000012', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_012', 'RUPAY', '2024-06-15', '2029-06-15', TRUE, FALSE, TRUE),
+('CARD-013', 'ACCT-013', '4532567890100013', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_013', 'VISA', '2024-07-01', '2029-07-01', TRUE, TRUE, TRUE),
+('CARD-014', 'ACCT-014', '5234901234000014', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_014', 'MASTERCARD', '2024-07-15', '2029-07-15', TRUE, TRUE, TRUE),
+('CARD-015', 'ACCT-015', '6011567890000015', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'HSM_PIN_015', 'RUPAY', '2024-08-01', '2029-08-01', TRUE, FALSE, FALSE),
+-- Credit cards
+('CARD-016', 'ACCT-002', '3782345678901016', 'CREDIT', 'ACTIVE', 100000.00, 100000.00, 'HSM_PIN_016', 'AMEX', '2024-01-01', '2029-01-01', TRUE, TRUE, TRUE),
+('CARD-017', 'ACCT-005', '3782456789012017', 'CREDIT', 'ACTIVE', 150000.00, 145000.00, 'HSM_PIN_017', 'AMEX', '2024-02-01', '2029-02-01', TRUE, TRUE, TRUE),
+('CARD-018', 'ACCT-007', '5234567890123018', 'CREDIT', 'ACTIVE', 200000.00, 180000.00, 'HSM_PIN_018', 'MASTERCARD', '2024-03-01', '2029-03-01', TRUE, TRUE, TRUE),
+('CARD-019', 'ACCT-012', '4532678901234019', 'CREDIT', 'ACTIVE', 250000.00, 250000.00, 'HSM_PIN_019', 'VISA', '2024-04-01', '2029-04-01', TRUE, TRUE, TRUE),
+('CARD-020', 'ACCT-014', '5234012345678020', 'CREDIT', 'ACTIVE', 120000.00, 115000.00, 'HSM_PIN_020', 'MASTERCARD', '2024-05-01', '2029-05-01', TRUE, TRUE, TRUE);
+
+-- Insert sample ATMs (12 ATMs across different locations)
+INSERT INTO atm (atm_id, address, geo_coordinates, branch_id, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_cash_refilled_at)
+VALUES 
+('ATM-BLR-001', 'MG Road, Bangalore', '12.9716,77.5946', 'BRANCH-001', 'ONSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-BLR-002', 'Koramangala, Bangalore', '12.9279,77.6271', 'BRANCH-001', 'OFFSITE', 'ONLINE', 2000000.00, 1200000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
+('ATM-MUM-001', 'Andheri West, Mumbai', '19.1136,72.8697', 'BRANCH-002', 'ONSITE', 'ONLINE', 3000000.00, 2500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-MUM-002', 'Bandra, Mumbai', '19.0596,72.8295', 'BRANCH-002', 'OFFSITE', 'ONLINE', 2000000.00, 900000.00, TRUE, FALSE, TRUE, TRUE, FALSE, NOW()),
+('ATM-DEL-001', 'Connaught Place, Delhi', '28.6315,77.2167', 'BRANCH-001', 'ONSITE', 'ONLINE', 2500000.00, 1800000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-DEL-002', 'Karol Bagh, Delhi', '28.6519,77.1909', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 500000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
+('ATM-HYD-001', 'Jubilee Hills, Hyderabad', '17.4239,78.4738', 'BRANCH-004', 'ONSITE', 'ONLINE', 2000000.00, 1600000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-CHN-001', 'T Nagar, Chennai', '13.0418,80.2341', 'BRANCH-005', 'OFFSITE', 'ONLINE', 2000000.00, 1100000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
+('ATM-KOL-001', 'Park Street, Kolkata', '22.5549,88.3514', 'BRANCH-003', 'ONSITE', 'ONLINE', 2000000.00, 1300000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-PUN-001', 'FC Road, Pune', '18.5204,73.8567', 'BRANCH-003', 'OFFSITE', 'MAINTENANCE', 2000000.00, 800000.00, FALSE, FALSE, FALSE, FALSE, FALSE, NOW()),
+('ATM-AHM-001', 'Ashram Road, Ahmedabad', '23.0225,72.5714', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 1400000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
+('ATM-BLR-003', 'Whitefield, Bangalore', '12.9698,77.7499', 'BRANCH-001', 'OFFSITE', 'OUT_OF_SERVICE', 2000000.00, 0.00, FALSE, FALSE, FALSE, FALSE, FALSE, NULL);
+
+-- Insert sample transactions (30 transactions for testing)
+INSERT INTO transaction (transaction_id, sender_account_id, receiver_account_id, transaction_type, amount, currency, channel_type, channel_id, transaction_status, sender_balance_before, sender_balance_after, receiver_balance_before, receiver_balance_after, remarks, created_at)
+VALUES 
+-- Withdrawals
+('TXN-001', 'ACCT-001', NULL, 'WITHDRAWAL', 5000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', 55000.00, 50000.00, NULL, NULL, 'ATM Withdrawal at ATM-BLR-001', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+('TXN-002', 'ACCT-003', NULL, 'WITHDRAWAL', 10000.00, 'INR', 'ATM', 'ATM-MUM-001', 'APPROVED', 85000.00, 75000.00, NULL, NULL, 'ATM Withdrawal at ATM-MUM-001', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+('TXN-003', 'ACCT-004', NULL, 'WITHDRAWAL', 8000.00, 'INR', 'ATM', 'ATM-KOL-001', 'APPROVED', 128000.00, 120000.00, NULL, NULL, 'ATM Withdrawal at ATM-KOL-001', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+('TXN-004', 'ACCT-007', NULL, 'WITHDRAWAL', 15000.00, 'INR', 'ATM', 'ATM-DEL-001', 'APPROVED', 195000.00, 180000.00, NULL, NULL, 'ATM Withdrawal at ATM-DEL-001', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+('TXN-005', 'ACCT-011', NULL, 'WITHDRAWAL', 7000.00, 'INR', 'ATM', 'ATM-CHN-001', 'APPROVED', 92000.00, 85000.00, NULL, NULL, 'ATM Withdrawal at ATM-CHN-001', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+-- Deposits
+('TXN-006', NULL, 'ACCT-001', 'DEPOSIT', 20000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', NULL, NULL, 30000.00, 50000.00, 'ATM Deposit at ATM-BLR-001', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+('TXN-007', NULL, 'ACCT-006', 'DEPOSIT', 15000.00, 'INR', 'ATM', 'ATM-HYD-001', 'APPROVED', NULL, NULL, 30000.00, 45000.00, 'ATM Deposit at ATM-HYD-001', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+('TXN-008', NULL, 'ACCT-008', 'DEPOSIT', 25000.00, 'INR', 'ATM', 'ATM-BLR-002', 'APPROVED', NULL, NULL, 70000.00, 95000.00, 'ATM Deposit at ATM-BLR-002', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+-- Transfers
+('TXN-009', 'ACCT-002', 'ACCT-003', 'TRANSFER', 10000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', 160000.00, 150000.00, 65000.00, 75000.00, 'ATM Transfer', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+('TXN-010', 'ACCT-005', 'ACCT-004', 'TRANSFER', 20000.00, 'INR', 'ATM', 'ATM-KOL-001', 'APPROVED', 270000.00, 250000.00, 100000.00, 120000.00, 'ATM Transfer', DATE_SUB(NOW(), INTERVAL 4 DAY)),
+('TXN-011', 'ACCT-012', 'ACCT-013', 'TRANSFER', 15000.00, 'INR', 'ATM', 'ATM-DEL-001', 'APPROVED', 215000.00, 200000.00, 50000.00, 65000.00, 'ATM Transfer', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+('TXN-012', 'ACCT-014', 'ACCT-008', 'TRANSFER', 5000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', 140000.00, 135000.00, 90000.00, 95000.00, 'ATM Transfer', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+-- UPI Transactions
+('TXN-013', 'ACCT-001', 'ACCT-006', 'TRANSFER', 3000.00, 'INR', 'UPI', 'UPI-001', 'APPROVED', 53000.00, 50000.00, 42000.00, 45000.00, 'UPI Payment', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('TXN-014', 'ACCT-003', 'ACCT-011', 'TRANSFER', 5000.00, 'INR', 'UPI', 'UPI-002', 'APPROVED', 80000.00, 75000.00, 80000.00, 85000.00, 'UPI Payment', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+-- NEFT Transactions
+('TXN-015', 'ACCT-007', 'ACCT-012', 'TRANSFER', 25000.00, 'INR', 'NEFT', 'NEFT-001', 'APPROVED', 205000.00, 180000.00, 175000.00, 200000.00, 'NEFT Transfer', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+('TXN-016', 'ACCT-014', 'ACCT-001', 'TRANSFER', 10000.00, 'INR', 'NEFT', 'NEFT-002', 'APPROVED', 145000.00, 135000.00, 40000.00, 50000.00, 'NEFT Transfer', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+-- Failed Transactions
+('TXN-017', 'ACCT-006', NULL, 'WITHDRAWAL', 50000.00, 'INR', 'ATM', 'ATM-HYD-001', 'DECLINED', 45000.00, 45000.00, NULL, NULL, 'Insufficient funds', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+('TXN-018', 'ACCT-010', NULL, 'WITHDRAWAL', 5000.00, 'INR', 'ATM', 'ATM-MUM-002', 'FAILED', 25000.00, 25000.00, NULL, NULL, 'Account inactive', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+-- Recent transactions (last 24 hours)
+('TXN-019', 'ACCT-001', NULL, 'WITHDRAWAL', 2000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', 52000.00, 50000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 12 HOUR)),
+('TXN-020', 'ACCT-003', NULL, 'WITHDRAWAL', 3000.00, 'INR', 'ATM', 'ATM-MUM-001', 'APPROVED', 78000.00, 75000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 8 HOUR)),
+('TXN-021', 'ACCT-004', 'ACCT-013', 'TRANSFER', 5000.00, 'INR', 'UPI', 'UPI-003', 'APPROVED', 125000.00, 120000.00, 60000.00, 65000.00, 'UPI Payment', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+('TXN-022', 'ACCT-007', NULL, 'WITHDRAWAL', 10000.00, 'INR', 'ATM', 'ATM-DEL-001', 'APPROVED', 190000.00, 180000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
+('TXN-023', NULL, 'ACCT-011', 'DEPOSIT', 15000.00, 'INR', 'ATM', 'ATM-CHN-001', 'APPROVED', NULL, NULL, 70000.00, 85000.00, 'ATM Deposit', DATE_SUB(NOW(), INTERVAL 3 HOUR)),
+('TXN-024', 'ACCT-012', 'ACCT-001', 'TRANSFER', 8000.00, 'INR', 'NEFT', 'NEFT-003', 'APPROVED', 208000.00, 200000.00, 42000.00, 50000.00, 'NEFT Transfer', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+('TXN-025', 'ACCT-014', NULL, 'WITHDRAWAL', 5000.00, 'INR', 'ATM', 'ATM-BLR-002', 'APPROVED', 140000.00, 135000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 1 HOUR)),
+-- Additional test transactions
+('TXN-026', 'ACCT-015', NULL, 'WITHDRAWAL', 50000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', 550000.00, 500000.00, NULL, NULL, 'Large ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 6 HOUR)),
+('TXN-027', 'ACCT-005', 'ACCT-015', 'TRANSFER', 100000.00, 'INR', 'RTGS', 'RTGS-001', 'APPROVED', 350000.00, 250000.00, 400000.00, 500000.00, 'RTGS Transfer', DATE_SUB(NOW(), INTERVAL 3 DAY)),
+('TXN-028', 'ACCT-002', NULL, 'WITHDRAWAL', 20000.00, 'INR', 'ATM', 'ATM-BLR-001', 'APPROVED', 170000.00, 150000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 5 HOUR)),
+('TXN-029', 'ACCT-008', 'ACCT-003', 'TRANSFER', 10000.00, 'INR', 'UPI', 'UPI-004', 'APPROVED', 105000.00, 95000.00, 65000.00, 75000.00, 'UPI Payment', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
+('TXN-030', 'ACCT-013', NULL, 'WITHDRAWAL', 4000.00, 'INR', 'ATM', 'ATM-BLR-002', 'APPROVED', 69000.00, 65000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 30 MINUTE));
+
+-- ============================================================================
+-- DATA VERIFICATION AND STATISTICS
+-- ============================================================================
+
+-- Display summary statistics
+SELECT 'Database Setup Complete!' AS Status;
+SELECT COUNT(*) AS Total_Customers FROM customer;
+SELECT COUNT(*) AS Total_Accounts FROM account;
+SELECT COUNT(*) AS Total_Cards FROM cards;
+SELECT COUNT(*) AS Total_ATMs FROM atm;
+SELECT COUNT(*) AS Total_Transactions FROM transaction;
+SELECT SUM(balance) AS Total_Balance_In_System FROM account WHERE account_status = 'ACTIVE';
+SELECT COUNT(*) AS Active_Cards FROM cards WHERE card_status = 'ACTIVE';
+SELECT COUNT(*) AS Online_ATMs FROM atm WHERE atm_status = 'ONLINE';
+
+-- ============================================================================
+-- END OF SCHEMA
+-- ============================================================================

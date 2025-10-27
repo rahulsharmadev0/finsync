@@ -41,3 +41,14 @@ Their should be a User Session b/w ATM with server
 
 ---
 
+Unused dependencies:
+
+- org.springframework.boot:spring-boot-starter-amqp
+- org.springframework.boot:spring-boot-starter-data-jdbc
+- org.springframework.boot:spring-boot-starter-data-redis-reactive
+- org.springframework.boot:spring-boot-starter-security
+- org.springframework.boot:spring-boot-starter-web
+- org.springframework.boot:spring-boot-starter-test
+- io.projectreactor:reactor-test
+- org.springframework.amqp:spring-rabbit-test
+- org.springframework.security:spring-security-test

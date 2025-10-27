@@ -58,7 +58,8 @@ public class AtmTransactionService {
             throw new RuntimeException("Insufficient cash in ATM");
         }
 
-        // Attempt to claim idempotency key atomically (fast cross-node guard)
+        // Step 1: Try to create DB placeholder first (DB is source of truth)
+        // This provides the strongest guarantee against race conditions
         IdempotencyRecord placeholder = IdempotencyRecord.builder()
                 .idempotencyKey(idempotencyKey)
                 .atmId(request.getAtmId())
@@ -68,59 +69,54 @@ public class AtmTransactionService {
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
 
-        boolean claimed = idempotencyRepository.claimIfAbsent(placeholder);
-        if (!claimed) {
-            // Redis indicates key exists. Try Redis first, then fall back to DB.
-            Optional<IdempotencyRecord> existingRedis = idempotencyRepository.findByAtmIdAndKey(request.getAtmId(),
-                    idempotencyKey);
-            if (existingRedis.isPresent()) {
-                if ("SUCCESS".equals(existingRedis.get().getStatus())) {
-                    log.info("Idempotent request detected (redis), returning cached response");
-                    return deserializeResponse(existingRedis.get().getResponse(), WithdrawResponse.class);
-                } else {
-                    throw new RuntimeException("REQUEST_IN_PROGRESS");
-                }
-            }
-
-            // Fall back to DB check in case Redis entry is missing but DB has authoritative
-            // record.
-            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKey(request.getAtmId(),
-                    idempotencyKey);
-            if (existingDb.isPresent()) {
-                if ("SUCCESS".equals(existingDb.get().getStatus())) {
-                    log.info("Idempotent request detected (db), returning cached response");
-                    return deserializeResponse(existingDb.get().getResponse(), WithdrawResponse.class);
-                } else {
-                    throw new RuntimeException("REQUEST_IN_PROGRESS");
-                }
-            }
-
-            throw new RuntimeException("IDEMPOTENCY_CLAIM_FAILED");
-        }
-
-        // We claimed the key in Redis. Persist a placeholder row in the DB within the
-        // transaction
-        // so the DB becomes the source-of-truth for idempotency. If DB insert fails, we
-        // must
-        // release the Redis claim so others can proceed.
         boolean inserted = idempotencyJdbcRepository.insertPlaceholder(placeholder);
         if (!inserted) {
-            // Another node/process likely inserted the DB record concurrently; release the
-            // Redis claim
-            idempotencyRepository.delete(request.getAtmId(), idempotencyKey);
-            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKey(request.getAtmId(),
-                    idempotencyKey);
+            // Database insert failed - another transaction already has this key
+            // Use row-level lock to safely read the existing record
+            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
+                request.getAtmId(), idempotencyKey);
+            
             if (existingDb.isPresent()) {
-                if ("SUCCESS".equals(existingDb.get().getStatus())) {
-                    return deserializeResponse(existingDb.get().getResponse(), WithdrawResponse.class);
-                } else {
+                IdempotencyRecord existing = existingDb.get();
+                if ("SUCCESS".equals(existing.getStatus())) {
+                    log.info("Idempotent request detected (DB), returning cached response");
+                    return deserializeResponse(existing.getResponse(), WithdrawResponse.class);
+                } else if ("IN_PROGRESS".equals(existing.getStatus())) {
+                    // Another transaction is processing this request
+                    log.warn("Concurrent request detected for idempotency key: {}", idempotencyKey);
                     throw new RuntimeException("REQUEST_IN_PROGRESS");
+                } else if ("FAILED".equals(existing.getStatus())) {
+                    // Previous attempt failed - allow retry by deleting the record
+                    log.info("Previous request failed, allowing retry for key: {}", idempotencyKey);
+                    idempotencyJdbcRepository.deleteByAtmIdAndKey(request.getAtmId(), idempotencyKey);
+                    throw new RuntimeException("PREVIOUS_REQUEST_FAILED_RETRY");
                 }
             }
             throw new RuntimeException("IDEMPOTENCY_DB_INSERT_FAILED");
         }
+        
+        // Step 2: Optimistically cache in Redis for faster subsequent checks
+        // Redis failure is non-critical since DB is authoritative
+        try {
+            idempotencyRepository.claimIfAbsent(placeholder);
+        } catch (Exception e) {
+            log.warn("Failed to cache idempotency in Redis, continuing with DB-only: {}", e.getMessage());
+        }
 
-        // Atomically decrement account balance in DB to avoid race conditions
+        // Execute transaction with proper error handling and cleanup
+        try {
+            return executeWithdrawal(request, session, atm, idempotencyKey);
+        } catch (Exception e) {
+            // Mark as failed in DB and cleanup Redis on error
+            handleTransactionFailure(request.getAtmId(), idempotencyKey, e);
+            throw e;
+        }
+    }
+
+    /**
+     * Execute the actual withdrawal logic (extracted for better error handling)
+     */
+    private WithdrawResponse executeWithdrawal(WithdrawRequest request, AtmSession session, Atm atm, String idempotencyKey) {
         boolean updated = accountJdbcRepository.decrementBalanceIfSufficient(session.getAccountId(),
                 request.getAmount());
         if (!updated) {
@@ -194,7 +190,7 @@ public class AtmTransactionService {
             throw new RuntimeException("Cash deposit not enabled on this ATM");
         }
 
-        // Attempt to claim idempotency key atomically
+        // Step 1: Try to create DB placeholder first (DB is source of truth)
         IdempotencyRecord depositPlaceholder = IdempotencyRecord.builder()
                 .idempotencyKey(idempotencyKey)
                 .atmId(request.getAtmId())
@@ -204,28 +200,58 @@ public class AtmTransactionService {
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
 
-        boolean depositClaimed = idempotencyRepository.claimIfAbsent(depositPlaceholder);
-        if (!depositClaimed) {
-            Optional<IdempotencyRecord> existing = idempotencyRepository.findByAtmIdAndKey(request.getAtmId(),
-                    idempotencyKey);
-            if (existing.isPresent()) {
-                if ("SUCCESS".equals(existing.get().getStatus())) {
-                    log.info("Idempotent request detected, returning cached response");
-                    return deserializeResponse(existing.get().getResponse(), DepositResponse.class);
-                } else {
+        boolean inserted = idempotencyJdbcRepository.insertPlaceholder(depositPlaceholder);
+        if (!inserted) {
+            // Database insert failed - check for existing record with row lock
+            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
+                request.getAtmId(), idempotencyKey);
+            
+            if (existingDb.isPresent()) {
+                IdempotencyRecord existing = existingDb.get();
+                if ("SUCCESS".equals(existing.getStatus())) {
+                    log.info("Idempotent deposit request detected (DB), returning cached response");
+                    return deserializeResponse(existing.getResponse(), DepositResponse.class);
+                } else if ("IN_PROGRESS".equals(existing.getStatus())) {
+                    log.warn("Concurrent deposit request detected for key: {}", idempotencyKey);
                     throw new RuntimeException("REQUEST_IN_PROGRESS");
+                } else if ("FAILED".equals(existing.getStatus())) {
+                    log.info("Previous deposit failed, allowing retry for key: {}", idempotencyKey);
+                    idempotencyJdbcRepository.deleteByAtmIdAndKey(request.getAtmId(), idempotencyKey);
+                    throw new RuntimeException("PREVIOUS_REQUEST_FAILED_RETRY");
                 }
             }
-            throw new RuntimeException("IDEMPOTENCY_CLAIM_FAILED");
+            throw new RuntimeException("IDEMPOTENCY_DB_INSERT_FAILED");
+        }
+        
+        // Step 2: Optimistically cache in Redis
+        try {
+            idempotencyRepository.claimIfAbsent(depositPlaceholder);
+        } catch (Exception e) {
+            log.warn("Failed to cache deposit idempotency in Redis: {}", e.getMessage());
         }
 
-        // Atomically increment receiver's balance and read balances
+        // Execute transaction with proper error handling
+        try {
+            return executeDeposit(request, session, atm, idempotencyKey);
+        } catch (Exception e) {
+            handleTransactionFailure(request.getAtmId(), idempotencyKey, e);
+            throw e;
+        }
+    }
+
+    /**
+     * Execute the actual deposit logic
+     */
+    private DepositResponse executeDeposit(DepositRequest request, AtmSession session, Atm atm, String idempotencyKey) {
+        // Load account first
         Account account = accountRepository.findById(session.getAccountId())
                 .orElseThrow(() -> new RuntimeException("Account not found"));
 
-        BigDecimal balanceAfter = accountJdbcRepository.getBalance(account.getAccountId()).add(request.getAmount());
-        // Update receiver (account associated with session)
+        // Atomically increment balance
         accountJdbcRepository.incrementBalance(account.getAccountId(), request.getAmount());
+        
+        // Read balances after update
+        BigDecimal balanceAfter = accountJdbcRepository.getBalance(account.getAccountId());
         BigDecimal balanceBefore = balanceAfter.subtract(request.getAmount());
 
         // Update ATM cash balance
@@ -279,7 +305,7 @@ public class AtmTransactionService {
         // Validate session
         AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
 
-        // Attempt to claim idempotency key atomically
+        // Step 1: Try to create DB placeholder first (DB is source of truth)
         IdempotencyRecord transferPlaceholder = IdempotencyRecord.builder()
                 .idempotencyKey(idempotencyKey)
                 .atmId(request.getAtmId())
@@ -289,21 +315,49 @@ public class AtmTransactionService {
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
 
-        boolean transferClaimed = idempotencyRepository.claimIfAbsent(transferPlaceholder);
-        if (!transferClaimed) {
-            Optional<IdempotencyRecord> existing = idempotencyRepository.findByAtmIdAndKey(request.getAtmId(),
-                    idempotencyKey);
-            if (existing.isPresent()) {
-                if ("SUCCESS".equals(existing.get().getStatus())) {
-                    log.info("Idempotent request detected, returning cached response");
-                    return deserializeResponse(existing.get().getResponse(), TransferResponse.class);
-                } else {
+        boolean inserted = idempotencyJdbcRepository.insertPlaceholder(transferPlaceholder);
+        if (!inserted) {
+            // Database insert failed - check for existing record with row lock
+            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
+                request.getAtmId(), idempotencyKey);
+            
+            if (existingDb.isPresent()) {
+                IdempotencyRecord existing = existingDb.get();
+                if ("SUCCESS".equals(existing.getStatus())) {
+                    log.info("Idempotent transfer request detected (DB), returning cached response");
+                    return deserializeResponse(existing.getResponse(), TransferResponse.class);
+                } else if ("IN_PROGRESS".equals(existing.getStatus())) {
+                    log.warn("Concurrent transfer request detected for key: {}", idempotencyKey);
                     throw new RuntimeException("REQUEST_IN_PROGRESS");
+                } else if ("FAILED".equals(existing.getStatus())) {
+                    log.info("Previous transfer failed, allowing retry for key: {}", idempotencyKey);
+                    idempotencyJdbcRepository.deleteByAtmIdAndKey(request.getAtmId(), idempotencyKey);
+                    throw new RuntimeException("PREVIOUS_REQUEST_FAILED_RETRY");
                 }
             }
-            throw new RuntimeException("IDEMPOTENCY_CLAIM_FAILED");
+            throw new RuntimeException("IDEMPOTENCY_DB_INSERT_FAILED");
+        }
+        
+        // Step 2: Optimistically cache in Redis
+        try {
+            idempotencyRepository.claimIfAbsent(transferPlaceholder);
+        } catch (Exception e) {
+            log.warn("Failed to cache transfer idempotency in Redis: {}", e.getMessage());
         }
 
+        // Execute transaction with proper error handling
+        try {
+            return executeTransfer(request, session, idempotencyKey);
+        } catch (Exception e) {
+            handleTransactionFailure(request.getAtmId(), idempotencyKey, e);
+            throw e;
+        }
+    }
+
+    /**
+     * Execute the actual transfer logic
+     */
+    private TransferResponse executeTransfer(TransferRequest request, AtmSession session, String idempotencyKey) {
         // Get sender account and receiver account
         Account senderAccount = accountRepository.findById(session.getAccountId())
                 .orElseThrow(() -> new RuntimeException("Sender account not found"));
@@ -408,8 +462,14 @@ public class AtmTransactionService {
             // Update DB record to SUCCESS inside the current transaction. This makes DB the
             // authoritative store for idempotency and prevents replay if the app crashes
             // after commit.
-            idempotencyJdbcRepository.markSuccess(atmId, idempotencyKey, txnId, responseJson,
+            boolean updated = idempotencyJdbcRepository.markSuccess(atmId, idempotencyKey, txnId, responseJson,
                     LocalDateTime.now().plusHours(24));
+            
+            if (!updated) {
+                log.warn("Failed to mark idempotency record as SUCCESS - record may have been modified: atmId={}, key={}", 
+                    atmId, idempotencyKey);
+                // This shouldn't happen in normal flow, but log for debugging
+            }
 
             // Prepare a Redis record and publish it after the transaction successfully
             // commits.
@@ -432,6 +492,8 @@ public class AtmTransactionService {
                         public void afterCommit() {
                             try {
                                 idempotencyRepository.save(record);
+                                log.debug("Idempotency record published to Redis after commit: atmId={}, key={}", 
+                                    atmId, idempotencyKey);
                             } catch (Exception e) {
                                 // Log but do not interrupt; DB remains authoritative.
                                 log.error("Failed to publish idempotency record to Redis after commit", e);
@@ -440,6 +502,7 @@ public class AtmTransactionService {
                     });
         } catch (Exception e) {
             log.error("Error storing idempotency record", e);
+            // Don't throw - this is a best-effort cache update
         }
     }
 
@@ -449,6 +512,27 @@ public class AtmTransactionService {
         } catch (Exception e) {
             log.error("Error deserializing response", e);
             throw new RuntimeException("Failed to deserialize cached response");
+        }
+    }
+    
+    /**
+     * Handle transaction failure by marking idempotency record as failed and cleaning up Redis.
+     * This allows the client to retry the request if needed.
+     */
+    private void handleTransactionFailure(String atmId, String idempotencyKey, Exception exception) {
+        try {
+            String errorMessage = exception.getMessage();
+            // Mark as failed in DB (this happens within the same transaction, so it will rollback too)
+            // But we do it for tracking purposes in case of partial commits
+            idempotencyJdbcRepository.markFailed(atmId, idempotencyKey, errorMessage);
+            
+            // Cleanup Redis to allow retry
+            idempotencyRepository.delete(atmId, idempotencyKey);
+            
+            log.info("Idempotency record marked as failed and cleaned up: atmId={}, key={}, error={}", 
+                atmId, idempotencyKey, errorMessage);
+        } catch (Exception e) {
+            log.error("Failed to cleanup idempotency record after transaction failure", e);
         }
     }
 }

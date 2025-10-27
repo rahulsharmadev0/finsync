@@ -1,0 +1,179 @@
+package com.finsync.bankingsystem.gateway.controller;
+
+import com.finsync.bankingsystem.gateway.domain.model.Account;
+import com.finsync.bankingsystem.gateway.domain.model.Customer;
+import com.finsync.bankingsystem.gateway.dto.account.AccountResponse;
+import com.finsync.bankingsystem.gateway.dto.common.MetaData;
+import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
+import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequest;
+import com.finsync.bankingsystem.gateway.dto.customer.CustomerResponse;
+import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequest;
+import com.finsync.bankingsystem.gateway.service.AccountService;
+import com.finsync.bankingsystem.gateway.service.CustomerService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * REST Controller for customer management operations.
+ * Provides CRUD operations for customer profiles and related data.
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/customers")
+@RequiredArgsConstructor
+public class CustomerController {
+    
+    private final CustomerService customerService;
+    private final AccountService accountService;
+    
+    /**
+     * Create a new customer.
+     * 
+     * POST /api/customers
+     * 
+     * @param request Customer creation request
+     * @return Created customer details
+     */
+    @PostMapping
+    public ResponseEntity<SuccessResponse<CustomerResponse>> createCustomer(
+            @RequestBody CreateCustomerRequest request,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
+        
+        String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
+        log.info("Creating customer - RequestID: {}, Email: {}", actualRequestId, request.getEmail());
+        
+        Customer customer = customerService.createCustomer(request);
+        CustomerResponse response = CustomerResponse.fromEntity(customer);
+        
+        MetaData metadata = MetaData.builder()
+                .requestId(actualRequestId)
+                .build();
+        
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(SuccessResponse.of(response, metadata));
+    }
+    
+    /**
+     * Get customer details by ID.
+     * 
+     * GET /api/customers/{id}
+     * 
+     * @param customerId Customer ID
+     * @return Customer details
+     */
+    @GetMapping("/{customerId}")
+    public ResponseEntity<SuccessResponse<CustomerResponse>> getCustomer(
+            @PathVariable String customerId,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
+        
+        String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
+        log.info("Getting customer - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
+        
+        Customer customer = customerService.getCustomer(customerId);
+        CustomerResponse response = CustomerResponse.fromEntity(customer);
+        
+        MetaData metadata = MetaData.builder()
+                .requestId(actualRequestId)
+                .build();
+        
+        return ResponseEntity.ok(SuccessResponse.of(response, metadata));
+    }
+    
+    /**
+     * Update customer details.
+     * 
+     * PUT /api/customers/{id}
+     * 
+     * @param customerId Customer ID
+     * @param request Update request
+     * @return Updated customer details
+     */
+    @PutMapping("/{customerId}")
+    public ResponseEntity<SuccessResponse<CustomerResponse>> updateCustomer(
+            @PathVariable String customerId,
+            @RequestBody UpdateCustomerRequest request,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
+        
+        String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
+        log.info("Updating customer - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
+        
+        Customer customer = customerService.updateCustomer(customerId, request);
+        CustomerResponse response = CustomerResponse.fromEntity(customer);
+        
+        MetaData metadata = MetaData.builder()
+                .requestId(actualRequestId)
+                .build();
+        
+        return ResponseEntity.ok(SuccessResponse.of(response, metadata));
+    }
+    
+    /**
+     * Search customers by email, phone, or customer number.
+     * 
+     * GET /api/customers/search?email=...&phone=...&customerNumber=...
+     * 
+     * @param email Email address (optional)
+     * @param phone Phone number (optional)
+     * @param customerNumber Customer number (optional)
+     * @return List of matching customers
+     */
+    @GetMapping("/search")
+    public ResponseEntity<SuccessResponse<List<CustomerResponse>>> searchCustomers(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) String customerNumber,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
+        
+        String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
+        log.info("Searching customers - RequestID: {}", actualRequestId);
+        
+        List<Customer> customers = customerService.searchCustomers(email, phone, customerNumber);
+        List<CustomerResponse> responses = customers.stream()
+                .map(CustomerResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        MetaData metadata = MetaData.builder()
+                .requestId(actualRequestId)
+                .totalRecords((long) responses.size())
+                .build();
+        
+        return ResponseEntity.ok(SuccessResponse.of(responses, metadata));
+    }
+    
+    /**
+     * Get all accounts for a customer.
+     * 
+     * GET /api/customers/{id}/accounts
+     * 
+     * @param customerId Customer ID
+     * @return List of customer accounts
+     */
+    @GetMapping("/{customerId}/accounts")
+    public ResponseEntity<SuccessResponse<List<AccountResponse>>> getCustomerAccounts(
+            @PathVariable String customerId,
+            @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
+        
+        String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
+        log.info("Getting customer accounts - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
+        
+        List<Account> accounts = accountService.getCustomerAccounts(customerId);
+        List<AccountResponse> responses = accounts.stream()
+                .map(AccountResponse::fromEntity)
+                .collect(Collectors.toList());
+        
+        MetaData metadata = MetaData.builder()
+                .requestId(actualRequestId)
+                .totalRecords((long) responses.size())
+                .build();
+        
+        return ResponseEntity.ok(SuccessResponse.of(responses, metadata));
+    }
+}
