@@ -5,11 +5,16 @@ import com.finsync.bankingsystem.gateway.domain.model.Card;
 import com.finsync.bankingsystem.gateway.domain.model.Card.CardStatus;
 import com.finsync.bankingsystem.gateway.domain.model.Card.CardType;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
+import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
+import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
+import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom;
 import com.finsync.bankingsystem.gateway.dto.card.CardResponse;
 import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequest;
+import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
 import com.finsync.bankingsystem.gateway.exception.AccountException;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CardException;
@@ -41,6 +46,8 @@ public class CardService {
     private final CardRepository cardRepository;
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
+    private final TransactionRepository transactionRepository;
+    private final TransactionRepositoryCustom transactionRepositoryCustom;
     private final PasswordEncoder passwordEncoder;
     
     private static final int MAX_CARDS_PER_ACCOUNT = 5;
@@ -215,6 +222,119 @@ public class CardService {
         return cards.stream()
                 .map(this::toCardResponse)
                 .toList();
+    }
+    
+    /**
+     * Get all transactions for a card.
+     * 
+     * Retrieves transaction history for the account associated with the card.
+     * Returns the last 50 transactions by default.
+     * 
+     * Business Rules:
+     * - Card must exist
+     * - Transactions include both sent and received for the card's account
+     * - Returns transactions in descending order (most recent first)
+     * 
+     * @param cardId Card ID
+     * @return List of transactions for the card's account
+     * @throws BusinessException if card not found
+     */
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> getCardTransactions(String cardId) {
+        log.info("Fetching transactions for card: {}", cardId);
+        
+        if (cardId == null || cardId.isBlank()) {
+            throw new BusinessException(CardException.CARD_NOT_FOUND);
+        }
+        
+        // Fetch card to get account ID
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new BusinessException(CardException.CARD_NOT_FOUND));
+        
+        String accountId = card.getAccountId();
+        log.info("Card {} is linked to account: {}", maskCardNumber(card.getCardNumber()), accountId);
+        
+        // Delegate to custom repository for data access
+        List<Transaction> transactions = transactionRepositoryCustom.findByAccount(accountId, 50);
+        
+        if (transactions.isEmpty()) {
+            log.info("No transactions found for card: {}", cardId);
+            return List.of();
+        }
+        
+        log.info("Found {} transactions for card: {}", transactions.size(), cardId);
+        
+        return transactions.stream()
+                .map(TransactionResponse::fromEntity)
+                .toList();
+    }
+    
+    /**
+     * Get card transactions with filtering and pagination.
+     * 
+     * Retrieves transaction history for the account associated with the card,
+     * applying filters and pagination parameters.
+     * 
+     * Business Rules:
+     * - Card must exist
+     * - Transactions include both sent and received for the card's account
+     * - All filters are optional and can be combined
+     * - Returns transactions in descending order (most recent first)
+     * - Pagination prevents memory overflow for large datasets
+     * 
+     * @param cardId Card ID
+     * @param filterRequest Filter and pagination parameters
+     * @return Paginated response with transactions and metadata
+     * @throws BusinessException if card not found or filters invalid
+     */
+    @Transactional(readOnly = true)
+    public PaginatedResponse<TransactionResponse> getCardTransactionsWithFilters(
+            String cardId, 
+            com.finsync.bankingsystem.gateway.dto.card.CardTransactionFilterRequest filterRequest) {
+        
+        log.info("Fetching filtered transactions for card: {} with filters: {}", cardId, filterRequest);
+        
+        if (cardId == null || cardId.isBlank()) {
+            throw new BusinessException(CardException.CARD_NOT_FOUND);
+        }
+        
+        // Fetch card to get account ID
+        Card card = cardRepository.findById(cardId)
+                .orElseThrow(() -> new BusinessException(CardException.CARD_NOT_FOUND));
+        
+        String accountId = card.getAccountId();
+        log.info("Card {} is linked to account: {}", maskCardNumber(card.getCardNumber()), accountId);
+        
+        // Delegate to custom repository for complex query
+        PaginatedResponse<Transaction> transactionPage = transactionRepositoryCustom.findByAccountWithFilters(
+                accountId,
+                filterRequest.getTransactionType(),
+                filterRequest.getTransactionStatus(),
+                filterRequest.getChannelType(),
+                filterRequest.getMinAmount(),
+                filterRequest.getMaxAmount(),
+                filterRequest.getStartDate(),
+                filterRequest.getEndDate(),
+                filterRequest.getPage(),
+                filterRequest.getSize()
+        );
+        
+        // Convert to DTOs
+        List<TransactionResponse> responses = transactionPage.getData().stream()
+                .map(TransactionResponse::fromEntity)
+                .toList();
+        
+        log.info("Found {} transactions out of {} total for card: {}", 
+                 responses.size(), transactionPage.getTotalRecords(), cardId);
+        
+        // Return strongly-typed paginated response
+        return PaginatedResponse.<TransactionResponse>builder()
+                .data(responses)
+                .totalRecords(transactionPage.getTotalRecords())
+                .page(transactionPage.getPage())
+                .pageSize(transactionPage.getPageSize())
+                .totalPages(transactionPage.getTotalPages())
+                .build();
     }
     
     /**
@@ -414,4 +534,5 @@ public class CardService {
                 .createdAt(card.getCreatedAt())
                 .build();
     }
+    
 }

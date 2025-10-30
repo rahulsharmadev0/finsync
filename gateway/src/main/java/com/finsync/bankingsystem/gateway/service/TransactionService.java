@@ -10,16 +10,11 @@ import com.finsync.bankingsystem.gateway.exception.TransactionException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,7 +27,7 @@ import java.util.List;
 public class TransactionService {
     
     private final TransactionRepository transactionRepository;
-    private final JdbcTemplate jdbcTemplate;
+    private final com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom transactionRepositoryCustom;
     
     /**
      * Get transaction by ID.
@@ -95,8 +90,8 @@ public class TransactionService {
             throw new RuntimeException("Account ID is required");
         }
         
-        // Get transactions where account is sender or receiver
-        List<Transaction> transactions = findTransactionsByAccount(accountId, 50);
+        // Delegate to custom repository for data access
+        List<Transaction> transactions = transactionRepositoryCustom.findByAccount(accountId, 50);
         
         if (transactions.isEmpty()) {
             log.warn("No transactions found for account: {}", accountId);
@@ -110,111 +105,40 @@ public class TransactionService {
     }
     
     /**
-     * Search transactions with multiple filters.
+     * Search transactions with multiple filters and pagination.
      * 
      * @param searchRequest Search criteria
-     * @return List of matching transactions
+     * @return Paginated response with matching transactions
      * @throws TransactionException if search criteria is invalid
      */
     @Transactional(readOnly = true)
-    public List<TransactionResponse> searchTransactions(TransactionSearchRequest searchRequest) {
+    public com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> searchTransactions(
+            TransactionSearchRequest searchRequest) {
         log.info("Searching transactions with criteria: {}", searchRequest);
         
         // Validate search criteria
         validateSearchRequest(searchRequest);
         
-        // Build dynamic query
-        StringBuilder sql = new StringBuilder("SELECT * FROM transaction WHERE 1=1");
-        List<Object> params = new ArrayList<>();
+        // Delegate to custom repository for complex query
+        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<Transaction> paginatedResult = 
+                transactionRepositoryCustom.searchTransactions(searchRequest);
         
-        // Apply filters
-        if (searchRequest.getAccountId() != null && !searchRequest.getAccountId().isBlank()) {
-            sql.append(" AND (sender_account_id = ? OR receiver_account_id = ?)");
-            params.add(searchRequest.getAccountId());
-            params.add(searchRequest.getAccountId());
-        }
+        // Convert to DTOs
+        List<TransactionResponse> responses = paginatedResult.getData().stream()
+                .map(TransactionResponse::fromEntity)
+                .toList();
         
-        if (searchRequest.getTransactionType() != null) {
-            sql.append(" AND transaction_type = ?");
-            params.add(searchRequest.getTransactionType().name());
-        }
+        log.info("Found {} transactions out of {} total matching search criteria", 
+                responses.size(), paginatedResult.getTotalRecords());
         
-        if (searchRequest.getTransactionStatus() != null) {
-            sql.append(" AND transaction_status = ?");
-            params.add(searchRequest.getTransactionStatus().name());
-        }
-        
-        if (searchRequest.getChannelType() != null) {
-            sql.append(" AND channel_type = ?");
-            params.add(searchRequest.getChannelType().name());
-        }
-        
-        if (searchRequest.getCurrency() != null && !searchRequest.getCurrency().isBlank()) {
-            sql.append(" AND currency = ?");
-            params.add(searchRequest.getCurrency());
-        }
-        
-        if (searchRequest.getMinAmount() != null) {
-            sql.append(" AND amount >= ?");
-            params.add(searchRequest.getMinAmount());
-        }
-        
-        if (searchRequest.getMaxAmount() != null) {
-            sql.append(" AND amount <= ?");
-            params.add(searchRequest.getMaxAmount());
-        }
-        
-        if (searchRequest.getStartDate() != null) {
-            sql.append(" AND created_at >= ?");
-            params.add(searchRequest.getStartDate());
-        }
-        
-        if (searchRequest.getEndDate() != null) {
-            sql.append(" AND created_at <= ?");
-            params.add(searchRequest.getEndDate());
-        }
-        
-        // Add ordering and pagination
-        sql.append(" ORDER BY created_at DESC");
-        
-        int offset = searchRequest.getPage() * searchRequest.getSize();
-        sql.append(" LIMIT ? OFFSET ?");
-        params.add(searchRequest.getSize());
-        params.add(offset);
-        
-        log.debug("Executing search query: {} with params: {}", sql, params);
-        
-        try {
-            List<Transaction> transactions = jdbcTemplate.query(
-                    sql.toString(),
-                    new TransactionRowMapper(),
-                    params.toArray()
-            );
-            
-            log.info("Found {} transactions matching search criteria", transactions.size());
-            
-            return transactions.stream()
-                    .map(TransactionResponse::fromEntity)
-                    .toList();
-                    
-        } catch (Exception e) {
-            log.error("Error executing transaction search query", e);
-            throw new RuntimeException(TransactionException.SEARCH_QUERY_FAILED.getMessage(), e);
-        }
-    }
-    
-    /**
-     * Find transactions by account (sender or receiver).
-     */
-    private List<Transaction> findTransactionsByAccount(String accountId, int limit) {
-        String sql = """
-            SELECT * FROM transaction 
-            WHERE sender_account_id = ? OR receiver_account_id = ? 
-            ORDER BY created_at DESC 
-            LIMIT ?
-        """;
-        
-        return jdbcTemplate.query(sql, new TransactionRowMapper(), accountId, accountId, limit);
+        // Return strongly-typed paginated response
+        return com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse.<TransactionResponse>builder()
+                .data(responses)
+                .totalRecords(paginatedResult.getTotalRecords())
+                .page(paginatedResult.getPage())
+                .pageSize(paginatedResult.getPageSize())
+                .totalPages(paginatedResult.getTotalPages())
+                .build();
     }
     
     /**
@@ -252,39 +176,4 @@ public class TransactionService {
         }
     }
     
-    /**
-     * RowMapper for Transaction entity.
-     */
-    private static class TransactionRowMapper implements RowMapper<Transaction> {
-        @Override
-        public Transaction mapRow(ResultSet rs, int rowNum) throws SQLException {
-            return Transaction.builder()
-                    .transactionId(rs.getString("transaction_id"))
-                    .senderAccountId(rs.getString("sender_account_id"))
-                    .receiverAccountId(rs.getString("receiver_account_id"))
-                    .transactionType(Transaction.TransactionType.valueOf(rs.getString("transaction_type")))
-                    .amount(rs.getBigDecimal("amount"))
-                    .currency(rs.getString("currency"))
-                    .channelType(Transaction.ChannelType.valueOf(rs.getString("channel_type")))
-                    .channelId(rs.getString("channel_id"))
-                    .transactionStatus(Transaction.TransactionStatus.valueOf(rs.getString("transaction_status")))
-                    .geoLocation(rs.getString("geo_location"))
-                    .ipAddress(rs.getString("ip_address"))
-                    .deviceId(rs.getString("device_id"))
-                    .senderBalanceBefore(getBigDecimalOrNull(rs, "sender_balance_before"))
-                    .senderBalanceAfter(getBigDecimalOrNull(rs, "sender_balance_after"))
-                    .receiverBalanceBefore(getBigDecimalOrNull(rs, "receiver_balance_before"))
-                    .receiverBalanceAfter(getBigDecimalOrNull(rs, "receiver_balance_after"))
-                    .remarks(rs.getString("remarks"))
-                    .createdAt(rs.getTimestamp("created_at").toLocalDateTime())
-                    .updatedAt(rs.getTimestamp("updated_at") != null ? 
-                            rs.getTimestamp("updated_at").toLocalDateTime() : null)
-                    .build();
-        }
-        
-        private static BigDecimal getBigDecimalOrNull(ResultSet rs, String columnName) throws SQLException {
-            BigDecimal value = rs.getBigDecimal(columnName);
-            return rs.wasNull() ? null : value;
-        }
-    }
 }

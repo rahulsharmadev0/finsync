@@ -24,7 +24,8 @@ import java.time.LocalDateTime;
  * - email: Masked email (r***@example.com).
  * - phone: Masked phone (XXXX-XX-1234).
  * - address, city, state, postalCode, country: Address details.
- * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED, INCOMPLETE).
+ * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED,
+ * INCOMPLETE).
  * - kycApprovedDate: KYC approval timestamp.
  * - kycDocumentType: Document type used for verification (AADHAAR, PAN, etc.).
  * - customerStatus: Account status (ACTIVE, INACTIVE, SUSPENDED, CLOSED).
@@ -36,110 +37,35 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CustomerResponse {
-    
-    /**
-     * Customer ID (internal identifier).
-     */
     private String customerId;
-    
-    /**
-     * Customer number (public-facing identifier).
-     */
     private String customerNumber;
-    
-    /**
-     * First name.
-     */
     private String firstName;
-    
-    /**
-     * Last name.
-     */
     private String lastName;
-    
-    /**
-     * Date of birth.
-     */
+
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateOfBirth;
     
-    /**
-     * Gender.
-     */
     private String gender;
-    
-    /**
-     * Email address (partially masked: r***@example.com).
-     */
     private String email;
-    
-    /**
-     * Phone number (partially masked: +91-XXXX-XX-1234).
-     */
     private String phone;
-    
-    /**
-     * Full address.
-     */
     private String address;
-    
-    /**
-     * City.
-     */
     private String city;
-    
-    /**
-     * State.
-     */
     private String state;
-    
-    /**
-     * Postal code.
-     */
     private String postalCode;
-    
-    /**
-     * Country.
-     */
     private String country;
-    
-    /**
-     * KYC status.
-     */
     private String kycStatus;
-    
-    /**
-     * KYC approved date.
-     */
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime kycApprovedDate;
-    
-    /**
-     * KYC document type (e.g., AADHAAR, PAN).
-     * Not exposed in full response for security.
-     */
     private String kycDocumentType;
-    
-    /**
-     * Customer status.
-     */
     private String customerStatus;
-    
-    /**
-     * Account creation timestamp.
-     */
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
-    
-    /**
-     * Last update timestamp.
-     */
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime updatedAt;
-    
-    /**
-     * Convert domain Customer entity to CustomerResponse DTO.
-     */
+
     public static CustomerResponse fromEntity(Customer customer) {
         return CustomerResponse.builder()
                 .customerId(customer.getCustomerId())
@@ -163,7 +89,7 @@ public class CustomerResponse {
                 .updatedAt(customer.getUpdatedAt())
                 .build();
     }
-    
+
     /**
      * Convert domain Customer entity to CustomerResponse DTO without masking.
      * For internal/admin use only.
@@ -191,7 +117,7 @@ public class CustomerResponse {
                 .updatedAt(customer.getUpdatedAt())
                 .build();
     }
-    
+
     /**
      * Mask email address (show first char and domain).
      */
@@ -202,14 +128,14 @@ public class CustomerResponse {
         String[] parts = email.split("@");
         String localPart = parts[0];
         String domain = parts[1];
-        
+
         if (localPart.length() <= 1) {
             return "*@" + domain;
         }
-        
+
         return localPart.charAt(0) + "***@" + domain;
     }
-    
+
     /**
      * Mask phone number (show last 4 digits).
      */

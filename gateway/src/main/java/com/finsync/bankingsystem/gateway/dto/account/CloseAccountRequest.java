@@ -29,25 +29,11 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CloseAccountRequest {
     
-    /**
-     * Reason for closing the account.
-     * Required field.
-     */
     private String reason;
     
-    /**
-     * Additional remarks or notes.
-     */
     private String remarks;
     
-    /**
-     * Transfer remaining balance to this account ID.
-     * Required if account has remaining balance.
-     */
     private String transferToAccountId;
     
-    /**
-     * Confirmation that customer acknowledges account closure.
-     */
     private Boolean customerAcknowledgement;
 }

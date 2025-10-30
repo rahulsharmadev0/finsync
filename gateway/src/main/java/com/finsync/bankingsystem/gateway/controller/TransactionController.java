@@ -70,12 +70,12 @@ public class TransactionController {
     }
     
     /**
-     * Search transactions with multiple filters.
+     * Search transactions with multiple filters and pagination.
      * 
      * POST /api/transactions/search
      * 
-     * @param searchRequest Search criteria (accountId, type, status, channel, date range, amount range, etc.)
-     * @return List of transactions matching the criteria
+     * @param searchRequest Search criteria (accountId, type, status, channel, date range, amount range, pagination)
+     * @return Paginated list of transactions matching the criteria
      */
     @PostMapping("/search")
     public ResponseEntity<SuccessResponse<List<TransactionResponse>>> searchTransactions(
@@ -83,9 +83,20 @@ public class TransactionController {
         
         log.info("Received transaction search request with criteria: {}", searchRequest);
         
-        List<TransactionResponse> transactions = transactionService.searchTransactions(searchRequest);
+        // Service now returns PaginatedResponse
+        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> paginatedResult = 
+                transactionService.searchTransactions(searchRequest);
         
-        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(transactions);
+        // Build metadata
+        com.finsync.bankingsystem.gateway.dto.common.MetaData metadata = 
+                com.finsync.bankingsystem.gateway.dto.common.MetaData.builder()
+                        .totalRecords(paginatedResult.getTotalRecords())
+                        .page(paginatedResult.getPage())
+                        .pageSize(paginatedResult.getPageSize())
+                        .totalPages(paginatedResult.getTotalPages())
+                        .build();
+        
+        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(paginatedResult.getData(), metadata);
         
         return ResponseEntity.ok(response);
     }

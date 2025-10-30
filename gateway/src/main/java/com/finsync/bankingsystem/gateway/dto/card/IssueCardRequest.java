@@ -33,48 +33,20 @@ import com.finsync.bankingsystem.gateway.domain.model.Card.CardType;
 @AllArgsConstructor
 public class IssueCardRequest {
     
-    /**
-     * Account ID to link the card with.
-     * Required field.
-     */
     private String accountId;
     
-    /**
-     * Type of card to issue (DEBIT or CREDIT).
-     * Required field.
-     */
     private CardType cardType;
     
-    /**
-     * Card network (VISA, MASTERCARD, RUPAY, AMEX).
-     * Optional - defaults to RUPAY for debit, VISA for credit.
-     */
     private String network;
     
-    /**
-     * Credit limit for credit cards.
-     * Required for CREDIT cards, ignored for DEBIT cards.
-     */
     private String creditLimit;
     
-    /**
-     * Enable international transactions.
-     * Optional - defaults to false.
-     */
     @Builder.Default
     private Boolean isInternationalAllowed = false;
     
-    /**
-     * Enable two-factor authentication.
-     * Optional - defaults to true.
-     */
     @Builder.Default
     private Boolean twoFactorEnabled = true;
     
-    /**
-     * Issue as virtual card (no physical card).
-     * Optional - defaults to false.
-     */
     @Builder.Default
     private Boolean isVirtual = false;
 }

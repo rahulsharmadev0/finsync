@@ -42,78 +42,35 @@ import java.time.LocalDateTime;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class AccountResponse {
     
-    /**
-     * Account ID (internal identifier - not exposed to external systems).
-     */
     private String accountId;
     
-    /**
-     * Account number (masked for security: XXXX-XXXX-1234).
-     */
     private String accountNumber;
     
-    /**
-     * Customer ID who owns this account.
-     */
     private String customerId;
     
-    /**
-     * Branch ID where account was opened.
-     */
     private String branchId;
     
-    /**
-     * Type of account.
-     */
     private String accountType;
     
-    /**
-     * Current status of the account.
-     */
     private String accountStatus;
     
-    /**
-     * Available balance (excluding hold amount).
-     * Sensitive: Only shown to account owner or authorized personnel.
-     */
     private BigDecimal balance;
     
-    /**
-     * Amount currently on hold.
-     */
     private BigDecimal holdAmount;
     
-    /**
-     * Available balance for transactions.
-     */
     private BigDecimal availableBalance;
     
-    /**
-     * Currency code.
-     */
     private String currency;
     
-    /**
-     * When the account was opened.
-     */
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime openedAt;
     
-    /**
-     * When the account was closed (null if active).
-     */
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime closedAt;
     
-    /**
-     * Account creation timestamp.
-     */
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
     
-    /**
-     * Last update timestamp.
-     */
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime updatedAt;
     

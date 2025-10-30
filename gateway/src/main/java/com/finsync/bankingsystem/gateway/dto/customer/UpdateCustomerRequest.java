@@ -14,9 +14,11 @@ import lombok.NoArgsConstructor;
  * Fields:
  * - email: New email address (must be unique).
  * - phone: New phone number (must be unique).
- * - address: Updated address details (street, city, state, postalCode, country).
+ * - address: Updated address details (street, city, state, postalCode,
+ * country).
  * - customerStatus: Status change (ACTIVE, INACTIVE, SUSPENDED).
- * - statusChangeReason: Reason for status change (required when changing status).
+ * - statusChangeReason: Reason for status change (required when changing
+ * status).
  * 
  * Note: CLOSED status requires admin approval and cannot be set via this API.
  */
@@ -26,38 +28,12 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UpdateCustomerRequest {
-    
-    /**
-     * Email address (if changing).
-     */
     private String email;
-    
-    /**
-     * Phone number (if changing).
-     */
     private String phone;
-    
-    /**
-     * Address details (if changing).
-     */
     private AddressDetails address;
-    
-    /**
-     * Customer status update.
-     * Valid values: ACTIVE, INACTIVE, SUSPENDED
-     * Note: CLOSED status requires admin approval.
-     */
     private String customerStatus;
-    
-    /**
-     * Reason for status change.
-     * Required when changing status.
-     */
     private String statusChangeReason;
-    
-    /**
-     * Nested class for address information.
-     */
+
     @Data
     @Builder
     @NoArgsConstructor

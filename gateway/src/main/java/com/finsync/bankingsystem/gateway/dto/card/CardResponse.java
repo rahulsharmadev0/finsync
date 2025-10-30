@@ -46,88 +46,37 @@ import com.finsync.bankingsystem.gateway.domain.model.Card.CardType;
 @AllArgsConstructor
 public class CardResponse {
     
-    /**
-     * Card ID (internal identifier).
-     */
     private String cardId;
     
-    /**
-     * Account ID linked to this card.
-     */
     private String accountId;
     
-    /**
-     * Masked card number (e.g., "XXXX-XXXX-XXXX-1234").
-     */
     private String maskedCardNumber;
     
-    /**
-     * Card type (DEBIT or CREDIT).
-     */
     private CardType cardType;
     
-    /**
-     * Current status of the card.
-     */
     private CardStatus cardStatus;
     
-    /**
-     * Card network (VISA, MASTERCARD, RUPAY, AMEX).
-     */
     private String network;
     
-    /**
-     * Total credit limit (for CREDIT cards only).
-     */
     private BigDecimal creditLimit;
     
-    /**
-     * Available credit remaining (for CREDIT cards only).
-     */
     private BigDecimal availableCredit;
     
-    /**
-     * Is two-factor authentication enabled.
-     */
     private Boolean twoFactorEnabled;
     
-    /**
-     * Is this a virtual card.
-     */
     private Boolean isVirtual;
     
-    /**
-     * Is KYC verified for this card.
-     */
     private Boolean isKycVerified;
     
-    /**
-     * Are international transactions allowed.
-     */
     private Boolean isInternationalAllowed;
     
-    /**
-     * Card issue date.
-     */
     private LocalDate issuedAt;
     
-    /**
-     * Card expiry date.
-     */
     private LocalDate expiryAt;
     
-    /**
-     * When the card was activated.
-     */
     private LocalDateTime activatedAt;
     
-    /**
-     * Last time the card was used for a transaction.
-     */
     private LocalDateTime lastUsedAt;
     
-    /**
-     * When the card was created in the system.
-     */
     private LocalDateTime createdAt;
 }

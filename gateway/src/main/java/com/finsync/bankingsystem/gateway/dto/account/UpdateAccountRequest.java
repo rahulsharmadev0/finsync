@@ -26,27 +26,11 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UpdateAccountRequest {
     
-    /**
-     * Branch ID to transfer the account to.
-     * Optional - only if changing branch.
-     */
     private String branchId;
     
-    /**
-     * Update account status.
-     * Valid values: ACTIVE, INACTIVE, FROZEN
-     * Note: CLOSED status must use the close endpoint.
-     */
     private String accountStatus;
     
-    /**
-     * Reason for status change.
-     * Required when changing status to FROZEN or INACTIVE.
-     */
     private String statusChangeReason;
     
-    /**
-     * Additional remarks for the update.
-     */
     private String remarks;
 }
