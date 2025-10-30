@@ -13,7 +13,27 @@ import java.time.LocalDateTime;
 
 /**
  * Response DTO for account details.
- * Excludes sensitive internal information.
+ * 
+ * Contains account information with masked sensitive data for security.
+ * 
+ * Fields:
+ * - accountId: Internal identifier (UUID).
+ * - accountNumber: Masked account number (XXXX-XXXX-1234).
+ * - customerId: Owner's customer ID.
+ * - branchId: Branch where account was opened.
+ * - accountType: SAVINGS, CURRENT, or FIXED_DEPOSIT.
+ * - accountStatus: ACTIVE, INACTIVE, FROZEN, or CLOSED.
+ * - balance: Current account balance (sensitive).
+ * - holdAmount: Amount currently on hold.
+ * - availableBalance: Balance available for transactions (balance - hold).
+ * - currency: Currency code (INR, USD, etc.).
+ * - openedAt: Account opening timestamp.
+ * - closedAt: Account closure timestamp (null if active).
+ * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Security:
+ * - Account number masked (only last 4 digits shown).
+ * - Balance only shown to account owner or authorized personnel.
  */
 @Data
 @Builder

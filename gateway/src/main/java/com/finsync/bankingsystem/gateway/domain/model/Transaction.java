@@ -15,8 +15,34 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Transaction entity mapped to the `transaction` table structure described.
- * Uses Spring Data JDBC and nested static enums for the ENUM columns.
+ * Transaction entity mapped to the `transaction` table.
+ * 
+ * Represents a financial transaction (withdrawal, deposit, transfer, payment).
+ * 
+ * Fields:
+ * - transactionId: Primary key (UUID).
+ * - senderAccountId: Source account (null for deposits).
+ * - receiverAccountId: Destination account (null for withdrawals).
+ * - transactionType: DEBIT, CREDIT, TRANSFER, WITHDRAWAL, DEPOSIT, PAYMENT, or REFUND.
+ * - amount: Transaction amount.
+ * - currency: Currency code (INR, USD, etc.).
+ * - channelType: ATM, UPI, NEFT, RTGS, or IMPS.
+ * - channelId: Channel identifier (ATM ID, UPI reference, etc.).
+ * - transactionStatus: PENDING, APPROVED, DECLINED, FAILED, REVERSED, or FLAGGED.
+ * - geoLocation: Transaction location coordinates.
+ * - ipAddress: Client IP address.
+ * - deviceId: Device identifier.
+ * - senderBalanceBefor e, senderBalanceAfter: Sender's balance snapshots.
+ * - receiverBalanceBefore, receiverBalanceAfter: Receiver's balance snapshots.
+ * - remarks: Transaction notes.
+ * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Audit Trail:
+ * - Balance snapshots enable transaction verification and rollback.
+ * - Geo-location and device ID help detect fraud.
+ * - Immutable once created (updates only for status changes).
+ * 
+ * Uses Spring Data JDBC with nested static enums (TransactionType, ChannelType, TransactionStatus).
  */
 @Data
 @Builder

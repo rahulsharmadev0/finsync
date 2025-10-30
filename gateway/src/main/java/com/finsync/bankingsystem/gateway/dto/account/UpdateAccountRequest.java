@@ -8,7 +8,16 @@ import lombok.NoArgsConstructor;
 
 /**
  * Request DTO for updating account details.
- * Only non-null fields will be updated.
+ * 
+ * Supports partial updates (only non-null fields are updated).
+ * 
+ * Fields:
+ * - branchId: Transfer account to different branch.
+ * - accountStatus: Change status (ACTIVE, INACTIVE, FROZEN).
+ * - statusChangeReason: Required when changing to FROZEN or INACTIVE.
+ * - remarks: Additional notes for the update.
+ * 
+ * Note: Use the close endpoint (/accounts/{id}/close) to CLOSE an account.
  */
 @Data
 @Builder

@@ -11,8 +11,6 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
 import java.util.Optional;
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
-
 /**
  * Redis-based repository for idempotency key management.
  * Prevents duplicate transaction processing.

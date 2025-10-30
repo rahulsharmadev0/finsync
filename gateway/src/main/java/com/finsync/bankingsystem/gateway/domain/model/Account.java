@@ -16,11 +16,29 @@ import lombok.NoArgsConstructor;
 
 /**
  * Account entity mapped to the `account` table.
- *
- * Notes:
- * - Uses Spring Data JDBC annotations (not JPA) based on current project deps.
- * - Enums are stored as their String names to fit MySQL ENUM columns.
- * - DATE maps to LocalDate, TIMESTAMP maps to LocalDateTime.
+ * 
+ * Represents a bank account with balance, status, and transaction tracking.
+ * 
+ * Fields:
+ * - accountId: Primary key (UUID).
+ * - accountNumber: Unique account number (16 digits).
+ * - customerId: Foreign key to customer table.
+ * - branchId: Branch where account is held.
+ * - accountType: SAVINGS, CURRENT, or FIXED_DEPOSIT.
+ * - accountStatus: ACTIVE, INACTIVE, FROZEN, or CLOSED.
+ * - balance: Current account balance.
+ * - holdAmount: Amount on hold (pending transactions).
+ * - currency: Currency code (INR, USD, etc.).
+ * - openedAt: Account opening timestamp.
+ * - closedAt: Account closure timestamp (null if active).
+ * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Minimum Balance Requirements:
+ * - SAVINGS: ₹1,000
+ * - CURRENT: ₹5,000
+ * - FIXED_DEPOSIT: ₹10,000
+ * 
+ * Uses Spring Data JDBC with nested static enums (AccountType, AccountStatus).
  */
 @Data
 @Builder

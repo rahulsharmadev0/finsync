@@ -8,6 +8,19 @@ import lombok.NoArgsConstructor;
 
 /**
  * Request DTO for closing an account.
+ * 
+ * Contains closure reason and balance transfer information.
+ * 
+ * Fields:
+ * - reason: Required - Reason for account closure.
+ * - remarks: Optional - Additional notes.
+ * - transferToAccountId: Required if balance > 0 - Target account for balance transfer.
+ * - customerAcknowledgement: Required - Confirmation that customer approves closure.
+ * 
+ * Business Rules:
+ * - Account must not have pending transactions.
+ * - If balance > 0, must specify transferToAccountId.
+ * - Customer acknowledgement required.
  */
 @Data
 @Builder

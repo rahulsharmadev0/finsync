@@ -1,0 +1,114 @@
+package com.finsync.bankingsystem.gateway.controller;
+
+import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponse;
+import com.finsync.bankingsystem.gateway.service.TransactionService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * REST Controller for transaction operations.
+ * Handles transaction retrieval, search, and status check endpoints.
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/transactions")
+@RequiredArgsConstructor
+public class TransactionController {
+    
+    private final TransactionService transactionService;
+    
+    /**
+     * Get transaction history for an account.
+     * Returns the last 50 transactions by default.
+     * 
+     * GET /api/transactions?accountId={accountId}
+     * 
+     * @param accountId Account ID (required query parameter)
+     * @return List of transactions for the account
+     */
+    @GetMapping
+    public ResponseEntity<SuccessResponse<List<TransactionResponse>>> getTransactionHistory(
+            @RequestParam String accountId) {
+        
+        log.info("Received request to fetch transaction history for account: {}", accountId);
+        
+        List<TransactionResponse> transactions = transactionService.getTransactionHistory(accountId);
+        
+        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(transactions);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Get transaction details by transaction ID.
+     * 
+     * GET /api/transactions/{id}
+     * 
+     * @param id Transaction ID
+     * @return Transaction details
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<SuccessResponse<TransactionResponse>> getTransactionById(
+            @PathVariable String id) {
+        
+        log.info("Received request to fetch transaction: {}", id);
+        
+        TransactionResponse transaction = transactionService.getTransactionById(id);
+        
+        SuccessResponse<TransactionResponse> response = SuccessResponse.of(transaction);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Search transactions with multiple filters.
+     * 
+     * POST /api/transactions/search
+     * 
+     * @param searchRequest Search criteria (accountId, type, status, channel, date range, amount range, etc.)
+     * @return List of transactions matching the criteria
+     */
+    @PostMapping("/search")
+    public ResponseEntity<SuccessResponse<List<TransactionResponse>>> searchTransactions(
+            @RequestBody TransactionSearchRequest searchRequest) {
+        
+        log.info("Received transaction search request with criteria: {}", searchRequest);
+        
+        List<TransactionResponse> transactions = transactionService.searchTransactions(searchRequest);
+        
+        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(transactions);
+        
+        return ResponseEntity.ok(response);
+    }
+    
+    /**
+     * Check transaction status.
+     * Returns minimal transaction information for quick status checks.
+     * 
+     * GET /api/transactions/{id}/status
+     * 
+     * @param id Transaction ID
+     * @return Transaction status details
+     */
+    @GetMapping("/{id}/status")
+    public ResponseEntity<SuccessResponse<TransactionStatusResponse>> getTransactionStatus(
+            @PathVariable String id) {
+        
+        log.info("Received request to check transaction status: {}", id);
+        
+        TransactionStatusResponse status = transactionService.getTransactionStatus(id);
+        
+        SuccessResponse<TransactionStatusResponse> response = SuccessResponse.of(status);
+        
+        return ResponseEntity.ok(response);
+    }
+}

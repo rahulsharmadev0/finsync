@@ -2,6 +2,7 @@ package com.finsync.bankingsystem.gateway.controller;
 
 import com.finsync.bankingsystem.gateway.dto.BalanceResponse;
 import com.finsync.bankingsystem.gateway.dto.DepositDto.*;
+import com.finsync.bankingsystem.gateway.dto.PinChangeDto.*;
 import com.finsync.bankingsystem.gateway.dto.TransferDto.*;
 import com.finsync.bankingsystem.gateway.dto.WithdrawDto.*;
 import com.finsync.bankingsystem.gateway.service.AtmTransactionService;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * REST Controller for ATM transaction operations.
- * Handles withdrawals, deposits, transfers, and balance inquiries.
+ * Handles withdrawals, deposits, transfers, balance inquiries, and PIN changes.
  */
 @Slf4j
 @RestController
@@ -124,6 +125,45 @@ public class AtmTransactionController {
             return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponse("BALANCE_INQUIRY_FAILED", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Change ATM PIN.
+     * POST /atm/pin-change
+     * 
+     * User must be authenticated via ATM session.
+     * Old PIN is verified before setting new PIN.
+     */
+    @PostMapping("/pin-change")
+    public ResponseEntity<?> changePIN(
+            @RequestBody PinChangeRequest request) {
+        
+        try {
+            log.info("PIN change endpoint called: sessionToken={}, atmId={}", 
+                request.getSessionToken(), request.getAtmId());
+            
+            PinChangeResponse response = transactionService.changePIN(request);
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            log.error("PIN change failed", e);
+            
+            if (e.getMessage().contains("SESSION_EXPIRED")) {
+                return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(new ErrorResponse("SESSION_EXPIRED", e.getMessage()));
+            }
+            
+            if (e.getMessage().contains("INCORRECT") || e.getMessage().contains("PIN")) {
+                return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(new ErrorResponse("INVALID_PIN", e.getMessage()));
+            }
+            
+            return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse("PIN_CHANGE_FAILED", e.getMessage()));
         }
     }
     

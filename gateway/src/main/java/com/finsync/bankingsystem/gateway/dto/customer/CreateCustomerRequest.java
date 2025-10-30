@@ -7,7 +7,17 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Request DTO for customer registration/onboarding.
+ * DTO for customer onboarding request.
+ *
+ * Contains personal, contact, address, and KYC details.
+ * 
+ * Fields:
+ * - firstName, lastName: Required customer names.
+ * - dateOfBirth: Required (format yyyy-MM-dd), must indicate age ≥ 18.
+ * - gender: One of MALE, FEMALE, OTHER.
+ * - email, phone: Required and must be unique.
+ * - address: Nested address details.
+ * - kycDocuments: Attached KYC verification documents.
  */
 @Data
 @Builder
@@ -15,56 +25,17 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CreateCustomerRequest {
-    
-    /**
-     * First name.
-     * Required field.
-     */
     private String firstName;
-    
-    /**
-     * Last name.
-     * Required field.
-     */
     private String lastName;
-    
-    /**
-     * Date of birth (format: yyyy-MM-dd).
-     * Required - customer must be at least 18 years old.
-     */
     private String dateOfBirth;
-    
-    /**
-     * Gender.
-     * Valid values: MALE, FEMALE, OTHER
-     */
     private String gender;
-    
-    /**
-     * Email address.
-     * Required and must be unique.
-     */
     private String email;
-    
-    /**
-     * Phone number with country code.
-     * Required and must be unique.
-     */
     private String phone;
-    
-    /**
-     * Address details.
-     */
     private AddressDetails address;
-    
-    /**
-     * KYC documents.
-     */
     private KycDocuments kycDocuments;
+
     
-    /**
-     * Nested class for address information.
-     */
+
     @Data
     @Builder
     @NoArgsConstructor
@@ -77,7 +48,7 @@ public class CreateCustomerRequest {
         private String postalCode;
         private String country;
     }
-    
+
     /**
      * Nested class for KYC documents.
      */

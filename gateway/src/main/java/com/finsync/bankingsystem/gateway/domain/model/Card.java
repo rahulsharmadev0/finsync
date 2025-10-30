@@ -17,7 +17,39 @@ import lombok.NoArgsConstructor;
 
 /**
  * Card entity mapped to the `cards` table.
- * Uses nested static enums for CardType and CardStatus.
+ * 
+ * Represents a debit or credit card linked to an account.
+ * 
+ * Fields:
+ * - cardId: Primary key (UUID).
+ * - accountId: Foreign key to account table.
+ * - cardNumber: Unique card number (16 digits).
+ * - cardType: DEBIT or CREDIT.
+ * - cardStatus: ACTIVE, SUSPENDED, CLOSED, EXPIRED, BLOCKED, or PENDING_ACTIVATION.
+ * - creditLimit: Maximum credit limit (CREDIT cards only).
+ * - availableCredit: Remaining credit available (CREDIT cards only).
+ * - twoFactorEnabled: Is 2FA enabled.
+ * - isVirtual: Is this a virtual card (no physical card).
+ * - isKycVerified: Is customer KYC verified.
+ * - isInternationalAllowed: Are international transactions allowed.
+ * - fraudFlag: Fraud detection flag.
+ * - failedPinAttempts: Failed PIN attempt counter (max 3).
+ * - vaultPinRef: PIN hash reference (BCrypt hash, stored in HSM in production).
+ * - riskScore: Risk assessment score.
+ * - network: Card network (VISA, MASTERCARD, RUPAY, AMEX).
+ * - activatedAt: Card activation timestamp.
+ * - blockedAt: Card blocking timestamp.
+ * - lastUsedAt: Last transaction timestamp.
+ * - issuedAt: Card issue date.
+ * - expiryAt: Card expiry date (5 years from issue).
+ * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Security:
+ * - Card number should be masked in logs and API responses.
+ * - PIN stored as BCrypt hash, never in plain text.
+ * - Card automatically blocked after 3 failed PIN attempts.
+ * 
+ * Uses Spring Data JDBC with nested static enums (CardType, CardStatus).
  */
 @Data
 @Builder

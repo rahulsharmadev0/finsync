@@ -16,8 +16,34 @@ import lombok.NoArgsConstructor;
 
 /**
  * ATM entity mapped to the `atm` table.
- * - Uses nested static enums for enum columns as requested.
- * - MySQL POINT geo_coordinates is represented as a String (e.g., "latitude,longitude").
+ * 
+ * Represents an ATM machine with location, status, and capabilities.
+ * 
+ * Fields:
+ * - atmId: Primary key (e.g., ATM-BLR-001).
+ * - address: Physical address.
+ * - geoCoordinates: GPS coordinates as string (latitude,longitude).
+ * - branchId: Associated branch (null for offsite ATMs).
+ * - atmType: ONSITE (branch ATM) or OFFSITE (standalone).
+ * - atmStatus: ONLINE, OFFLINE, MAINTENANCE, or OUT_OF_SERVICE.
+ * - totalCashCapacity: Maximum cash the ATM can hold.
+ * - currentCashBalance: Current cash available.
+ * - cashWithdrawalEnabled: Is withdrawal service enabled.
+ * - cashDepositEnabled: Is deposit service enabled.
+ * - balanceInquiryEnabled: Is balance check enabled.
+ * - miniStatementEnabled: Is mini statement enabled.
+ * - pinChangeEnabled: Is PIN change enabled.
+ * - lastMaintenanceAt: Last maintenance timestamp.
+ * - nextMaintenanceAt: Next scheduled maintenance.
+ * - lastCashRefilledAt: Last cash refill timestamp.
+ * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Operational Notes:
+ * - ATM goes OFFLINE when cash balance is low.
+ * - Services can be individually disabled for maintenance.
+ * - Cash refill updates currentCashBalance and lastCashRefilledAt.
+ * 
+ * Uses Spring Data JDBC with nested static enums (AtmType, AtmStatus).
  */
 @Data
 @Builder

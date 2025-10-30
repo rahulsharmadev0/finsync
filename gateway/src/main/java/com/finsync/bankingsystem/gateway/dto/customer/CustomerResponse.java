@@ -13,7 +13,22 @@ import java.time.LocalDateTime;
 
 /**
  * Response DTO for customer details.
- * Masks sensitive information for security.
+ * 
+ * Contains customer information with sensitive data masked for security.
+ * 
+ * Fields:
+ * - customerId, customerNumber: Unique identifiers.
+ * - firstName, lastName: Customer full name.
+ * - dateOfBirth: Birth date (format yyyy-MM-dd).
+ * - gender: MALE, FEMALE, or OTHER.
+ * - email: Masked email (r***@example.com).
+ * - phone: Masked phone (XXXX-XX-1234).
+ * - address, city, state, postalCode, country: Address details.
+ * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED, INCOMPLETE).
+ * - kycApprovedDate: KYC approval timestamp.
+ * - kycDocumentType: Document type used for verification (AADHAAR, PAN, etc.).
+ * - customerStatus: Account status (ACTIVE, INACTIVE, SUSPENDED, CLOSED).
+ * - createdAt, updatedAt: Audit timestamps.
  */
 @Data
 @Builder

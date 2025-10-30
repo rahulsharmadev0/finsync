@@ -4,6 +4,7 @@ import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.dto.BalanceResponse;
 import com.finsync.bankingsystem.gateway.dto.DepositDto.*;
+import com.finsync.bankingsystem.gateway.dto.PinChangeDto.*;
 import com.finsync.bankingsystem.gateway.dto.TransferDto.*;
 import com.finsync.bankingsystem.gateway.dto.WithdrawDto.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,7 +20,7 @@ import java.util.UUID;
 
 /**
  * Service for ATM transaction operations.
- * Handles withdrawals, deposits, transfers with idempotency support.
+ * Handles withdrawals, deposits, transfers, balance inquiries, and PIN changes with idempotency support.
  */
 @Slf4j
 @Service
@@ -31,6 +32,7 @@ public class AtmTransactionService {
     private final TransactionRepository transactionRepository;
     private final AtmRepository atmRepository;
     private final AtmAuthService atmAuthService;
+    private final CardService cardService;
     private final IdempotencyRedisRepository idempotencyRepository;
     private final IdempotencyJdbcRepository idempotencyJdbcRepository;
     private final ObjectMapper objectMapper;
@@ -534,5 +536,49 @@ public class AtmTransactionService {
         } catch (Exception e) {
             log.error("Failed to cleanup idempotency record after transaction failure", e);
         }
+    }
+    
+    /**
+     * Change ATM PIN for authenticated user.
+     * 
+     * Business Rules:
+     * - User must have active ATM session
+     * - Old PIN must be verified
+     * - New PIN must be different from old PIN
+     * - PIN must be 4 digits
+     * - Failed attempts are tracked (max 3 attempts before card block)
+     * 
+     * @param request PIN change request
+     * @return PIN change response
+     */
+    @Transactional
+    public PinChangeResponse changePIN(PinChangeRequest request) {
+        log.info("PIN change request: sessionToken={}, atmId={}", 
+                request.getSessionToken(), request.getAtmId());
+        
+        // Validate session
+        AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
+        
+        // Validate ATM supports PIN change
+        Atm atm = atmRepository.findById(request.getAtmId())
+                .orElseThrow(() -> new RuntimeException("ATM not found"));
+        
+        if (!Boolean.TRUE.equals(atm.getPinChangeEnabled())) {
+            throw new RuntimeException("PIN change not enabled on this ATM");
+        }
+        
+        // Get card number from session
+        String cardNumber = session.getCardNumber();
+        
+        // Delegate to CardService for PIN change logic
+        cardService.changePin(cardNumber, request.getOldPin(), request.getNewPin());
+        
+        log.info("PIN changed successfully for card: XXXX-XXXX-XXXX-{}", 
+                cardNumber.substring(cardNumber.length() - 4));
+        
+        return PinChangeResponse.builder()
+                .status("SUCCESS")
+                .message("PIN changed successfully")
+                .build();
     }
 }

@@ -16,7 +16,26 @@ import lombok.NoArgsConstructor;
 
 /**
  * Customer entity mapped to the `customer` table.
- * Uses Spring Data JDBC and nested static enums to align with the SQL ENUM columns.
+ * 
+ * Represents a bank customer with personal, contact, address, and KYC information.
+ * 
+ * Fields:
+ * - customerId: Primary key (UUID).
+ * - customerNumber: Public-facing unique identifier (e.g., CUST20251028123456).
+ * - firstName, lastName: Customer full name.
+ * - dateOfBirth: Birth date (must be 18+ years).
+ * - gender: MALE, FEMALE, or OTHER.
+ * - email: Unique email address.
+ * - phone: Unique phone number.
+ * - address, city, state, postalCode, country: Address details.
+ * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED, INCOMPLETE).
+ * - kycApprovedDate: KYC approval timestamp.
+ * - kycDocumentType: Document type used (AADHAAR, PAN, PASSPORT, etc.).
+ * - kycDocumentNumber: Document number (sensitive - encrypted in production).
+ * - customerStatus: Account status (ACTIVE, INACTIVE, SUSPENDED, CLOSED).
+ * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Uses Spring Data JDBC with nested static enums (Gender, KycStatus, CustomerStatus).
  */
 @Data
 @Builder
