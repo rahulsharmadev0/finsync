@@ -1,0 +1,105 @@
+<?page title="VirtualCard OTP" contentType="text/html;charset=UTF-8"?>
+<zk>
+	<style>
+	    html,body{
+	  margin:0;
+	  padding:0;
+	  box-sizing:border-box;
+	  }
+	  
+		.btn{ width: 70px; height: 70px;
+		     background-color:#4f82f4;font-size:22px; border-radius:0;
+		} 
+		.accBalance{
+		        font-size:40px;
+		         } 
+		.accHolder{
+		         font-weight:bold; font-size:25px;
+		}
+		.inputBox { 
+		       width: 400px; height:50px;
+		 }
+		 .verifyBtn{
+		     border-radius:25px;
+		     background-color:#51B256;
+		 }
+		 .OTPContainer{
+		     height:100%;
+		     width:100%;
+		     display:flex;
+		     justify-content:center;
+		     align-items:center;
+		     background-color:green;
+		 }
+	</style>
+	<div sclass="OTPContainer">
+	    <window  width="100%" height="70%">
+		<vbox width="100%" height="100%" pack="center" align="center"
+			spacing="50px">
+			<vbox width="auto" align="start" spacing="10px">
+				<div style="display:flex; justify-content:space-between;">
+					<vbox spacing="5px" align="start">
+						<label value="Virtual Card Log in"
+							sclass="accHolder" />
+						<label value="please correct details" />
+					</vbox>
+					<hbox align="center">
+					   <image src="/images/back.svg" height="30px" width="30px"/>
+					   <label value="Back"/>
+					</hbox>
+				</div>
+				<hbox spacing="20px">
+					<vbox spacing="5px">
+						<hbox spacing="5px">
+							<button label="1" sclass="btn" style="border-radius:10px 0px 0px 0px"/>
+							<button label="2" sclass="btn" />
+							<button label="3" sclass="btn" style="border-radius:0px 10px 0px 0px"/>
+						</hbox>
+						<hbox spacing="5px">
+							<button label="4" sclass="btn" />
+							<button label="5" sclass="btn" />
+							<button label="6" sclass="btn" />
+						</hbox>
+						<hbox spacing="5px">
+							<button label="7" sclass="btn" />
+							<button label="8" sclass="btn" />
+							<button label="9" sclass="btn" />
+						</hbox>
+						<hbox spacing="5px">
+							<button label="00" sclass="btn" style="border-radius:0px 0px 0px 10px"/>
+							<button label="0" sclass="btn" />
+							<button label="⌫" sclass="btn" style="border-radius:0px 0px 10px 0px"/>
+						</hbox>
+					</vbox>
+					<hbox
+						style="background-color:#4f82f4;padding:20px;border-radius:10px;height:254px;">
+						<vbox spacing="10px">
+							<label value="OTP" />
+							<textbox placeholder="eg. 7223-0280-9733"
+								sclass="inputBox" style="width:100%;"/>
+							<hbox spacing="10px">
+								<vbox>
+									<label value="Expiry" />
+									<textbox placeholder="eg. 02/2027"
+										sclass="inputBox" />
+								</vbox>
+								<hbox>
+									<vbox>
+										<label value="CVV" />
+										<textbox placeholder="***"
+											sclass="inputBox" />
+									</vbox>
+								</hbox>
+							</hbox>
+							<hbox width="100%" align="end" pack="end" style="margin-top:43px;">
+								<button label="Verify"
+									sclass="verifyBtn"/>
+							</hbox>
+						</vbox>
+					</hbox>
+				</hbox>
+			</vbox>
+		</vbox>
+	</window>
+	</div>
+</zk>

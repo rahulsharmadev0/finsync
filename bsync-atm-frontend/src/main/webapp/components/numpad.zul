@@ -1,6 +1,28 @@
-<?page title="new page title" contentType="text/html;charset=UTF-8"?>
-<zk>
-<window title="new page title" border="normal">
-New Content Here!
-</window>
-</zk>
+<vlayout apply="ui.components.NumpadComposer"
+	spacing="5px"
+	style="border-radius:10px; display:inline-block;">
+	
+	<hbox spacing="5px">
+		<button label="1" sclass="numpad-btn" />
+		<button label="2" sclass="numpad-btn" />
+		<button label="3" sclass="numpad-btn" />
+	</hbox>
+
+	<hbox spacing="5px">
+		<button label="4" sclass="numpad-btn" />
+		<button label="5" sclass="numpad-btn" />
+		<button label="6" sclass="numpad-btn" />
+	</hbox>
+
+	<hbox spacing="5px">
+		<button label="7" sclass="numpad-btn" />
+		<button label="8" sclass="numpad-btn" />
+		<button label="9" sclass="numpad-btn" />
+	</hbox>
+
+	<hbox spacing="5px">
+		<button label="00" sclass="numpad-btn" />
+		<button label="0" sclass="numpad-btn" />
+		<button label="⌫" sclass="numpad-btn" />
+	</hbox>
+</vlayout>

@@ -1,6 +1,19 @@
-<?page title="Auto Generated index.zul"?>
-<window title="Hello World!!" border="normal" width="200px">
+<?page title="Dynamic Numpad Demo"?>
+<?component name="numpad" macroURI="components/numpad.zul"?>
 
-<label value="You are using: ${desktop.webApp.version}"/>
+<zk xmlns:n="native" xmlns:c="client">
+	<style src="theme/style.css" />
+	<window id="mainWin" apply="ui.pages.AtmPageComposer" width="400px">
+		<vlayout spacing="10px">
+			<label value="PIN Input:" />
+			<textbox id="inputBox" width="200px" placeholder="PIN Input" />
+			<numpad targetId="inputBox" />
 
-</window>
+			<separator height="20px" />
+
+			<label value="Amount Input:" />
+			<textbox id="amountBox" width="200px" placeholder="Amount Input" /> 
+			<numpad targetId="amountBox" />
+		</vlayout>
+	</window>
+</zk>

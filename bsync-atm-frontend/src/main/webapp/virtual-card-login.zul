@@ -1,0 +1,62 @@
+<?page title="VirtualCard Details" contentType="text/html;charset=UTF-8"?>
+<?component name="numpad" macroURI="components/numpad.zul"?>
+<?style src="theme/style.css"?>
+<zk>
+	<div sclass="virtualCardContainer">
+		<window width="100%" height="70%"
+			apply="ui.pages.VirtualCardLoginComposer, ui.components.NumpadComposer">
+			<vbox width="100%" height="100%" pack="center"
+				align="center" spacing="50px">
+				<vbox width="auto" align="start" spacing="10px">
+					<div
+						style="display:flex; justify-content:space-between;">
+						<vbox spacing="5px" align="start">
+							<label value="Virtual Card Log in"
+								sclass="accHolder" />
+							<label value="please correct details" />
+						</vbox>
+						<hbox align="center">
+							<image src="/images/back.svg" height="30px"
+								width="30px" />
+							<label value="Back" />
+						</hbox>
+					</div>
+					<hbox spacing="20px">
+						<numpad id="mainNumpad"
+							targetId="cardNumberBox" />
+						<hbox
+							style="background-color:#4f82f4;padding:20px;border-radius:10px;height:254px;">
+							<vbox spacing="10px">
+								<label value="Card Number" />
+								<textbox id="cardNumberBox"
+									placeholder="eg. 7223-0280-9733" sclass="inputBox"
+									style="width:100%;cursor:pointer;" />
+								<hbox spacing="10px">
+									<vbox>
+										<label value="Expiry" />
+										<textbox id="expiryBox"
+											placeholder="eg. 02/2027" sclass="inputBox"
+											style="cursor:pointer;" />
+									</vbox>
+									<hbox>
+										<vbox>
+											<label value="CVV" />
+											<textbox id="cvvBox"
+												placeholder="***" type="password" sclass="inputBox"
+												style="cursor:pointer;" />
+										</vbox>
+									</hbox>
+								</hbox>
+								<hbox width="100%" align="end"
+									pack="end" style="margin-top:43px;">
+									<button id="verifyBtn"
+										label="Verify" sclass="verifyBtn" />
+								</hbox>
+							</vbox>
+						</hbox>
+					</hbox>
+				</vbox>
+			</vbox>
+		</window>
+	</div>
+</zk>
