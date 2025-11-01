@@ -1,7 +1,9 @@
-<vlayout apply="ui.components.NumpadComposer"
-	spacing="5px"
+<vlayout apply="ui.components.NumpadComposer" spacing="5px"
 	style="border-radius:10px; display:inline-block;">
 	
+	<!-- Bind the targetId parameter from macro usage -->
+	<custom-attributes targetId="${arg.targetId}" />
+
 	<hbox spacing="5px">
 		<button label="1" sclass="numpad-btn" />
 		<button label="2" sclass="numpad-btn" />

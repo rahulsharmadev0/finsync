@@ -1,5 +1,6 @@
 package ui.pages;
 
+
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -9,6 +10,18 @@ import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
+import logic.dto.AuthInitDto.AuthInitResponse;
+import logic.exception.AuthenticationException;
+import logic.exception.NetworkException;
+import logic.exception.ValidationException;
+import logic.service.AtmAuthService;
+import logic.service.SessionManager;
+
+/**
+ * Composer for Virtual Card Login Page.
+ * Handles card validation and user interaction.
+ * Follows SOLID principles - delegates business logic to service layer.
+ */
 public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 
 	private static final long serialVersionUID = 1L;
@@ -25,7 +38,16 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	@Wire
 	private Component mainNumpad;
 	
+	// Services - Dependency Injection pattern
+	private final AtmAuthService authService;
+	private final SessionManager sessionManager;
+	
 	private String currentTargetId = "cardNumberBox";
+	
+	public VirtualCardLoginComposer() {
+		this.authService = AtmAuthService.getInstance();
+		this.sessionManager = SessionManager.getInstance();
+	}
 	
 	/**
 	 * Switch numpad target when card number box is clicked
@@ -176,7 +198,7 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	}
 
 	/**
-	 * Handle verify button click
+	 * Handle verify button click - calls backend API to validate card
 	 */
 	@Listen("onClick = #verifyBtn")
 	public void onVerify(Event event) {
@@ -184,60 +206,72 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		String exp = expiryBox.getValue();
 		String cvvVal = cvvBox.getValue();
 		
-		// Remove formatting for validation
-		String cardDigits = cardNum.replaceAll("[^0-9]", "");
-		String expiryDigits = exp.replaceAll("[^0-9]", "");
-		
-		// Basic validation
-		if (cardDigits.length() != 16) {
-			Messagebox.show("Please enter a valid 16-digit card number", "Validation Error", 
+		// Validate inputs are not empty
+		if (cardNum == null || cardNum.trim().isEmpty()) {
+			Messagebox.show("Please enter card number", "Validation Error", 
 				Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
 		
-		if (expiryDigits.length() != 6) {
-			Messagebox.show("Please enter a valid expiry date (MM/YYYY)", "Validation Error", 
+		if (exp == null || exp.trim().isEmpty()) {
+			Messagebox.show("Please enter expiry date", "Validation Error", 
 				Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
 		
-		if (cvvVal.length() != 3) {
-			Messagebox.show("Please enter a valid 3-digit CVV", "Validation Error", 
+		if (cvvVal == null || cvvVal.trim().isEmpty()) {
+			Messagebox.show("Please enter CVV", "Validation Error", 
 				Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
 		
-		// Validate expiry date
-		int month = Integer.parseInt(expiryDigits.substring(0, 2));
-		int year = Integer.parseInt(expiryDigits.substring(2));
-		
-		if (month < 1 || month > 12) {
-			Messagebox.show("Invalid expiry month (01-12)", "Validation Error", 
+		// Call backend API through service layer
+		try {
+			// Step 1: Validate card with backend
+			AuthInitResponse response = authService.validateCard(cardNum, exp, cvvVal);
+			
+			// Step 2: Store card info in session
+			sessionManager.storeCardInfo(response, cardNum);
+			
+			// Step 3: Show success and card holder info
+			String message = "Card Verified Successfully!\n\n" +
+							"Card Holder: " + response.getCardHolderName() + "\n" +
+							"Account Type: " + response.getAccountType() + "\n" +
+							"Account Number: " + response.getAccountNumber() + "\n" +
+							"Card Type: " + response.getCardType();
+			
+			Messagebox.show(message, "Card Verified", 
+				Messagebox.OK, Messagebox.INFORMATION, 
+				new org.zkoss.zk.ui.event.EventListener<Event>() {
+					@Override
+					public void onEvent(Event evt) throws Exception {
+						// Step 4: Redirect to PIN entry page
+						Executions.sendRedirect("index.zul");
+					}
+				});
+			
+		} catch (ValidationException e) {
+			// Validation errors - show user-friendly message
+			Messagebox.show(e.getMessage(), "Validation Error", 
 				Messagebox.OK, Messagebox.ERROR);
-			return;
+			
+		} catch (AuthenticationException e) {
+			// Authentication failed - card not valid
+			Messagebox.show("Card validation failed:\n" + e.getMessage(), 
+				"Authentication Error", Messagebox.OK, Messagebox.ERROR);
+			
+		} catch (NetworkException e) {
+			// Network error - cannot reach backend
+			Messagebox.show("Network error occurred:\n" + e.getMessage() + 
+				"\n\nPlease check your connection and try again.", 
+				"Network Error", Messagebox.OK, Messagebox.ERROR);
+			
+		} catch (Exception e) {
+			// Unexpected error
+			e.printStackTrace();
+			Messagebox.show("An unexpected error occurred:\n" + e.getMessage(), 
+				"Error", Messagebox.OK, Messagebox.ERROR);
 		}
-		
-		// Check if card is expired
-		int currentYear = 2025;
-		int currentMonth = 11; // November
-		
-		if (year < currentYear || (year == currentYear && month < currentMonth)) {
-			Messagebox.show("Card has expired", "Validation Error", 
-				Messagebox.OK, Messagebox.ERROR);
-			return;
-		}
-		
-		// TODO: Add actual card verification logic here
-		// For now, show success message
-		Messagebox.show("Card verification successful!\n\nCard: " + cardNum + "\nExpiry: " + exp, 
-			"Success", Messagebox.OK, Messagebox.INFORMATION, 
-			new org.zkoss.zk.ui.event.EventListener<Event>() {
-				@Override
-				public void onEvent(Event evt) throws Exception {
-					// Redirect to next page or dashboard
-					// Executions.sendRedirect("dashboard.zul");
-				}
-			});
 	}
 	
 	/**
