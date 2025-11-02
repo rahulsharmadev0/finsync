@@ -60,8 +60,8 @@ public class ApiClient {
 
             if (detectErrorPayload && isErrorPayload(responseJson)) {
                 ErrorResponse error = JsonUtil.fromJson(responseJson, ErrorResponse.class);
-                String message = error != null && error.getMessage() != null
-                        ? error.getMessage()
+                String message = error != null && error.message() != null
+                        ? error.message()
                         : "Authentication failed";
                 throw new AuthenticationException(message);
             }
@@ -77,7 +77,7 @@ public class ApiClient {
     private boolean isErrorPayload(String responseJson) {
         try {
             ErrorResponse error = JsonUtil.fromJson(responseJson, ErrorResponse.class);
-            return error != null && (error.getError() != null || error.getMessage() != null);
+            return error != null && (error.error() != null || error.message() != null);
         } catch (Exception ex) {
             log(Level.FINE, () -> "Unable to parse response as error payload: " + ex.getMessage());
             return false;

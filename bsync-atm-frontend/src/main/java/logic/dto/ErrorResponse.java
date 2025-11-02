@@ -1,23 +1,10 @@
 package logic.dto;
 
 /**
- * Error Response DTO
+ * Error Response DTO.
+ * Immutable record with auto-generated constructor, getters, equals, hashCode, toString.
  */
-public class ErrorResponse {
-    private String error;
-    private String message;
-    
-    public ErrorResponse() {}
-    
-    public ErrorResponse(String error, String message) {
-        this.error = error;
-        this.message = message;
-    }
-    
-    // Getters and Setters
-    public String getError() { return error; }
-    public void setError(String error) { this.error = error; }
-    
-    public String getMessage() { return message; }
-    public void setMessage(String message) { this.message = message; }
-}
+public record ErrorResponse(
+    String error,
+    String message
+) {}

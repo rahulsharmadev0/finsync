@@ -1,63 +1,45 @@
 package logic.dto;
 
+import com.rahulsharmadev.validatorsuite.core.ValidationError;
+import com.rahulsharmadev.validatorsuite.core.ValidationException;
+import com.rahulsharmadev.validatorsuite.core.ValidatorSuite;
+
+import logic.validation.BankingValidators;
+
 /**
  * DTOs for PIN Verification
  */
 public class PinVerificationDto {
-    
+
     /**
-     * Request DTO for PIN verification
+     * Request DTO for PIN verification.
+     * Immutable record with auto-generated constructor, getters, equals, hashCode,
+     * toString.
      */
-    public static class PinVerificationRequest {
-        private String atmId;
-        private String cardNumber;
-        private String pin;
-        
-        public PinVerificationRequest() {}
-        
-        public PinVerificationRequest(String atmId, String cardNumber, String pin) {
-            this.atmId = atmId;
-            this.cardNumber = cardNumber;
-            this.pin = pin;
+    public static record PinVerificationRequest(
+            String atmId,
+            String cardNumber,
+            String pin) {
+
+        public void validate() throws ValidationException {
+            ValidatorSuite.checkAllNonNull(this, "PinVerificationRequest")
+                    .onField("atmId", PinVerificationRequest::atmId, BankingValidators.ATM_ID)
+                    .onField("cardNumber", PinVerificationRequest::cardNumber, BankingValidators.CARD_NUMBER_VALIDATOR)
+                    .onField("pin", PinVerificationRequest::pin, BankingValidators.PIN)
+                    .result().validateOrThrow();
         }
-        
-        // Getters and Setters
-        public String getAtmId() { return atmId; }
-        public void setAtmId(String atmId) { this.atmId = atmId; }
-        
-        public String getCardNumber() { return cardNumber; }
-        public void setCardNumber(String cardNumber) { this.cardNumber = cardNumber; }
-        
-        public String getPin() { return pin; }
-        public void setPin(String pin) { this.pin = pin; }
     }
-    
+
     /**
-     * Response DTO for PIN verification
+     * Response DTO for PIN verification.
+     * Immutable record with auto-generated constructor, getters, equals, hashCode,
+     * toString.
      */
-    public static class PinVerificationResponse {
-        private String sessionToken;
-        private String accountId;
-        private String cardHolderName;
-        private String status;
-        private long expiresAt;
-        
-        public PinVerificationResponse() {}
-        
-        // Getters and Setters
-        public String getSessionToken() { return sessionToken; }
-        public void setSessionToken(String sessionToken) { this.sessionToken = sessionToken; }
-        
-        public String getAccountId() { return accountId; }
-        public void setAccountId(String accountId) { this.accountId = accountId; }
-        
-        public String getCardHolderName() { return cardHolderName; }
-        public void setCardHolderName(String cardHolderName) { this.cardHolderName = cardHolderName; }
-        
-        public String getStatus() { return status; }
-        public void setStatus(String status) { this.status = status; }
-        
-        public long getExpiresAt() { return expiresAt; }
-        public void setExpiresAt(long expiresAt) { this.expiresAt = expiresAt; }
+    public static record PinVerificationResponse(
+            String sessionToken,
+            String accountId,
+            String cardHolderName,
+            String status,
+            long expiresAt) {
     }
 }
