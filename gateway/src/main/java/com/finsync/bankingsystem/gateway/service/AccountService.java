@@ -101,9 +101,10 @@ public class AccountService {
         log.info("Updating account: accountId={}", accountId);
         
         // 1. Fetch existing account
-        Account account = accountRepository.findById(accountId)
+    Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(AccountException.ACCOUNT_NOT_FOUND,
                         Map.of("accountId", accountId)));
+    account.markPersisted();
         
         // 2. Validate account is not closed
         if (account.getAccountStatus() == Account.AccountStatus.CLOSED) {
@@ -159,9 +160,10 @@ public class AccountService {
         log.info("Closing account: accountId={}", accountId);
         
         // 1. Fetch account
-        Account account = accountRepository.findById(accountId)
+    Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(AccountException.ACCOUNT_NOT_FOUND,
                         Map.of("accountId", accountId)));
+    account.markPersisted();
         
         // 2. Validate account can be closed
         validateAccountClosure(account, request);

@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -49,12 +51,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("transaction")
-public class Transaction {
+public class Transaction implements Persistable<String> {
 
 	// Primary Key
 	@Id
 	@Column("transaction_id")
 	private String transactionId;
+
+	@Builder.Default
+	@Transient
+	private boolean isNew = true;
 
 	// Transaction Parties (nullable for deposits/withdrawals respectively)
 	@Column("sender_account_id")
@@ -121,6 +127,20 @@ public class Transaction {
 	@LastModifiedDate
 	@Column("updated_at")
 	private LocalDateTime updatedAt;
+
+	@Override
+	public String getId() {
+		return transactionId;
+	}
+
+	@Override
+	public boolean isNew() {
+		return isNew || createdAt == null;
+	}
+
+	public void markPersisted() {
+		this.isNew = false;
+	}
 
 	// Nested static enums for ENUM columns
 	public static enum TransactionType {

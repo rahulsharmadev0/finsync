@@ -109,6 +109,7 @@ public class AtmAuthService {
                     card.getCardNumber().substring(Math.max(0, card.getCardNumber().length() - 4)));
             }
             
+            card.markPersisted(); // Mark as existing entity before update
             cardRepository.save(card);
             throw new RuntimeException("Invalid PIN");
         }
@@ -116,6 +117,7 @@ public class AtmAuthService {
         // Reset failed attempts on success
         card.setFailedPinAttempts(0);
         card.setLastUsedAt(LocalDateTime.now());
+        card.markPersisted(); // Mark as existing entity before update
         cardRepository.save(card);
         
         // Get account

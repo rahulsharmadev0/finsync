@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -56,11 +58,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("cards")
-public class Card {
+public class Card implements Persistable<String> {
     // Primary Key
     @Id
     @Column("card_id")
     private String cardId;
+
+    @Builder.Default
+    @Transient
+    private boolean isNew = true;
 
     // Account Link
     @Column("account_id")
@@ -142,6 +148,20 @@ public class Card {
     @LastModifiedDate
     @Column("updated_at")
     private LocalDateTime updatedAt;
+
+    @Override
+    public String getId() {
+        return cardId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew || createdAt == null;
+    }
+
+    public void markPersisted() {
+        this.isNew = false;
+    }
 
     // Nested static enums for ENUM columns
     public static enum CardType {

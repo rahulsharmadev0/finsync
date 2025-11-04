@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -42,12 +44,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("customer")
-public class Customer {
+public class Customer implements Persistable<String> {
 
-	// Primary Key
+	// Primary Key - Spring Data JDBC will treat null as new entity
 	@Id
 	@Column("customer_id")
 	private String customerId;
+	
+	@Builder.Default
+	@Transient
+	private boolean isNew = true;
 
 	@Column("customer_number")
 	private String customerNumber;
@@ -125,5 +131,20 @@ public class Customer {
 
 	public static enum CustomerStatus {
 		ACTIVE, INACTIVE, SUSPENDED, CLOSED
+	}
+	
+	// Implement Persistable interface to control insert vs update
+	@Override
+	public String getId() {
+		return customerId;
+	}
+	
+	@Override
+	public boolean isNew() {
+		return isNew || createdAt == null;
+	}
+
+	public void markPersisted() {
+		this.isNew = false;
 	}
 }

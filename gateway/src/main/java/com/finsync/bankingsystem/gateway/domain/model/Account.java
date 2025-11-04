@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -45,11 +47,15 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("account")
-public class Account {
+public class Account implements Persistable<String> {
     // Primary Key
     @Id
     @Column("account_id")
     private String accountId;
+    
+    @Builder.Default
+    @Transient
+    private boolean isNew = true;
 
     // Identifiers & FKs (kept as scalar IDs for JDBC)
     @Column("account_number")
@@ -115,6 +121,21 @@ public class Account {
         SAVINGS,
         CURRENT,
         FIXED_DEPOSIT
+    }
+    
+    // Implement Persistable interface to control insert vs update
+    @Override
+    public String getId() {
+        return accountId;
+    }
+    
+    @Override
+    public boolean isNew() {
+        return isNew || createdAt == null;
+    }
+
+    public void markPersisted() {
+        this.isNew = false;
     }
 
 }
