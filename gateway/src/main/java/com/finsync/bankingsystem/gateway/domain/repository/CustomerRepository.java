@@ -12,9 +12,14 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface CustomerRepository extends ListCrudRepository<Customer, String> {
+    
     Optional<Customer> findByCustomerNumber(String customerNumber);
+    
     Optional<Customer> findByEmail(String email);
+    
     List<Customer> findByPhone(String phone);
+    
     List<Customer> findByKycStatus(KycStatus kycStatus);
+
     List<Customer> findByCustomerStatus(CustomerStatus customerStatus);
 }

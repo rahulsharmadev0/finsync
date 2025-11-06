@@ -28,62 +28,61 @@ import java.util.List;
 @Repository
 @RequiredArgsConstructor
 public class TransactionJdbcRepository implements TransactionRepositoryCustom {
-    
+
     private final JdbcTemplate jdbcTemplate;
-    
+
     @Override
     public List<Transaction> findByAccount(String accountId, int limit) {
         String sql = """
-            SELECT * FROM transaction 
-            WHERE sender_account_id = ? OR receiver_account_id = ? 
-            ORDER BY created_at DESC 
-            LIMIT ?
-        """;
-        
+                    SELECT * FROM transaction
+                    WHERE sender_account_id = ? OR receiver_account_id = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                """;
+
         log.debug("Finding transactions for account: {} with limit: {}", accountId, limit);
-        
+
         return jdbcTemplate.query(sql, new TransactionRowMapper(), accountId, accountId, limit);
     }
-    
+
     @Override
     public PaginatedResponse<Transaction> searchTransactions(TransactionSearchRequest searchRequest) {
         log.debug("Searching transactions with criteria: {}", searchRequest);
-        
+
         // Build dynamic query
         StringBuilder countSql = new StringBuilder("SELECT COUNT(*) FROM transaction WHERE 1=1");
         StringBuilder sql = new StringBuilder("SELECT * FROM transaction WHERE 1=1");
         List<Object> params = new ArrayList<>();
-        
+
         // Apply filters
         applySearchFilters(sql, countSql, params, searchRequest);
-        
+
         // Get total count
         Long totalRecords = jdbcTemplate.queryForObject(countSql.toString(), Long.class, params.toArray());
         if (totalRecords == null) {
             totalRecords = 0L;
         }
-        
+
         // Calculate total pages
         int totalPages = (int) Math.ceil((double) totalRecords / searchRequest.getSize());
-        
+
         // Add ordering and pagination
         sql.append(" ORDER BY created_at DESC");
         int offset = searchRequest.getPage() * searchRequest.getSize();
         sql.append(" LIMIT ? OFFSET ?");
         params.add(searchRequest.getSize());
         params.add(offset);
-        
+
         log.debug("Executing query: {} with params: {}", sql, params);
-        
+
         // Execute query
         List<Transaction> transactions = jdbcTemplate.query(
                 sql.toString(),
                 new TransactionRowMapper(),
-                params.toArray()
-        );
-        
+                params.toArray());
+
         log.debug("Found {} transactions out of {} total", transactions.size(), totalRecords);
-        
+
         // Build paginated response
         return PaginatedResponse.<Transaction>builder()
                 .data(transactions)
@@ -93,7 +92,7 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
                 .totalPages(totalPages)
                 .build();
     }
-    
+
     @Override
     public PaginatedResponse<Transaction> findByAccountWithFilters(
             String accountId,
@@ -106,9 +105,9 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
             LocalDateTime endDate,
             int page,
             int size) {
-        
+
         log.debug("Finding transactions for account: {} with filters", accountId);
-        
+
         // Build dynamic query
         StringBuilder countSql = new StringBuilder(
                 "SELECT COUNT(*) FROM transaction WHERE (sender_account_id = ? OR receiver_account_id = ?)");
@@ -117,39 +116,38 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
         List<Object> params = new ArrayList<>();
         params.add(accountId);
         params.add(accountId);
-        
+
         // Apply filters
         applyFilters(sql, countSql, params, transactionType, transactionStatus, channelType,
                 minAmount, maxAmount, startDate, endDate);
-        
+
         // Get total count
         Long totalRecords = jdbcTemplate.queryForObject(countSql.toString(), Long.class, params.toArray());
         if (totalRecords == null) {
             totalRecords = 0L;
         }
-        
+
         // Calculate total pages
         int totalPages = (int) Math.ceil((double) totalRecords / size);
-        
+
         // Add ordering and pagination
         sql.append(" ORDER BY created_at DESC");
         int offset = page * size;
         sql.append(" LIMIT ? OFFSET ?");
         params.add(size);
         params.add(offset);
-        
+
         log.debug("Executing query: {} with params: {}", sql, params);
-        
+
         // Execute query
         List<Transaction> transactions = jdbcTemplate.query(
                 sql.toString(),
                 new TransactionRowMapper(),
-                params.toArray()
-        );
-        
-        log.debug("Found {} transactions out of {} total for account: {}", 
+                params.toArray());
+
+        log.debug("Found {} transactions out of {} total for account: {}",
                 transactions.size(), totalRecords, accountId);
-        
+
         // Build paginated response
         return PaginatedResponse.<Transaction>builder()
                 .data(transactions)
@@ -159,9 +157,9 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
                 .totalPages(totalPages)
                 .build();
     }
-    
+
     // ========== Private Helper Methods ==========
-    
+
     /**
      * Apply search filters to SQL queries.
      */
@@ -170,7 +168,7 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
             StringBuilder countSql,
             List<Object> params,
             TransactionSearchRequest searchRequest) {
-        
+
         // Account ID filter
         if (searchRequest.getAccountId() != null && !searchRequest.getAccountId().isBlank()) {
             sql.append(" AND (sender_account_id = ? OR receiver_account_id = ?)");
@@ -178,62 +176,62 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
             params.add(searchRequest.getAccountId());
             params.add(searchRequest.getAccountId());
         }
-        
+
         // Transaction type filter
         if (searchRequest.getTransactionType() != null) {
             sql.append(" AND transaction_type = ?");
             countSql.append(" AND transaction_type = ?");
             params.add(searchRequest.getTransactionType().name());
         }
-        
+
         // Transaction status filter
         if (searchRequest.getTransactionStatus() != null) {
             sql.append(" AND transaction_status = ?");
             countSql.append(" AND transaction_status = ?");
             params.add(searchRequest.getTransactionStatus().name());
         }
-        
+
         // Channel type filter
         if (searchRequest.getChannelType() != null) {
             sql.append(" AND channel_type = ?");
             countSql.append(" AND channel_type = ?");
             params.add(searchRequest.getChannelType().name());
         }
-        
+
         // Currency filter
         if (searchRequest.getCurrency() != null && !searchRequest.getCurrency().isBlank()) {
             sql.append(" AND currency = ?");
             countSql.append(" AND currency = ?");
             params.add(searchRequest.getCurrency());
         }
-        
+
         // Amount range filters
         if (searchRequest.getMinAmount() != null) {
             sql.append(" AND amount >= ?");
             countSql.append(" AND amount >= ?");
             params.add(searchRequest.getMinAmount());
         }
-        
+
         if (searchRequest.getMaxAmount() != null) {
             sql.append(" AND amount <= ?");
             countSql.append(" AND amount <= ?");
             params.add(searchRequest.getMaxAmount());
         }
-        
+
         // Date range filters
         if (searchRequest.getStartDate() != null) {
             sql.append(" AND created_at >= ?");
             countSql.append(" AND created_at >= ?");
             params.add(searchRequest.getStartDate());
         }
-        
+
         if (searchRequest.getEndDate() != null) {
             sql.append(" AND created_at <= ?");
             countSql.append(" AND created_at <= ?");
             params.add(searchRequest.getEndDate());
         }
     }
-    
+
     /**
      * Apply filters for account-specific queries.
      */
@@ -248,49 +246,49 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
             BigDecimal maxAmount,
             LocalDateTime startDate,
             LocalDateTime endDate) {
-        
+
         // Transaction type filter
         if (transactionType != null) {
             sql.append(" AND transaction_type = ?");
             countSql.append(" AND transaction_type = ?");
             params.add(transactionType.name());
         }
-        
+
         // Transaction status filter
         if (transactionStatus != null) {
             sql.append(" AND transaction_status = ?");
             countSql.append(" AND transaction_status = ?");
             params.add(transactionStatus.name());
         }
-        
+
         // Channel type filter
         if (channelType != null) {
             sql.append(" AND channel_type = ?");
             countSql.append(" AND channel_type = ?");
             params.add(channelType.name());
         }
-        
+
         // Minimum amount filter
         if (minAmount != null) {
             sql.append(" AND amount >= ?");
             countSql.append(" AND amount >= ?");
             params.add(minAmount);
         }
-        
+
         // Maximum amount filter
         if (maxAmount != null) {
             sql.append(" AND amount <= ?");
             countSql.append(" AND amount <= ?");
             params.add(maxAmount);
         }
-        
+
         // Start date filter
         if (startDate != null) {
             sql.append(" AND created_at >= ?");
             countSql.append(" AND created_at >= ?");
             params.add(startDate);
         }
-        
+
         // End date filter
         if (endDate != null) {
             sql.append(" AND created_at <= ?");
@@ -298,7 +296,7 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
             params.add(endDate);
         }
     }
-    
+
     /**
      * RowMapper for Transaction entity.
      * Maps database ResultSet to Transaction domain object.
@@ -325,11 +323,11 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
                     .receiverBalanceAfter(getBigDecimalOrNull(rs, "receiver_balance_after"))
                     .remarks(rs.getString("remarks"))
                     .createdAt(rs.getTimestamp("created_at").toLocalDateTime())
-                    .updatedAt(rs.getTimestamp("updated_at") != null ? 
-                            rs.getTimestamp("updated_at").toLocalDateTime() : null)
+                    .updatedAt(rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime()
+                            : null)
                     .build();
         }
-        
+
         private static BigDecimal getBigDecimalOrNull(ResultSet rs, String columnName) throws SQLException {
             BigDecimal value = rs.getBigDecimal(columnName);
             return rs.wasNull() ? null : value;

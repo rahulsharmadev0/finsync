@@ -1,78 +1,76 @@
 <?page title="VirtualCard Details" contentType="text/html;charset=UTF-8"?>
-<?component name="numpad" macroURI="components/numpad.zul"?>
-<?link rel="stylesheet" type="text/css" href="theme/style.css"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+
 <zk>
 
 	<window
-		apply="ui.pages.VirtualCardLoginComposer, ui.components.NumpadComposer">
+		apply="ui.pages.VirtualCardLoginComposer"
+		height="100%">
 
-		<hbox id="header"
-			style="width:100%; height: 100px; background-color: blue;">
+		<!-- 	header component -->
+		<header id="headerComp"/>
 
-		</hbox>
 
-		<div sclass="virtualCardContainer">
-			<vbox align="center" spacing="16px">
 
-				<hbox width="100%" align ="end">
-					<vbox spacing="4px" align="start" hflex="1">
-						<label value="Virtual Card Log in"
-							sclass="accHolder" />
-						<label value="please correct details" />
-					</vbox>
 
-					<hbox align="center">
-						<image src="/assets/back.svg" class="icon18" />
-						<label value="Back" />
-					</hbox>
+		<vbox sclass="virtualCardContainer" align="center"
+			spacing="16px">
+
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="Virtual Card Log in"
+						sclass="accHolder" />
+					<label value="please correct details" />
+				</vbox>
+
+				<hbox align="center">
+					<image src="/assets/back.svg" class="icon18" />
+					<label value="Back" />
 				</hbox>
+			</hbox>
 
-				<hbox width="100%" spacing="20px"
-					style="position: relative;">
-					<numpad id="mainNumpad" targetId="cardNumberBox" />
+			<hlayout spacing="20px">
 
-					<vbox
-						style="background-color:#4f82f4;padding:20px; border-radius:10px;"
-						height="295px" spacing="10px">
+				<numpad id="mainNumpad" targetId="cardNumberBox" />
+				<vlayout sclass="mid-content" spacing="1px">
 
-						<label value="Card Number" />
-						<textbox id="cardNumberBox" width="100%"
-							placeholder="eg. 7223-0280-9733" sclass="inputBox" />
-
-						<hbox spacing="10px">
-							<vbox>
+					<vlayout spacing="10px">
+						<vbox hflex="1">
+							<label value="Card Number" />
+							<textbox id="cardNumberBox" hflex="1"
+								placeholder="eg. 7223-0280-9733" sclass="inputBox" />
+						</vbox>
+						
+						<hlayout spacing="10px">
+							<vbox hflex="1">
 								<label value="Expiry" />
-								<textbox id="expiryBox"
+								<textbox id="expiryBox" hflex="1"
 									placeholder="eg. 02/2027" sclass="inputBox" />
 							</vbox>
 
-
-							<vbox>
+							<vbox hflex="1">
 								<label value="CVV" />
-								<textbox id="cvvBox" placeholder="***"
-									type="password" sclass="inputBox" style="cursor:pointer;" />
+								<textbox id="cvvBox" hflex="1"
+									placeholder="***" type="password" sclass="inputBox"
+									style="cursor:pointer;" />
 							</vbox>
+						</hlayout>
+					</vlayout>
 
-						</hbox>
 
-						<hbox
-							style="position: absolute; bottom: 24px; right: 20px;">
-							<button id="verifyBtn"
-								image="/assets/money.svg" label="Verify" sclass="verifyBtn" />
-						</hbox>
+					<hbox style="margin-left:auto;">
+						<button id="verifyBtn" label="Continue"
+							sclass="verifyBtn" />
+					</hbox>
 
-					</vbox>
+				</vlayout>
+			</hlayout>
 
-				</hbox>
 
-			</vbox>
+		</vbox>
 
-		</div>
-
-		<hbox id="footer"
-			style="width:100%; height: 100px; background-color: blue;padding:0px 35px;">
-
-		</hbox>
+		<!-- 		footer component -->
+		<footer id="footerComp"/>
 
 	</window>
 

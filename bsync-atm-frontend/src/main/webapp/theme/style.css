@@ -4,7 +4,24 @@ body {
 	margin: 0;
 	padding: 0;
 	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-	background-color: #f0f2f5;
+	background-color: #4F82F4;
+}
+
+.mid-content {
+	width: 800px;
+	height: 295px;
+	background-color: rgba(0, 0, 0, 0.7);
+	padding: 20px;
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	text-align: left;
+}
+
+.mid-content-title {
+	font-size: 24px;
+	font-weight: 600;
 }
 
 .z-window-header, .z-window-content, .z-window {
@@ -17,8 +34,9 @@ body {
 	margin: 0 !important;
 }
 
-.z-window-content {
-	min-height: 100vh;
+.rounded {
+	border-radius: 10px;
+	display: inline-block;
 }
 
 .verifyBtn {
@@ -56,7 +74,7 @@ body {
 .numpad-btn {
 	width: 70px;
 	height: 70px;
-	background-color: #4f82f4;
+	background-color: rgba(0, 0, 0, 0.7);
 	font-size: 22px;
 	border-radius: 0;
 }
@@ -67,19 +85,13 @@ body {
 
 .accHolder {
 	font-weight: bold;
-	font-size: 28px;
+	font-size: 25px;
 }
 
 .inputBox {
-	width: 400px;
+	flex:1;
 	height: 50px;
 	transition: all 0.3s ease;
-}
-
-.active-input {
-	border: 2px solid #51B256 !important;
-	background-color: rgba(81, 178, 86, 0.1) !important;
-	box-shadow: 0 0 10px rgba(81, 178, 86, 0.5);
 }
 
 .virtualCardContainer {
@@ -88,5 +100,69 @@ body {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	background-color: green;
+	color: white;
+	background-color: #4F82F4;
+}
+/* Aman Yadav */
+.top-header {
+	height: 75px;
+	width: 100%;
+	color: white;
+	background-color: rgba(0, 0, 0, 0.15);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 0px 25px;
+}
+
+.logo {
+	height: 50px;
+}
+
+.accBalance {
+	font-size: 40px;
+	color: #ffffff;
+}
+
+.accHolder {
+	font-weight: bold;
+	font-size: 25px;
+}
+
+/* TODO: Need Improvement */
+.footer {
+	height: 75px;
+	background-color: rgba(0, 0, 0, 0.15);
+	color: white;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 0 35px;
+}
+
+.footer>.exit-button {
+	background-color: #f90000;
+	border-radius: 19px;
+}
+
+.footer>.exit-button
+		img {
+	height: 20px;
+	padding-top: 3px;
+}
+
+/* TODO: Need Improvement */
+.btn {
+	width: 250px;
+	height: 70px;
+	background-color: #000000;
+	font-size: 22px;
+	border-radius: 0;
+}
+
+/* TODO: Need Improvement */
+.btn:hover {
+	color: black;
+	font-weight: bold;
+	background-color: #538bc8;
 }

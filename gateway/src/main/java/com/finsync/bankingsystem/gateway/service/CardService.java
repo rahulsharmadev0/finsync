@@ -394,6 +394,9 @@ public class CardService {
             throw new BusinessException(CardException.CARD_EXPIRED);
         }
         
+        // Mark as persisted for update operations
+        card.markPersisted();
+        
         // Verify old PIN
         if (!passwordEncoder.matches(oldPin, card.getVaultPinRef())) {
             // Increment failed attempts
