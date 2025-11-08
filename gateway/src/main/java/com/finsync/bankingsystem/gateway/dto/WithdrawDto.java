@@ -20,6 +20,7 @@ public class WithdrawDto {
         private String sessionToken;
         private String atmId;
         private BigDecimal amount;
+        private String hsmPin;
     }
 
     /**

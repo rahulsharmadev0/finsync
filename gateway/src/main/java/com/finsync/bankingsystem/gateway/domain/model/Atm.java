@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -50,12 +52,16 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("atm")
-public class Atm {
+public class Atm implements Persistable<String> {
 
-	// Primary Key
+	//Primary Key
 	@Id
 	@Column("atm_id")
 	private String atmId;
+	
+	@Builder.Default
+	@Transient
+	private boolean isNew = true;
 
 	// Location
 	@Column("address")
@@ -134,5 +140,20 @@ public class Atm {
 
 	public static enum AtmStatus {
 		ONLINE, OFFLINE, MAINTENANCE, OUT_OF_SERVICE
+	}
+	
+	// Implement Persistable interface to control insert vs update
+	@Override
+	public String getId() {
+		return atmId;
+	}
+	
+	@Override
+	public boolean isNew() {
+		return isNew || createdAt == null;
+	}
+
+	public void markPersisted() {
+		this.isNew = false;
 	}
 }

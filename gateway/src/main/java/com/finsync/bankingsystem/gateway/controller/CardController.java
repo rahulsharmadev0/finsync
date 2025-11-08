@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map;
 
 /**
  * REST Controller for card management operations.
@@ -31,9 +30,9 @@ import java.util.Map;
 @RequestMapping("/api/cards")
 @RequiredArgsConstructor
 public class CardController {
-    
+
     private final CardService cardService;
-    
+
     /**
      * Issue a new debit or credit card for an account.
      * 
@@ -45,16 +44,16 @@ public class CardController {
     @PostMapping
     public ResponseEntity<SuccessResponse<CardResponse>> issueCard(
             @RequestBody IssueCardRequest request) {
-        
+
         log.info("Received card issuance request for account: {}", request.getAccountId());
-        
+
         CardResponse card = cardService.issueCard(request);
-        
+
         SuccessResponse<CardResponse> response = SuccessResponse.of(card);
-        
+
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-    
+
     /**
      * Get card details by card ID.
      * 
@@ -66,16 +65,16 @@ public class CardController {
     @GetMapping("/{cardId}")
     public ResponseEntity<SuccessResponse<CardResponse>> getCardById(
             @PathVariable String cardId) {
-        
+
         log.info("Received request to fetch card: {}", cardId);
-        
+
         CardResponse card = cardService.getCardById(cardId);
-        
+
         SuccessResponse<CardResponse> response = SuccessResponse.of(card);
-        
+
         return ResponseEntity.ok(response);
     }
-    
+
     /**
      * Get all cards for an account.
      * 
@@ -87,16 +86,16 @@ public class CardController {
     @GetMapping("/account/{accountId}")
     public ResponseEntity<SuccessResponse<List<CardResponse>>> getCardsByAccountId(
             @PathVariable String accountId) {
-        
+
         log.info("Received request to fetch cards for account: {}", accountId);
-        
+
         List<CardResponse> cards = cardService.getCardsByAccountId(accountId);
-        
+
         SuccessResponse<List<CardResponse>> response = SuccessResponse.of(cards);
-        
+
         return ResponseEntity.ok(response);
     }
-    
+
     /**
      * Get all transactions for a card (simple version - backward compatible).
      * 
@@ -104,21 +103,22 @@ public class CardController {
      * 
      * @param cardId Card ID
      * @return List of transactions for the card's account (last 50)
-     * @deprecated Use {@link #getCardTransactionsWithFilters} for pagination and filtering
+     * @deprecated Use {@link #getCardTransactionsWithFilters} for pagination and
+     *             filtering
      */
     @GetMapping("/{cardId}/transactions")
     public ResponseEntity<SuccessResponse<List<TransactionResponse>>> getCardTransactions(
             @PathVariable String cardId) {
-        
+
         log.info("Received request to fetch transactions for card: {}", cardId);
-        
+
         List<TransactionResponse> transactions = cardService.getCardTransactions(cardId);
-        
+
         SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(transactions);
-        
+
         return ResponseEntity.ok(response);
     }
-    
+
     /**
      * Get card transactions with filtering and pagination.
      * 
@@ -137,23 +137,23 @@ public class CardController {
      * 
      * Example:
      * GET /api/cards/CARD-001/transactions/filter?
-     *     transactionType=WITHDRAWAL&
-     *     transactionStatus=APPROVED&
-     *     startDate=2025-10-01T00:00:00&
-     *     endDate=2025-10-31T23:59:59&
-     *     page=0&
-     *     size=20
+     * transactionType=WITHDRAWAL&
+     * transactionStatus=APPROVED&
+     * startDate=2025-10-01T00:00:00&
+     * endDate=2025-10-31T23:59:59&
+     * page=0&
+     * size=20
      * 
-     * @param cardId Card ID
-     * @param transactionType Transaction type filter (optional)
+     * @param cardId            Card ID
+     * @param transactionType   Transaction type filter (optional)
      * @param transactionStatus Transaction status filter (optional)
-     * @param channelType Channel type filter (optional)
-     * @param minAmount Minimum amount filter (optional)
-     * @param maxAmount Maximum amount filter (optional)
-     * @param startDate Start date filter (optional)
-     * @param endDate End date filter (optional)
-     * @param page Page number (optional, default 0)
-     * @param size Page size (optional, default 20)
+     * @param channelType       Channel type filter (optional)
+     * @param minAmount         Minimum amount filter (optional)
+     * @param maxAmount         Maximum amount filter (optional)
+     * @param startDate         Start date filter (optional)
+     * @param endDate           End date filter (optional)
+     * @param page              Page number (optional, default 0)
+     * @param size              Page size (optional, default 20)
      * @return Paginated and filtered list of transactions
      */
     @GetMapping("/{cardId}/transactions/filter")
@@ -168,10 +168,11 @@ public class CardController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endDate,
             @RequestParam(required = false, defaultValue = "0") Integer page,
             @RequestParam(required = false, defaultValue = "20") Integer size) {
-        
-        log.info("Received request to fetch filtered transactions for card: {} with filters - type: {}, status: {}, channel: {}, page: {}, size: {}", 
-                 cardId, transactionType, transactionStatus, channelType, page, size);
-        
+
+        log.info(
+                "Received request to fetch filtered transactions for card: {} with filters - type: {}, status: {}, channel: {}, page: {}, size: {}",
+                cardId, transactionType, transactionStatus, channelType, page, size);
+
         // Build filter request
         CardTransactionFilterRequest filterRequest = CardTransactionFilterRequest.builder()
                 .transactionType(transactionType)
@@ -184,14 +185,14 @@ public class CardController {
                 .page(page)
                 .size(size)
                 .build();
-        
+
         // Validate filters
         filterRequest.validate();
-        
+
         // Fetch filtered transactions - now returns strongly-typed PaginatedResponse
-        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> paginatedResult = 
-                cardService.getCardTransactionsWithFilters(cardId, filterRequest);
-        
+        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> paginatedResult = cardService
+                .getCardTransactionsWithFilters(cardId, filterRequest);
+
         // Build metadata
         MetaData metadata = MetaData.builder()
                 .totalRecords(paginatedResult.getTotalRecords())
@@ -199,12 +200,12 @@ public class CardController {
                 .pageSize(paginatedResult.getPageSize())
                 .totalPages(paginatedResult.getTotalPages())
                 .build();
-        
+
         SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(paginatedResult.getData(), metadata);
-        
-        log.info("Returning {} transactions out of {} total for card: {}", 
-                 paginatedResult.getData().size(), paginatedResult.getTotalRecords(), cardId);
-        
+
+        log.info("Returning {} transactions out of {} total for card: {}",
+                paginatedResult.getData().size(), paginatedResult.getTotalRecords(), cardId);
+
         return ResponseEntity.ok(response);
     }
 }

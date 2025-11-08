@@ -16,6 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import com.finsync.bankingsystem.gateway.domain.repository.AccountJdbcRepository;
+import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
+import com.finsync.bankingsystem.gateway.domain.model.Account;
+import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 
 /**
  * Service for transaction operations.
@@ -28,7 +35,12 @@ public class TransactionService {
     
     private final TransactionRepository transactionRepository;
     private final com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom transactionRepositoryCustom;
+    private final AccountJdbcRepository accountJdbcRepository;
+    private final AccountRepository accountRepository;
     
+
+
+
     /**
      * Get transaction by ID.
      * 
@@ -174,6 +186,102 @@ public class TransactionService {
                 throw new RuntimeException(TransactionException.INVALID_AMOUNT_RANGE.getMessage());
             }
         }
+    }
+
+    /**
+     * Create and persist a debit transaction (withdrawal-like) and update account balance atomically.
+     * Returns the created TransactionResponse.
+     */
+    @Transactional
+    public TransactionResponse createDebitTransaction(String accountId, BigDecimal amount, String currency,
+            Transaction.ChannelType channelType, String channelId, String remarks) {
+        log.info("Creating debit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount, channelType, channelId);
+
+        if (accountId == null || accountId.isBlank()) {
+            throw new RuntimeException("Account ID is required for debit");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be positive");
+        }
+
+        // Atomically decrement balance
+        boolean updated = accountJdbcRepository.decrementBalanceIfSufficient(accountId, amount);
+        if (!updated) {
+            throw new RuntimeException("Insufficient balance");
+        }
+
+        // Read balances
+        BigDecimal balanceAfter = accountJdbcRepository.getBalance(accountId);
+        BigDecimal balanceBefore = balanceAfter.add(amount);
+
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        // Build transaction entity
+        String txnId = "TXN-" + UUID.randomUUID().toString();
+        Transaction txn = Transaction.builder()
+                .transactionId(txnId)
+                .senderAccountId(accountId)
+                .transactionType(Transaction.TransactionType.DEBIT)
+                .amount(amount)
+                .currency(currency != null ? currency : account.getCurrency())
+                .channelType(channelType)
+                .channelId(channelId)
+                .transactionStatus(Transaction.TransactionStatus.APPROVED)
+                .senderBalanceBefore(balanceBefore)
+                .senderBalanceAfter(balanceAfter)
+                .remarks(remarks)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        transactionRepository.save(txn);
+
+        return TransactionResponse.fromEntity(txn);
+    }
+
+    /**
+     * Create and persist a credit transaction (deposit-like) and update account balance atomically.
+     */
+    @Transactional
+    public TransactionResponse createCreditTransaction(String accountId, BigDecimal amount, String currency,
+            Transaction.ChannelType channelType, String channelId, String remarks) {
+        log.info("Creating credit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount, channelType, channelId);
+
+        if (accountId == null || accountId.isBlank()) {
+            throw new RuntimeException("Account ID is required for credit");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Amount must be positive");
+        }
+
+        // Atomically increment balance
+        accountJdbcRepository.incrementBalance(accountId, amount);
+
+        BigDecimal balanceAfter = accountJdbcRepository.getBalance(accountId);
+        BigDecimal balanceBefore = balanceAfter.subtract(amount);
+
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new RuntimeException("Account not found"));
+
+        String txnId = "TXN-" + UUID.randomUUID().toString();
+        Transaction txn = Transaction.builder()
+                .transactionId(txnId)
+                .receiverAccountId(accountId)
+                .transactionType(Transaction.TransactionType.CREDIT)
+                .amount(amount)
+                .currency(currency != null ? currency : account.getCurrency())
+                .channelType(channelType)
+                .channelId(channelId)
+                .transactionStatus(Transaction.TransactionStatus.APPROVED)
+                .receiverBalanceBefore(balanceBefore)
+                .receiverBalanceAfter(balanceAfter)
+                .remarks(remarks)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        transactionRepository.save(txn);
+
+        return TransactionResponse.fromEntity(txn);
     }
     
 }

@@ -55,6 +55,9 @@ public class SecurityConfig {
                                "/api/auth/register", "/api/auth/forgot-password", 
                                "/api/auth/reset-password").permitAll()
                 
+                // Health endpoints - Public for monitoring and load balancers
+                .requestMatchers("/health", "/health/**").permitAll()
+                
                 // ATM endpoints - Session-based authentication (handled in service layer)
                 // ATM auth endpoints are public for initial authentication
                 .requestMatchers("/atm/auth/init", "/atm/auth/pin").permitAll()

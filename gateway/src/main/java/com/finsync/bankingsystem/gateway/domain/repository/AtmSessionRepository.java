@@ -81,27 +81,18 @@ public class AtmSessionRepository {
         // serialized session and Redis TTL stay in sync.
         LocalDateTime now = LocalDateTime.now();
         session.setLastAccessTime(now);
-
-        // If session contains an expiresInSeconds value, compute a new expiresAt
-        // so the in-object expiration matches the Redis TTL. Otherwise fall
-        // back to DEFAULT_TTL semantics.
-        if (session.getExpiresInSeconds() != null && session.getExpiresInSeconds() > 0) {
-            session.setExpiresAt(now.plusSeconds(session.getExpiresInSeconds()));
-            // Write with TTL matching the session's expiresInSeconds
-            try {
-                String key = SESSION_KEY_PREFIX + session.getSessionId();
-                String value = objectMapper.writeValueAsString(session);
-                redisTemplate.opsForValue().set(key, value, Duration.ofSeconds(session.getExpiresInSeconds()));
-                log.debug("Session refreshed with custom TTL: sessionId={}, ttlSeconds={}", session.getSessionId(), session.getExpiresInSeconds());
-            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-                log.error("Error serializing session during refresh", e);
-                throw new RuntimeException("Failed to refresh session", e);
-            }
-            return;
+        // Always refresh session with the default TTL so in-object expiresAt
+        // is in sync with Redis TTL and the object size remains small.
+        session.setExpiresAt(now.plus(DEFAULT_TTL));
+        try {
+            String key = SESSION_KEY_PREFIX + session.getSessionId();
+            String value = objectMapper.writeValueAsString(session);
+            redisTemplate.opsForValue().set(key, value, DEFAULT_TTL);
+            log.debug("Session refreshed with default TTL: sessionId={}", session.getSessionId());
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.error("Error serializing session during refresh", e);
+            throw new RuntimeException("Failed to refresh session", e);
         }
-
-        // Fallback: preserve existing save behavior which uses DEFAULT_TTL
-        save(session);
     }
     
     /**

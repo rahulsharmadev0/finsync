@@ -31,7 +31,16 @@ public class IdempotencyJdbcRepository {
             r.setIdempotencyKey(rs.getString("idempotency_key"));
             r.setSessionId(rs.getString("session_id"));
             r.setTransactionId(rs.getString("transaction_id"));
-            r.setStatus(rs.getString("status"));
+            // Map stored status string to enum value
+            String statusStr = rs.getString("status");
+            if (statusStr != null && !statusStr.isEmpty()) {
+                try {
+                    r.setStatus(IdempotencyRecord.IdempotencyRecordStatus.valueOf(statusStr));
+                } catch (IllegalArgumentException ex) {
+                    // Unknown status in DB - default to FAILED for safety
+                    r.setStatus(IdempotencyRecord.IdempotencyRecordStatus.FAILED);
+                }
+            }
             r.setResponse(rs.getString("response"));
             java.sql.Timestamp createdTs = rs.getTimestamp("created_at");
             if (createdTs != null)
@@ -50,10 +59,10 @@ public class IdempotencyJdbcRepository {
      */
     public boolean insertPlaceholder(IdempotencyRecord r) {
         try {
-            int updated = jdbcTemplate.update(
-                    "INSERT INTO idempotency_record (atm_id, idempotency_key, session_id, status, created_at, expires_at) VALUES (?,?,?,?,?,?)",
-                    r.getAtmId(), r.getIdempotencyKey(), r.getSessionId(), r.getStatus(), r.getCreatedAt(),
-                    r.getExpiresAt());
+        int updated = jdbcTemplate.update(
+            "INSERT INTO idempotency_record (atm_id, idempotency_key, session_id, status, created_at, expires_at) VALUES (?,?,?,?,?,?)",
+            r.getAtmId(), r.getIdempotencyKey(), r.getSessionId(), r.getStatus().name(), r.getCreatedAt(),
+            r.getExpiresAt());
             return updated == 1;
         } catch (DuplicateKeyException e) {
             // Another transaction already inserted this key - this is expected in
@@ -98,10 +107,10 @@ public class IdempotencyJdbcRepository {
      * Returns true if successfully updated, false if record was already modified.
      */
     public boolean markSuccess(String atmId, String key, String txnId, String response, LocalDateTime expiresAt) {
-        int updated = jdbcTemplate.update(
-                "UPDATE idempotency_record SET transaction_id = ?, response = ?, status = ?, expires_at = ? " +
-                        "WHERE atm_id = ? AND idempotency_key = ? AND status = 'IN_PROGRESS'",
-                txnId, response, "SUCCESS", expiresAt, atmId, key);
+    int updated = jdbcTemplate.update(
+        "UPDATE idempotency_record SET transaction_id = ?, response = ?, status = ?, expires_at = ? " +
+            "WHERE atm_id = ? AND idempotency_key = ? AND status = 'IN_PROGRESS'",
+        txnId, response, IdempotencyRecord.IdempotencyRecordStatus.COMPLETED.name(), expiresAt, atmId, key);
         return updated == 1;
     }
 
@@ -111,7 +120,7 @@ public class IdempotencyJdbcRepository {
     public void markFailed(String atmId, String key, String errorMessage) {
         jdbcTemplate.update(
                 "UPDATE idempotency_record SET status = ?, response = ? WHERE atm_id = ? AND idempotency_key = ? AND status = 'IN_PROGRESS'",
-                "FAILED", errorMessage, atmId, key);
+                IdempotencyRecord.IdempotencyRecordStatus.FAILED.name(), errorMessage, atmId, key);
     }
 
     /**

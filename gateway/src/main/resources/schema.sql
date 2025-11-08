@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS cards (
     fraud_flag BOOLEAN DEFAULT FALSE,
     failed_pin_attempts INT DEFAULT 0,
     vault_pin_ref VARCHAR(255),
+    hsm_pin VARCHAR(255),
     risk_score INT,
     network VARCHAR(20),
     activated_at DATETIME,

@@ -132,14 +132,13 @@ public class AtmAuthService {
             .sessionId(sessionId)
             .atmId(request.getAtmId())
             .cardNumber(card.getCardNumber())
-            .accountId(account.getAccountId())
-            .customerId(account.getCustomerId())
+            // Card expiry stored for downstream services (format from Card entity)
+            .cardExpiryDate(card.getExpiryAt().format(DateTimeFormatter.ofPattern("MM/yyyy")))
             .tlsSessionId(tlsSessionId)
             .deviceCertThumbprint(certThumbprint)
             .createdAt(now)
             .lastAccessTime(now)
             .expiresAt(now.plusSeconds(SESSION_TIMEOUT_SECONDS))
-            .expiresInSeconds(SESSION_TIMEOUT_SECONDS)
             .build();
         
         sessionRepository.save(session);
@@ -209,8 +208,9 @@ public class AtmAuthService {
     }
     
     private boolean validatePin(Card card, String pin) {
-        // TODO: In production, validate against HSM using vaultPinRef
+        // TODO: In production, validate against HSM using vaultPinRef or hsmPin
         // For now, simple stub - in real implementation, this would call HSM API
+        // Use card.getHsmPin() for HSM-based PIN validation
         return pin != null && pin.length() == 4;
     }
 }
