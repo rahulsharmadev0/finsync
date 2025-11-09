@@ -20,6 +20,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+//! TODO: 
+//!  - Refactor code: HSM class needed for PIN validation and PIN change ..etc,  
+//!  - Better and seprate exception handling mechanism
+//!  - logs distract code readability
+
 /**
  * ATM Transaction Service:
  * Responsible for handling all ATM-initiated transactions such as withdrawals,
@@ -525,7 +530,8 @@ public class AtmTransactionService {
 
             // Update audit transaction to APPROVED
             pendingAudit.setTransactionStatus(Transaction.TransactionStatus.APPROVED);
-            pendingAudit.setRemarks("ATM Deposit via Card Network - Network Ref: " + networkResponse.getTransactionId());
+            pendingAudit
+                    .setRemarks("ATM Deposit via Card Network - Network Ref: " + networkResponse.getTransactionId());
             pendingAudit.setUpdatedAt(LocalDateTime.now());
             transactionRepository.save(pendingAudit);
 
@@ -1163,6 +1169,7 @@ public class AtmTransactionService {
         }
     }
 
+    //TODO: work on this method for Internal & External Card, External Card requires route to Card Network
     /**
      * Change ATM PIN for authenticated user.
      * 
@@ -1180,9 +1187,11 @@ public class AtmTransactionService {
     public PinChangeResponse changePIN(PinChangeRequest request) {
         log.info("PIN change request: sessionToken={}, atmId={}",
                 request.getSessionToken(), request.getAtmId());
-
         // Validate session
         AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
+
+        cardRepository.findByCardNumber(session.getCardNumber())
+                .orElseThrow(() -> new RuntimeException("Card not found for session"));
 
         // Validate ATM supports PIN change
         Atm atm = atmRepository.findById(request.getAtmId())
