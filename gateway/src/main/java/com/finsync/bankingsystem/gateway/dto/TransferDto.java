@@ -1,11 +1,15 @@
 package com.finsync.bankingsystem.gateway.dto;
 
+import com.finsync.bankingsystem.gateway.domain.model.IfscCode;
+import com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+
 
 public class TransferDto {
 
@@ -19,9 +23,18 @@ public class TransferDto {
     public static class TransferRequest {
         private String sessionToken;
         private String atmId;
-        private String toAccountNumber;
+        private String recipientAccountNumber;
+        private String recipientBankIfsc; // Will be converted to IfscCode in service layer
         private BigDecimal amount;
-        private String remarks;
+        private String currency;
+        private String hsmPin;
+        
+        /**
+         * Gets the IFSC code as a validated IfscCode object.
+         */
+        public IfscCode getRecipientIfsc() {
+            return recipientBankIfsc != null ? IfscCode.of(recipientBankIfsc) : null;
+        }
     }
 
     /**
@@ -33,9 +46,9 @@ public class TransferDto {
     @AllArgsConstructor
     public static class TransferResponse {
         private String transactionId;
-        private String status;
+        private TransactionStatus status;
         private BigDecimal amount;
-        private String toAccountNumber;
+        private String recipientAccountNumber;
         private BigDecimal balanceAfter;
         private String message;
     }

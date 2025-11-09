@@ -7,6 +7,7 @@
 -- ============================================================================
 
 -- Drop existing tables in correct order to handle foreign keys
+DROP TABLE IF EXISTS external_audit_events;
 DROP TABLE IF EXISTS idempotency_record;
 DROP TABLE IF EXISTS transaction;
 DROP TABLE IF EXISTS cards;
@@ -227,6 +228,34 @@ CREATE TABLE IF NOT EXISTS idempotency_record (
     INDEX idx_status (status),
     INDEX idx_expires_at (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Idempotency tracking for duplicate prevention';
+
+-- ============================================================================
+-- EXTERNAL AUDIT EVENTS TABLE
+-- ============================================================================
+
+-- External Audit Events - Tracks transactions facilitated but not owned by us
+CREATE TABLE IF NOT EXISTS external_audit_events (
+    event_id VARCHAR(100) PRIMARY KEY COMMENT 'Unique event identifier (e.g., ATM-xxx, UPI-xxx)',
+    channel_type VARCHAR(50) NOT NULL COMMENT 'Service channel: ATM, UPI, CARD_NETWORK, POS, etc.',
+    channel_id VARCHAR(100) NOT NULL COMMENT 'Specific channel identifier (ATM ID, UPI VPA, POS terminal, etc.)',
+    operation_type VARCHAR(50) NOT NULL COMMENT 'Operation: WITHDRAWAL, DEPOSIT, TRANSFER, PAYMENT, etc.',
+    external_reference_id VARCHAR(200) NOT NULL COMMENT 'External system transaction reference (Card Network ID, UPI txn ID, etc.)',
+    request_payload TEXT COMMENT 'JSON request payload sent to external system',
+    response_payload TEXT COMMENT 'JSON response received from external system',
+    status VARCHAR(20) NOT NULL COMMENT 'Event status: SUCCESS, FAILED, PENDING, TIMEOUT, DECLINED',
+    related_account_id VARCHAR(50) NULL COMMENT 'Optional: Account ID if one party is our customer',
+    remarks VARCHAR(500) COMMENT 'Brief description or additional context',
+    processing_time_ms BIGINT NULL COMMENT 'Processing duration in milliseconds',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Event creation timestamp',
+    
+    INDEX idx_channel (channel_type, channel_id),
+    INDEX idx_external_ref (external_reference_id),
+    INDEX idx_related_account (related_account_id),
+    INDEX idx_created_at (created_at),
+    INDEX idx_status (status),
+    
+    FOREIGN KEY (related_account_id) REFERENCES account(account_id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Audit trail for transactions facilitated but not owned by us';
 
 -- ============================================================================
 -- SAMPLE DATA FOR TESTING

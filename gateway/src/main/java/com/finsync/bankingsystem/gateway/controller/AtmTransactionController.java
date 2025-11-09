@@ -84,7 +84,7 @@ public class AtmTransactionController {
         try {
             log.info("Transfer endpoint called: sessionToken={}, atmId={}, toAccount={}, amount={}", 
                 request.getSessionToken(), request.getAtmId(), 
-                request.getToAccountNumber(), request.getAmount());
+                request.getRecipientAccountNumber(), request.getAmount());
             
             TransferResponse response = transactionService.transfer(request, idempotencyKey);
             return ResponseEntity.ok(response);

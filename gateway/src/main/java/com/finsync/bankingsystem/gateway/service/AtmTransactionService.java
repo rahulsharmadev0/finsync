@@ -19,33 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
- * ATM Transaction Service - Implements ATM workflow through Card Network.
+ * ATM Transaction Service:
+ * Responsible for handling all ATM-initiated transactions such as withdrawals,
+ * deposits,
+ * and fund transfers that originate from our ATM network and deligate requests
+ * to the Card Network when necessary.
  * 
- * This service follows the standard ATM flow as described in ATM_FLOW.md:
- * 1. Card Validation: ATM → Card Network → Issuer Bank
- * 2. Cash Withdrawal: ATM → Card Network → Issuer Bank (debit) → ATM dispenses
- * cash
- * 3. Cash Deposit: ATM counts cash → Card Network → Issuer Bank (credit) → ATM
- * accepts cash
- * 4. Fund Transfer: ATM → Card Network → Sender Bank (debit) → Receiver Bank
- * (credit)
- * 
- * All financial transactions route through the Card Network gRPC service,
- * which handles communication with issuer banks and inter-bank routing.
- * 
- * Key Features:
- * - Card Network integration via gRPC
- * - Idempotency protection (dual-layer: DB + Redis)
- * - Session validation for security
- * - Atomic balance updates with concurrency control
- * - Complete audit trail
- * 
- * @see AtmAuthService for authentication and session management
- * @see CardNetworkClient for Card Network communication
+ * Not in Scope:
+ * - Does not handle inbound requests coming from the Card Network.
  */
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -63,6 +48,7 @@ public class AtmTransactionService {
     private final IdempotencyJdbcRepository idempotencyJdbcRepository;
     private final ObjectMapper objectMapper;
     private final TransactionService transactionService;
+    private final ExternalAuditEventRepository externalAuditEventRepository;
 
     /**
      * Process cash withdrawal with idempotency.
@@ -147,9 +133,39 @@ public class AtmTransactionService {
     }
 
     /**
-     * Execute the actual withdrawal logic through Card Network.
-     * 
-     * Flow: ATM → Card Network → Issuer Bank → Approval → ATM dispenses cash
+     * Executes the actual withdrawal transaction initiated from our ATM network.
+     *
+     * 1️⃣ Same-Bank Withdrawal (On-Us)
+     * → The cardholder’s account belongs to our bank.
+     * → We are the system of record.
+     * → Steps:
+     * 1. Validate card PIN via HSM or stored HSM-PIN hash.
+     * 2. Verify sufficient available balance.
+     * 3. Atomically debit the customer’s account.
+     * 4. Update ATM cash balance (cash dispensed).
+     * 5. Record transaction as ✅ APPROVED with full before/after snapshots.
+     * → No Card Network interaction required.
+     *
+     * 2️⃣ Inter-Bank Withdrawal (Off-Us via Card Network)
+     * → The cardholder’s account belongs to another bank.
+     * → The withdrawal is initiated at one of our ATMs, but the account resides
+     * elsewhere.
+     * → We act only as the acquiring bank (facilitator).
+     * → Steps:
+     * 1. Create 🕓 PENDING audit entry for the withdrawal request.
+     * 2. Send withdrawal authorization request to the Card Network (blocking call).
+     * 3. Wait for Card Network response:
+     * - ✅ SUCCESS → Record audit event as successful and dispense cash.
+     * - ❌ FAILURE → Record audit event as failed, no cash dispensed.
+     * 4. No debit/credit occurs in our ledger — issuer bank handles account debit.
+     * → The Card Network routes the transaction to the card-issuing bank for
+     * authorization and final settlement.
+     *
+     * 3️⃣ Notes:
+     * → This method does NOT handle inbound withdrawal authorizations coming
+     * *from* the Card Network (i.e. when we are the card-issuing bank).
+     * Those are processed separately in the issuer-side handler.
+     * → Here, we handle only withdrawals initiated at our ATM terminals.
      */
     private WithdrawResponse executeWithdrawal(WithdrawRequest request, AtmSession session, Atm atm,
             String idempotencyKey) {
@@ -196,7 +212,24 @@ public class AtmTransactionService {
         log.info("Card not local, routing via Card Network: card=****{}",
                 session.getCardNumber().substring(Math.max(0, session.getCardNumber().length() - 4)));
 
+        // Step 1: Create PENDING audit entry before calling Card Network
+        String transactionId = Transaction.generateTransactionId(Transaction.ChannelType.ATM);
+        Transaction pendingAudit = Transaction.builderForChannel(ChannelType.ATM)
+                .transactionId(transactionId)
+                .transactionType(Transaction.TransactionType.WITHDRAWAL)
+                .amount(request.getAmount())
+                .currency("INR")
+                .channelId(request.getAtmId())
+                .transactionStatus(Transaction.TransactionStatus.PENDING)
+                .remarks("Inter-bank withdrawal via Card Network - Awaiting authorization")
+                .build();
+
+        transactionRepository.save(pendingAudit);
+
+        log.info("Created PENDING audit entry: txnId={}", transactionId);
+
         try {
+            // Step 2: Send withdrawal authorization request to Card Network (blocking call)
             TransactionResponse networkResponse = cardNetworkClient.processWithdrawal(
                     session.getCardNumber(),
                     request.getHsmPin(), // Encrypted PIN for HSM validation
@@ -204,50 +237,76 @@ public class AtmTransactionService {
                     request.getAtmId(),
                     "INR");
 
-            // Process based on Card Network response
+            log.info("Card Network returned: success={}, message={}",
+                    networkResponse.getSuccess(), networkResponse.getResponseMessage());
+
+            // Step 3: Process Card Network response
             if (!networkResponse.getSuccess()) {
+                // ❌ FAILURE → Record audit event as failed, NO cash dispensed
                 log.warn("Card Network declined withdrawal: {}", networkResponse.getResponseMessage());
+
+                pendingAudit.setTransactionStatus(Transaction.TransactionStatus.FAILED);
+                pendingAudit.setRemarks("Withdrawal declined by Card Network - Network Ref: " +
+                        networkResponse.getTransactionId() + " - Reason: " + networkResponse.getResponseMessage());
+                pendingAudit.setUpdatedAt(LocalDateTime.now());
+                transactionRepository.save(pendingAudit);
+
+                log.info("Updated audit to FAILED: txnId={}", transactionId);
+
+                // Build failure response and store idempotency
+                WithdrawResponse failureResp = WithdrawResponse.builder()
+                        .transactionId(transactionId)
+                        .status("FAILED")
+                        .amount(request.getAmount())
+                        .message("Withdrawal declined: " + networkResponse.getResponseMessage())
+                        .build();
+
+                storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
+                        transactionId, failureResp);
+
                 throw new RuntimeException("Withdrawal declined: " + networkResponse.getResponseMessage());
             }
 
-            log.info("Card Network approved withdrawal, creating local audit record - NetworkRef: {}",
-                    networkResponse.getTransactionId());
+            // ✅ SUCCESS → Record audit event as successful and dispense cash
+            log.info("Card Network approved withdrawal - NetworkRef: {}", networkResponse.getTransactionId());
 
-            // Deduct cash from ATM and persist
+            // Deduct cash from ATM and persist (cash dispensed)
             atm.setCurrentCashBalance(atm.getCurrentCashBalance().subtract(request.getAmount()));
             atmRepository.save(atm);
 
-            // Create a local audit transaction (no senderAccountId since issuer is
-            // external)
-            String localTxnId = "TXN-" + UUID.randomUUID().toString();
-            Transaction auditTxn = Transaction.builder()
-                    .transactionId(localTxnId)
-                    .transactionType(Transaction.TransactionType.WITHDRAWAL)
-                    .amount(request.getAmount())
-                    .currency("INR")
-                    .channelType(Transaction.ChannelType.ATM)
-                    .channelId(request.getAtmId())
-                    .transactionStatus(Transaction.TransactionStatus.APPROVED)
-                    .remarks("ATM Withdrawal via Card Network - Network Ref: " + networkResponse.getTransactionId())
-                    .createdAt(LocalDateTime.now())
-                    .build();
+            // Update audit transaction to APPROVED
+            pendingAudit.setTransactionStatus(Transaction.TransactionStatus.APPROVED);
+            pendingAudit
+                    .setRemarks("ATM Withdrawal via Card Network - Network Ref: " + networkResponse.getTransactionId());
+            pendingAudit.setUpdatedAt(LocalDateTime.now());
+            transactionRepository.save(pendingAudit);
 
-            transactionRepository.save(auditTxn);
+            log.info("Updated audit to APPROVED and dispensed cash: txnId={}", transactionId);
 
             // Build response and store idempotency
             WithdrawResponse resp = WithdrawResponse.builder()
-                    .transactionId(localTxnId)
+                    .transactionId(transactionId)
                     .status("APPROVED")
                     .amount(request.getAmount())
                     .message("Withdrawal successful via Card Network")
                     .build();
 
-            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), localTxnId, resp);
+            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
+                    transactionId, resp);
 
             return resp;
 
         } catch (CardNetworkClient.CardNetworkException e) {
             log.error("Card Network communication failed for withdrawal", e);
+
+            // Mark pending audit as FAILED due to network error
+            pendingAudit.setTransactionStatus(Transaction.TransactionStatus.FAILED);
+            pendingAudit.setRemarks("Withdrawal failed - Card Network unavailable: " + e.getMessage());
+            pendingAudit.setUpdatedAt(LocalDateTime.now());
+            transactionRepository.save(pendingAudit);
+
+            log.info("Updated audit to FAILED due to network error: txnId={}", transactionId);
+
             throw new RuntimeException("Card Network unavailable. Please try again later.", e);
         }
 
@@ -323,21 +382,55 @@ public class AtmTransactionService {
         }
     }
 
+    // @formatter:off
     /**
-     * Execute the actual deposit logic.
+     * Executes the actual deposit transaction initiated from our ATM network.
      * 
-     * Flow: ATM counts cash → Internal credit OR Card Network → Issuer Bank → Approval → ATM accepts cash
+     * 1️⃣ Same-Bank Deposit (On-Us)
+     *     → The depositor’s card and account belong to our bank.
+     *     → We are the system of record.
+     *     → Directly credit the customer’s account and mark transaction ✅ APPROVED.
+     *     → No Card Network interaction required.
+     *
+     * 2️⃣ Inter-Bank Deposit (Off-Us via Card Network)
+     *     → The depositor’s card belongs to another bank.
+     *     → The deposit is initiated at one of our ATMs but the destination account
+     *       belongs to a different bank.
+     *     → We act only as the acquiring bank (facilitator).
+     *     → Steps:
+     *         1. Create 🕓 PENDING audit entry for the deposit request.
+     *         2. Send deposit request to the Card Network (blocking call).
+     *         3. Wait for Card Network response:
+     *             - ✅ SUCCESS → Record audit event as successful.
+     *             - ❌ FAILURE → Record audit event as failed.
+     *         4. No debit/credit operations are performed in our ledger.
+     *
+     * 3️⃣ Notes:
+     *     → This method does NOT handle inbound deposit requests coming
+     *       *from* the Card Network (those are processed by a separate handler
+     *       when we are the card-issuing bank).
+     *     → Here, we only handle deposits *initiated at our ATM*.
+     *
+     * 💡 Summary:
+     *     - On-Us deposits → full ledger update (credit immediately).
+     *     - Off-Us deposits → Card Network coordination only, no local ledger impact.
+     *     - Ensures clear separation between ATM-originated requests and
+     *       inbound network-settlement requests.
      */
+     // @formatter:on
+
     private DepositResponse executeDeposit(com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest request,
             AtmSession session, Atm atm, String idempotencyKey) {
-        
-        // Lookup card in our system. If present, process internally; otherwise route via Card Network.
+
+        // Lookup card in our system. If present, process internally; otherwise route
+        // via Card Network.
         Optional<Card> cardOpt = cardRepository.findByCardNumber(session.getCardNumber());
 
         if (cardOpt.isPresent()) {
             Card card = cardOpt.get();
 
-            // Perform internal credit (this updates account balance and creates transaction)
+            // Perform internal credit (this updates account balance and creates
+            // transaction)
             com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse response = transactionService
                     .createCreditTransaction(
                             card.getAccountId(),
@@ -368,56 +461,100 @@ public class AtmTransactionService {
         log.info("Card not local, routing deposit via Card Network: card=****{}",
                 session.getCardNumber().substring(Math.max(0, session.getCardNumber().length() - 4)));
 
+        // Step 1: Create PENDING audit entry before calling Card Network
+        String transactionId = Transaction.generateTransactionId(Transaction.ChannelType.ATM);
+        Transaction pendingAudit = Transaction.builderForChannel(ChannelType.ATM)
+                .transactionId(transactionId)
+                .transactionType(Transaction.TransactionType.DEPOSIT)
+                .amount(request.getAmount())
+                .currency("INR")
+                .channelId(request.getAtmId())
+                .transactionStatus(Transaction.TransactionStatus.PENDING)
+                .remarks("Inter-bank deposit via Card Network - Awaiting authorization")
+                .build();
+        transactionRepository.save(pendingAudit);
+
+        log.info("Created PENDING audit entry: txnId={}", transactionId);
+
         try {
+            // Step 2: Send deposit request to Card Network (blocking call)
             TransactionResponse networkResponse = cardNetworkClient.processDeposit(
+                    transactionId,
                     session.getCardNumber(),
                     "", // HSM PIN not needed for deposits in most cases
                     request.getAmount().doubleValue(),
                     request.getAtmId(),
                     "INR");
 
+            log.info("Card Network returned: success={}, message={}",
+                    networkResponse.getSuccess(), networkResponse.getResponseMessage());
+
+            // Step 3: Process Card Network response
             if (!networkResponse.getSuccess()) {
+                // ❌ FAILURE → Record audit event as failed, NO cash accepted
                 log.warn("Card Network declined deposit: {}", networkResponse.getResponseMessage());
+
+                pendingAudit.setTransactionStatus(Transaction.TransactionStatus.FAILED);
+                pendingAudit.setRemarks("Deposit declined by Card Network - Network Ref: " +
+                        networkResponse.getTransactionId() + " - Reason: " + networkResponse.getResponseMessage());
+                pendingAudit.setUpdatedAt(LocalDateTime.now());
+                transactionRepository.save(pendingAudit);
+
+                log.info("Updated audit to FAILED: txnId={}", transactionId);
+
+                // Build failure response and store idempotency
+                DepositResponse failureResp = DepositResponse.builder()
+                        .transactionId(transactionId)
+                        .status("FAILED")
+                        .amount(request.getAmount())
+                        .message("Deposit declined: " + networkResponse.getResponseMessage())
+                        .build();
+
+                storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
+                        transactionId, failureResp);
+
                 throw new RuntimeException("Deposit declined: " + networkResponse.getResponseMessage());
             }
 
-            log.info("Card Network approved deposit, creating local audit record - NetworkRef: {}",
-                    networkResponse.getTransactionId());
+            // ✅ SUCCESS → Record audit event as successful and accept cash
+            log.info("Card Network approved deposit - NetworkRef: {}", networkResponse.getTransactionId());
 
-            // Increment ATM cash balance
+            // Increment ATM cash balance (ATM accepts cash)
             atm.setCurrentCashBalance(atm.getCurrentCashBalance().add(request.getAmount()));
             atmRepository.save(atm);
 
-            // Create local audit transaction (no receiverAccountId since issuer is external)
-            String localTxnId = "TXN-" + UUID.randomUUID().toString();
-            Transaction auditTxn = Transaction.builder()
-                    .transactionId(localTxnId)
-                    .transactionType(Transaction.TransactionType.DEPOSIT)
-                    .amount(request.getAmount())
-                    .currency("INR")
-                    .channelType(Transaction.ChannelType.ATM)
-                    .channelId(request.getAtmId())
-                    .transactionStatus(Transaction.TransactionStatus.APPROVED)
-                    .remarks("ATM Deposit via Card Network - Network Ref: " + networkResponse.getTransactionId())
-                    .createdAt(LocalDateTime.now())
-                    .build();
+            // Update audit transaction to APPROVED
+            pendingAudit.setTransactionStatus(Transaction.TransactionStatus.APPROVED);
+            pendingAudit.setRemarks("ATM Deposit via Card Network - Network Ref: " + networkResponse.getTransactionId());
+            pendingAudit.setUpdatedAt(LocalDateTime.now());
+            transactionRepository.save(pendingAudit);
 
-            transactionRepository.save(auditTxn);
+            log.info("Updated audit to APPROVED and accepted cash: txnId={}", transactionId);
 
             // Build response and store idempotency
             DepositResponse resp = DepositResponse.builder()
-                    .transactionId(localTxnId)
+                    .transactionId(transactionId)
                     .status("APPROVED")
                     .amount(request.getAmount())
                     .message("Deposit successful via Card Network")
                     .build();
 
-            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), localTxnId, resp);
+            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
+                    transactionId, resp);
 
             return resp;
 
         } catch (CardNetworkClient.CardNetworkException e) {
             log.error("Card Network communication failed for deposit", e);
+
+            // Mark pending audit as FAILED due to network error
+            pendingAudit.setTransactionStatus(Transaction.TransactionStatus.FAILED);
+            pendingAudit.setRemarks("Deposit failed - Card Network unavailable: " + e.getMessage());
+            pendingAudit.setUpdatedAt(LocalDateTime.now());
+            transactionRepository.save(pendingAudit);
+
+            log.info("Updated audit to FAILED due to network error: txnId={}", transactionId);
+
             throw new RuntimeException("Card Network unavailable. Please try again later.", e);
         }
     }
@@ -428,7 +565,7 @@ public class AtmTransactionService {
     @Transactional
     public TransferResponse transfer(TransferRequest request, String idempotencyKey) {
         log.info("Transfer request: sessionToken={}, atmId={}, toAccount={}, amount={}, idempotencyKey={}",
-                request.getSessionToken(), request.getAtmId(), request.getToAccountNumber(),
+                request.getSessionToken(), request.getAtmId(), request.getRecipientAccountNumber(),
                 request.getAmount(), idempotencyKey);
 
         // Validate session
@@ -483,166 +620,399 @@ public class AtmTransactionService {
         }
     }
 
-    /**
-     * Execute the actual transfer logic.
-     * 
-     * Flow: 
-     * - Same bank (both accounts in our system): Direct internal transfer (no Card Network)
-     * - Inter-bank: ATM → Card Network → Sender Bank (debit) → Receiver Bank (credit)
-     * 
-     * Card Network is responsible for calling debit on sender bank and credit on receiver bank.
+    // @formatter:off
+    /*
+    Executes the actual transfer logic.  
+      1. Same-Bank (Internal Transfer)
+        → Both accounts are in our system
+        → Perform direct debit/credit and record as APPROVED
+      
+      2. Inter-Bank (External Transfer via Card Network)
+            Inter-Bank Transfer where WE are sender:
+                1. We create PENDING transaction + hold funds
+                2. Call Card Network (blocking)
+                3. Card Network:
+                   - Debits OUR account (we handle this ourselves - already done via hold)
+                   - Calls RECEIVER bank's credit endpoint
+                   - Returns success/failure
+                4. On success: We settle our hold (convert to actual debit)
+                5. On failure: We release our hold
+
+            Inter-Bank Transfer where WE are receiver:
+                1. We create PENDING transaction
+                2. Call Card Network (blocking)
+                3. Card Network:
+                   - Calls SENDER bank's debit endpoint
+                   - Credits OUR account (we handle this ourselves - do credit now)
+                   - Returns success/failure
+                4. On success: We credit our account
+                5. On failure: Nothing to rollback
+      → If WE are neither:
+        • Card Network handles actual debit/credit between banks and ExternalAuditEvent only (facilitation record, no ledger impact)
      */
-    //TODO: SELF Refactor this method to reduce complexity and improve readability
+    // @formatter:on
     private TransferResponse executeTransfer(TransferRequest request, AtmSession session, String idempotencyKey) {
-        
+
         // Lookup sender card and receiver account
         Optional<Card> senderCardOpt = cardRepository.findByCardNumber(session.getCardNumber());
-        Optional<Account> receiverAccountOpt = accountRepository.findByAccountNumber(request.getToAccountNumber());
+        Optional<Account> receiverAccountOpt = accountRepository
+                .findByAccountNumber(request.getRecipientAccountNumber());
 
-        // Check if this is a same-bank transfer (both sender and receiver are in our bank)
-        if (senderCardOpt.isPresent() && receiverAccountOpt.isPresent()) {
-            Card senderCard = senderCardOpt.get();
-            Account senderAccount = accountRepository.findById(senderCard.getAccountId())
+        boolean weAreSender = senderCardOpt.isPresent();
+        boolean weAreReceiver = receiverAccountOpt.isPresent();
+
+        if (weAreSender) {
+            if (!request.getHsmPin().equals(senderCardOpt.get().getHsmPin()))
+                throw new RuntimeException("Invalid PIN!");
+        }
+
+        // Check if this is a same-bank transfer (both sender and receiver are in our
+        // bank)
+        if (weAreSender && weAreReceiver) {
+            Account senderAccount = accountRepository.findById(senderCardOpt.get().getAccountId())
                     .orElseThrow(() -> new RuntimeException("Sender account not found"));
             Account receiverAccount = receiverAccountOpt.get();
 
-            if (senderAccount.getAccountId().equals(receiverAccount.getAccountId())) {
+            String senderAccountId = senderAccount.getAccountId();
+            String receiverAccountId = receiverAccount.getAccountId();
+
+            if (senderAccountId.equals(receiverAccountId)) {
                 throw new RuntimeException("Cannot transfer to the same account");
             }
 
-            // Same-bank transfer: process internally without Card Network
+            // Same-bank transfer: WE are the system of record
             log.info("Processing same-bank transfer (internal): from={}, to={}, amount={}",
                     senderAccount.getAccountNumber(), receiverAccount.getAccountNumber(), request.getAmount());
 
-            // Atomically decrement sender
-            boolean senderUpdated = accountJdbcRepository.decrementBalanceIfSufficient(
-                    senderAccount.getAccountId(), request.getAmount());
-            if (!senderUpdated) {
-                throw new RuntimeException("Insufficient balance or concurrent modification");
+            // OPTIMIZED: Perform atomic transfer and get all balances in ONE database call
+            AccountJdbcRepository.TransferResult transferResult = accountJdbcRepository.atomicTransfer(
+                    senderAccountId, receiverAccountId, request.getAmount());
+
+            if (!transferResult.isSuccess()) {
+                throw new RuntimeException(String.format(
+                        "Insufficient available balance: required=%s, available=%s",
+                        request.getAmount(),
+                        transferResult.getSenderBalanceBefore()
+                                .subtract(accountJdbcRepository.getHoldAmount(senderAccountId))));
             }
 
-            // Atomically increment receiver
-            accountJdbcRepository.incrementBalance(receiverAccount.getAccountId(), request.getAmount());
-
-            // Read balances after updates
-            BigDecimal senderBalanceAfter = accountJdbcRepository.getBalance(senderAccount.getAccountId());
-            BigDecimal senderBalanceBefore = senderBalanceAfter.add(request.getAmount());
-            BigDecimal receiverBalanceAfter = accountJdbcRepository.getBalance(receiverAccount.getAccountId());
-            BigDecimal receiverBalanceBefore = receiverBalanceAfter.subtract(request.getAmount());
-
-            // Create transaction record with both account details
-            String txnId = "TXN-" + UUID.randomUUID().toString();
-            Transaction transaction = Transaction.builder()
-                    .transactionId(txnId)
-                    .senderAccountId(senderAccount.getAccountId())
-                    .receiverAccountId(receiverAccount.getAccountId())
+            Transaction transaction = Transaction.builderForChannel(Transaction.ChannelType.ATM)
+                    .channelId(request.getAtmId())
+                    .senderAccountId(senderAccountId)
+                    .receiverAccountId(receiverAccountId)
                     .transactionType(Transaction.TransactionType.TRANSFER)
                     .amount(request.getAmount())
                     .currency(senderAccount.getCurrency())
-                    .channelType(Transaction.ChannelType.ATM)
-                    .channelId(request.getAtmId())
                     .transactionStatus(Transaction.TransactionStatus.APPROVED)
-                    .senderBalanceBefore(senderBalanceBefore)
-                    .senderBalanceAfter(senderBalanceAfter)
-                    .receiverBalanceBefore(receiverBalanceBefore)
-                    .receiverBalanceAfter(receiverBalanceAfter)
-                    .remarks(request.getRemarks() != null ? request.getRemarks() : "ATM Transfer - Internal")
-                    .createdAt(LocalDateTime.now())
+                    .senderBalanceBefore(transferResult.getSenderBalanceBefore())
+                    .senderBalanceAfter(transferResult.getSenderBalanceAfter())
+                    .receiverBalanceBefore(transferResult.getReceiverBalanceBefore())
+                    .receiverBalanceAfter(transferResult.getReceiverBalanceAfter())
+                    .remarks("ATM Transfer - Same Bank")
                     .build();
 
             transactionRepository.save(transaction);
 
             // Build response and store idempotency
             TransferResponse response = TransferResponse.builder()
-                    .transactionId(txnId)
-                    .status("APPROVED")
+                    .transactionId(transaction.getTransactionId())
+                    .status(Transaction.TransactionStatus.APPROVED)
                     .amount(request.getAmount())
-                    .toAccountNumber(request.getToAccountNumber())
-                    .balanceAfter(senderBalanceAfter)
+                    .recipientAccountNumber(request.getRecipientAccountNumber())
+                    .balanceAfter(transferResult.getSenderBalanceAfter())
                     .message("Transfer successful (same bank)")
                     .build();
 
-            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), txnId, response);
+            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
+                    transaction.getTransactionId(), response);
 
             log.info("Same-bank transfer successful: txnId={}, amount={}, from={}, to={}",
-                    txnId, request.getAmount(), senderAccount.getAccountNumber(), request.getToAccountNumber());
+                    transaction.getTransactionId(), request.getAmount(), senderAccount.getAccountNumber(),
+                    request.getRecipientAccountNumber());
 
             return response;
         }
 
-        // Inter-bank transfer: route via Card Network
-        // Card Network will handle debit from sender bank and credit to receiver bank
-        log.info("Processing inter-bank transfer via Card Network: card=****{}, toAccount={}",
+        // Inter-bank transfer: Card Network is the system of record
+        // Validate and parse IFSC code
+        IfscCode recipientIfsc = request.getRecipientIfsc();
+
+        log.info(
+                "Processing inter-bank transfer via Card Network: card=****{}, toAccount={}, ifsc={} (Bank: {}, Branch: {}), weAreSender={}, weAreReceiver={}",
                 session.getCardNumber().substring(Math.max(0, session.getCardNumber().length() - 4)),
-                request.getToAccountNumber());
+                request.getRecipientAccountNumber(),
+                recipientIfsc.getCode(),
+                recipientIfsc.getBankCode(),
+                recipientIfsc.getBranchCode(),
+                weAreSender,
+                weAreReceiver);
 
-        // Determine recipient bank ID (for inter-bank transfers)
-        // In production, lookup from routing table based on account number
-        String recipientBankId = "BANK001";
+        // Step 1: Generate transaction ID upfront (Card Network will use OUR ID)
+        // This eliminates the need to update primary key after Card Network response
+        String transactionId = Transaction.generateTransactionId(Transaction.ChannelType.ATM);
 
-        try {
-            TransactionResponse networkResponse = cardNetworkClient.processFundTransfer(
-                    session.getCardNumber(),
-                    "", // HSM PIN - Card Network will validate
-                    request.getToAccountNumber(),
-                    recipientBankId,
-                    request.getAmount().doubleValue(),
-                    "INR",
-                    request.getAtmId(),
-                    request.getRemarks() != null ? request.getRemarks() : "ATM Transfer");
+        Transaction pendingTransaction = null;
 
-            if (!networkResponse.getSuccess()) {
-                log.warn("Card Network declined transfer: {}", networkResponse.getResponseMessage());
-                throw new RuntimeException("Transfer declined: " + networkResponse.getResponseMessage());
-            }
+        if (weAreSender || weAreReceiver) {
+            log.info("We are {} in this transfer - creating PENDING transaction with ID: {}",
+                    weAreSender ? "sender" : "receiver", transactionId);
 
-            log.info("Card Network approved inter-bank transfer - NetworkRef: {}",
-                    networkResponse.getTransactionId());
-
-            // Create local audit transaction 
-            // Note: Card Network handles actual debit/credit, we just record the event
-            String localTxnId = "TXN-" + UUID.randomUUID().toString();
-            Transaction.TransactionBuilder auditTxnBuilder = Transaction.builder()
-                    .transactionId(localTxnId)
+            Transaction.TransactionBuilder pendingTxnBuilder = Transaction
+                    .builderForChannel(Transaction.ChannelType.ATM)
+                    .transactionId(transactionId)
                     .transactionType(Transaction.TransactionType.TRANSFER)
                     .amount(request.getAmount())
                     .currency("INR")
-                    .channelType(Transaction.ChannelType.ATM)
                     .channelId(request.getAtmId())
-                    .transactionStatus(Transaction.TransactionStatus.APPROVED)
-                    .remarks((request.getRemarks() != null ? request.getRemarks() : "ATM Transfer")
-                            + " via Card Network - Network Ref: " + networkResponse.getTransactionId())
-                    .createdAt(LocalDateTime.now());
+                    .transactionStatus(Transaction.TransactionStatus.PENDING)
+                    .remarks(String.format(
+                            "Inter-bank %s via Card Network - Bank: %s, Branch: %s - Awaiting Card Network settlement",
+                            weAreSender ? "debit" : "credit", recipientIfsc.getBankCode(),
+                            recipientIfsc.getBranchCode()));
 
-            // If receiver is in our bank, record receiverAccountId
-            if (receiverAccountOpt.isPresent()) {
-                auditTxnBuilder.receiverAccountId(receiverAccountOpt.get().getAccountId());
-            }
-
-            // If sender is in our bank (card found locally), record senderAccountId
-            if (senderCardOpt.isPresent()) {
+            // Set account ID and capture balance BEFORE Card Network call
+            if (weAreSender) {
                 String senderAccountId = senderCardOpt.get().getAccountId();
-                auditTxnBuilder.senderAccountId(senderAccountId);
+                pendingTxnBuilder.senderAccountId(senderAccountId);
+
+                // OPTIMIZED: Acquire hold and get all balance info in SINGLE DB operation
+                AccountJdbcRepository.HoldAcquisitionResult holdResult = accountJdbcRepository
+                        .acquireHoldAndGetBalance(senderAccountId, request.getAmount());
+
+                if (!holdResult.isSuccess()) {
+                    log.warn("Failed to acquire hold for sender account: accountId={}, amount={}, " +
+                            "balance={}, holdAmount={}, availableBalance={}",
+                            senderAccountId, request.getAmount(),
+                            holdResult.getBalanceBefore(), holdResult.getHoldAmountBefore(),
+                            holdResult.getAvailableBalanceBefore());
+                    throw new RuntimeException(String.format(
+                            "Insufficient available balance for transfer: required=%s, available=%s (balance=%s, holds=%s)",
+                            request.getAmount(), holdResult.getAvailableBalanceBefore(),
+                            holdResult.getBalanceBefore(), holdResult.getHoldAmountBefore()));
+                }
+
+                pendingTxnBuilder.senderBalanceBefore(holdResult.getBalanceBefore());
+                log.info("Sender hold acquired successfully: accountId={}, amount={}, " +
+                        "balanceBefore={}, holdBefore={}, availableBefore={}",
+                        senderAccountId, request.getAmount(),
+                        holdResult.getBalanceBefore(), holdResult.getHoldAmountBefore(),
+                        holdResult.getAvailableBalanceBefore());
+            } else if (weAreReceiver) {
+                String receiverAccountId = receiverAccountOpt.get().getAccountId();
+                pendingTxnBuilder.receiverAccountId(receiverAccountId);
+                BigDecimal balanceBefore = accountJdbcRepository.getBalance(receiverAccountId);
+                pendingTxnBuilder.receiverBalanceBefore(balanceBefore);
+                log.info("Receiver account balance before Card Network call: accountId={}, balance={}",
+                        receiverAccountId, balanceBefore);
             }
 
-            transactionRepository.save(auditTxnBuilder.build());
+            pendingTransaction = pendingTxnBuilder.build();
+            transactionRepository.save(pendingTransaction);
 
-            // Build response and store idempotency
-            TransferResponse resp = TransferResponse.builder()
-                    .transactionId(localTxnId)
-                    .status("APPROVED")
-                    .amount(request.getAmount())
-                    .toAccountNumber(request.getToAccountNumber())
-                    .message("Transfer successful via Card Network")
-                    .build();
+            log.info("Created PENDING transaction: txnId={}, weAreSender={}, weAreReceiver={}",
+                    transactionId, weAreSender, weAreReceiver);
+        }
 
-            storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), localTxnId, resp);
+        TransactionResponse networkResponse = null;
+        try {
+            // Step 2: Call Card Network (BLOCKING call) with OUR transaction ID
+            // Card Network will use our pre-generated ID, eliminating the need for primary
+            // key updates
+            // Card Network handles the OTHER side of the operation:
+            // - If we're sender: Card Network credits the receiver bank
+            // - If we're receiver: Card Network debits the sender bank
+            // We handle OUR side after the call returns (settle hold for sender, credit for
+            // receiver)
+            log.info(
+                    "Calling Card Network processFundTransfer with txnId={} (blocking call - Card Network handles other bank's operation)...",
+                    transactionId);
 
-            return resp;
+            networkResponse = cardNetworkClient.processFundTransfer(
+                    transactionId, // Pass OUR transaction ID - Card Network will use it
+                    session.getCardNumber(),
+                    request.getHsmPin(),
+                    request.getRecipientAccountNumber(),
+                    recipientIfsc.getCode(),
+                    request.getAmount().doubleValue(),
+                    "INR",
+                    request.getAtmId(),
+                    "ATM Transfer");
+
+            log.info("Card Network returned: success={}, txnId={}, message={}",
+                    networkResponse.getSuccess(), networkResponse.getTransactionId(),
+                    networkResponse.getResponseMessage());
+
+            // Step 3: Process response based on whether we're involved
+            String localTxnId = transactionId; // Use our transaction ID
+            long startTime = System.currentTimeMillis();
+
+            if (weAreSender || weAreReceiver) {
+                // Step 3a: We're involved - update PENDING transaction with final status
+                // Card Network used OUR transaction ID, so no need to update primary key!
+
+                if (pendingTransaction == null) {
+                    throw new IllegalStateException("PENDING transaction should exist for involved parties");
+                }
+
+                Transaction.TransactionStatus finalStatus = networkResponse.getSuccess()
+                        ? Transaction.TransactionStatus.APPROVED
+                        : Transaction.TransactionStatus.FAILED;
+
+                // Update status only - transaction ID remains stable!
+                pendingTransaction.setTransactionStatus(finalStatus);
+                pendingTransaction.setUpdatedAt(LocalDateTime.now());
+
+                // Capture balance AFTER Card Network call (settlement has happened)
+                BigDecimal balanceAfter = null;
+                if (networkResponse.getSuccess()) {
+                    if (weAreSender) {
+                        String senderAccountId = pendingTransaction.getSenderAccountId();
+
+                        // Finalize hold - convert to actual debit
+                        if (!accountJdbcRepository.settleHoldAmount(senderAccountId, request.getAmount())) {
+                            // CRITICAL: Settlement failed after Card Network approval - requires
+                            // reconciliation
+                            log.error(
+                                    "CRITICAL: Failed to settle hold after Card Network approval! accountId={}, amount={}, "
+                                            +
+                                            "txnId={} - Manual reconciliation required",
+                                    senderAccountId, request.getAmount(), transactionId);
+                            // Mark for manual review
+                            pendingTransaction.setTransactionStatus(Transaction.TransactionStatus.FLAGGED);
+                            pendingTransaction.setRemarks(
+                                    "FLAGGED: Hold settlement failed after network approval - reconciliation required");
+                        } else {
+                            balanceAfter = accountJdbcRepository.getBalance(senderAccountId);
+                            pendingTransaction.setSenderBalanceAfter(balanceAfter);
+                            log.info("Sender account balance AFTER Card Network settlement: accountId={}, balance={}",
+                                    senderAccountId, balanceAfter);
+                        }
+                    } else if (weAreReceiver) {
+                        String receiverAccountId = pendingTransaction.getReceiverAccountId();
+                        accountJdbcRepository.incrementBalance(receiverAccountId, request.getAmount());
+
+                        balanceAfter = accountJdbcRepository.getBalance(receiverAccountId);
+                        pendingTransaction.setReceiverBalanceAfter(balanceAfter);
+                        log.info("Receiver account balance AFTER Card Network settlement: accountId={}, balance={}",
+                                receiverAccountId, balanceAfter);
+                    }
+                    pendingTransaction.setRemarks(String.format(
+                            "Inter-bank %s via Card Network - Bank: %s, Branch: %s - Settlement completed",
+                            weAreSender ? "debit" : "credit", recipientIfsc.getBankCode(),
+                            recipientIfsc.getBranchCode()));
+                } else {
+                    if (weAreSender) {
+                        String senderAccountId = pendingTransaction.getSenderAccountId();
+                        accountJdbcRepository.decrementHoldAmount(senderAccountId, request.getAmount()); // release hold
+
+                        log.info("Released hold amount for sender due to decline: accountId={}", senderAccountId);
+                    }
+                    pendingTransaction
+                            .setRemarks("Transfer declined by Card Network: " + networkResponse.getResponseMessage());
+                    balanceAfter = weAreSender ? pendingTransaction.getSenderBalanceBefore()
+                            : pendingTransaction.getReceiverBalanceBefore();
+                }
+
+                transactionRepository.save(pendingTransaction);
+
+                log.info("Updated transaction from PENDING to {}: txnId={}, balanceAfter={}",
+                        finalStatus, transactionId, balanceAfter);
+
+                // Build response
+                TransferResponse resp = TransferResponse.builder()
+                        .transactionId(transactionId)
+                        .status(finalStatus)
+                        .amount(request.getAmount())
+                        .recipientAccountNumber(request.getRecipientAccountNumber())
+                        .balanceAfter(balanceAfter)
+                        .message(networkResponse.getSuccess()
+                                ? "Transfer successful - Settlement completed via Card Network"
+                                : "Transfer declined by Card Network")
+                        .build();
+
+                storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), transactionId, resp);
+
+                return resp;
+
+            } else {
+                // We are neither sender nor receiver - this is pure ATM facilitation service
+                // Create external audit event (no financial transaction for us)
+                log.info("We are neither sender nor receiver - creating external audit event for ATM service");
+
+                try {
+                    ExternalAuditEvent auditEvent = ExternalAuditEvent.builder()
+                            .eventId(localTxnId)
+                            .channelType(ExternalAuditEvent.ChannelType.ATM)
+                            .channelId(request.getAtmId())
+                            .operationType(ExternalAuditEvent.OperationType.TRANSFER)
+                            .externalReferenceId(networkResponse.getTransactionId())
+                            .requestPayload(buildTransferRequestPayload(request, recipientIfsc))
+                            .responsePayload(objectMapper.writeValueAsString(networkResponse))
+                            .status(ExternalAuditEvent.EventStatus.SUCCESS)
+                            .relatedAccountId(null) // Neither party is our customer
+                            .remarks(String.format(
+                                    "ATM facilitation service - Inter-bank transfer - Bank: %s, Branch: %s",
+                                    recipientIfsc.getBankCode(), recipientIfsc.getBranchCode()))
+                            .processingTimeMs(System.currentTimeMillis() - startTime)
+                            .createdAt(LocalDateTime.now())
+                            .build();
+
+                    externalAuditEventRepository.save(auditEvent);
+                } catch (Exception e) {
+                    log.error("Failed to save external audit event", e);
+                    // Don't fail the transaction, just log
+                }
+
+                // Build response
+                TransferResponse resp = TransferResponse.builder()
+                        .transactionId(localTxnId)
+                        .status(Transaction.TransactionStatus.APPROVED)
+                        .amount(request.getAmount())
+                        .recipientAccountNumber(request.getRecipientAccountNumber())
+                        .message("Transfer successful via Card Network")
+                        .build();
+
+                storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), localTxnId, resp);
+
+                return resp;
+            }
 
         } catch (CardNetworkClient.CardNetworkException e) {
             log.error("Card Network communication failed for transfer", e);
+
+            // CRITICAL: Release hold if we acquired one for the sender
+            if (weAreSender && pendingTransaction != null) {
+                String senderAccountId = pendingTransaction.getSenderAccountId();
+                accountJdbcRepository.decrementHoldAmount(senderAccountId, request.getAmount());
+                log.warn("Released hold due to Card Network failure: accountId={}, amount={}",
+                        senderAccountId, request.getAmount());
+
+                // Mark pending transaction as FAILED
+                pendingTransaction.setTransactionStatus(Transaction.TransactionStatus.FAILED);
+                pendingTransaction.setRemarks("Transfer failed - Card Network unavailable: " + e.getMessage());
+                pendingTransaction.setUpdatedAt(LocalDateTime.now());
+                transactionRepository.save(pendingTransaction);
+            }
+
             throw new RuntimeException("Card Network unavailable. Please try again later.", e);
+        } catch (Exception e) {
+            log.error("Unexpected error during transfer", e);
+
+            // CRITICAL: Release hold if we acquired one for the sender
+            if (weAreSender && pendingTransaction != null) {
+                String senderAccountId = pendingTransaction.getSenderAccountId();
+                accountJdbcRepository.decrementHoldAmount(senderAccountId, request.getAmount());
+                log.warn("Released hold due to unexpected error: accountId={}, amount={}",
+                        senderAccountId, request.getAmount());
+
+                // Mark pending transaction as FAILED
+                pendingTransaction.setTransactionStatus(Transaction.TransactionStatus.FAILED);
+                pendingTransaction.setRemarks("Transfer failed - Unexpected error: " + e.getMessage());
+                pendingTransaction.setUpdatedAt(LocalDateTime.now());
+                transactionRepository.save(pendingTransaction);
+            }
+
+            throw new RuntimeException("Transfer processing failed: " + e.getMessage(), e);
         }
     }
 
@@ -770,6 +1140,26 @@ public class AtmTransactionService {
                     atmId, idempotencyKey, errorMessage);
         } catch (Exception e) {
             log.error("Failed to cleanup idempotency record after transaction failure", e);
+        }
+    }
+
+    /**
+     * Build JSON request payload for external audit event.
+     */
+    private String buildTransferRequestPayload(TransferRequest request, IfscCode recipientIfsc) {
+        try {
+            return objectMapper.writeValueAsString(java.util.Map.of(
+                    "recipientAccountNumber", request.getRecipientAccountNumber(),
+                    "recipientBankIfsc", recipientIfsc.getCode(),
+                    "recipientBankCode", recipientIfsc.getBankCode(),
+                    "recipientBranchCode", recipientIfsc.getBranchCode(),
+                    "amount", request.getAmount(),
+                    "currency", request.getCurrency() != null ? request.getCurrency() : "INR",
+                    "atmId", request.getAtmId()));
+        } catch (Exception e) {
+            log.warn("Failed to serialize request payload", e);
+            return String.format("{\"recipientAccount\":\"%s\",\"ifsc\":\"%s\",\"amount\":%s}",
+                    request.getRecipientAccountNumber(), recipientIfsc.getCode(), request.getAmount());
         }
     }
 

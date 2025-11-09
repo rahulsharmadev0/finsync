@@ -2,6 +2,8 @@ package com.finsync.bankingsystem.gateway.domain.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -25,12 +27,14 @@ import lombok.NoArgsConstructor;
  * - transactionId: Primary key (UUID).
  * - senderAccountId: Source account (null for deposits).
  * - receiverAccountId: Destination account (null for withdrawals).
- * - transactionType: DEBIT, CREDIT, TRANSFER, WITHDRAWAL, DEPOSIT, PAYMENT, or REFUND.
+ * - transactionType: DEBIT, CREDIT, TRANSFER, WITHDRAWAL, DEPOSIT, PAYMENT, or
+ * REFUND.
  * - amount: Transaction amount.
  * - currency: Currency code (INR, USD, etc.).
  * - channelType: ATM, UPI, NEFT, RTGS, or IMPS.
  * - channelId: Channel identifier (ATM ID, UPI reference, etc.).
- * - transactionStatus: PENDING, APPROVED, DECLINED, FAILED, REVERSED, or FLAGGED.
+ * - transactionStatus: PENDING, APPROVED, DECLINED, FAILED, REVERSED, or
+ * FLAGGED.
  * - geoLocation: Transaction location coordinates.
  * - ipAddress: Client IP address.
  * - deviceId: Device identifier.
@@ -44,7 +48,8 @@ import lombok.NoArgsConstructor;
  * - Geo-location and device ID help detect fraud.
  * - Immutable once created (updates only for status changes).
  * 
- * Uses Spring Data JDBC with nested static enums (TransactionType, ChannelType, TransactionStatus).
+ * Uses Spring Data JDBC with nested static enums (TransactionType, ChannelType,
+ * TransactionStatus).
  */
 @Data
 @Builder
@@ -122,11 +127,13 @@ public class Transaction implements Persistable<String> {
 	// Auditing
 	@CreatedDate
 	@Column("created_at")
-	private LocalDateTime createdAt;
+	@Builder.Default
+	private LocalDateTime createdAt = LocalDateTime.now();
 
 	@LastModifiedDate
 	@Column("updated_at")
-	private LocalDateTime updatedAt;
+	@Builder.Default
+	private LocalDateTime updatedAt = LocalDateTime.now();
 
 	@Override
 	public String getId() {
@@ -140,6 +147,29 @@ public class Transaction implements Persistable<String> {
 
 	public void markPersisted() {
 		this.isNew = false;
+	}
+
+	public static TransactionBuilder builderForChannel(ChannelType channelType) {
+		Objects.requireNonNull(channelType, "channelType must not be null");
+		return Transaction.builder()
+				.transactionId(generateTransactionId(channelType))
+				.channelType(channelType);
+	}
+
+	/**
+	 * Generate a unique transaction ID based on channel type.
+	 * Format: {CHANNEL_TYPE}:{UUID_WITHOUT_DASHES}
+	 * 
+	 * Examples:
+	 * - ATM:a1b2c3d4e5f67890abcdef1234567890
+	 * - UPI:f1e2d3c4b5a67890fedcba0987654321
+	 * 
+	 * @param channelType The channel type for this transaction
+	 * @return A unique transaction ID
+	 */
+	public static String generateTransactionId(ChannelType channelType) {
+		Objects.requireNonNull(channelType, "channelType must not be null");
+		return channelType.name() + ":" + UUID.randomUUID().toString().replaceAll("-", "");
 	}
 
 	// Nested static enums for ENUM columns
