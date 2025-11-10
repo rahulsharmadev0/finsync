@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 //! TODO: 
-//!  - Refactor code: HSM class needed for PIN validation and PIN change ..etc,  
+//!  - Refactor code: Integrate with HsmModule and use its methods for PIN validation 
 //!  - Better and seprate exception handling mechanism
 //!  - logs distract code readability
 
@@ -183,7 +183,7 @@ public class AtmTransactionService {
             Card card = cardOpt.get();
 
             // Validate HSM PIN reference (in production, this would be an HSM call)
-            if (!card.getHsmPin().equals(request.getHsmPin()))
+            if (!card.getEncryptedPin().equals(request.getEncryptedPin()))
                 throw new RuntimeException("Invalid PIN!");
 
             // Perform internal debit (this updates account balance and creates transaction)
@@ -237,7 +237,7 @@ public class AtmTransactionService {
             // Step 2: Send withdrawal authorization request to Card Network (blocking call)
             TransactionResponse networkResponse = cardNetworkClient.processWithdrawal(
                     session.getCardNumber(),
-                    request.getHsmPin(), // Encrypted PIN for HSM validation
+                    request.getEncryptedPin(), // Encrypted PIN for HSM validation
                     request.getAmount().doubleValue(),
                     request.getAtmId(),
                     "INR");
@@ -668,7 +668,7 @@ public class AtmTransactionService {
         boolean weAreReceiver = receiverAccountOpt.isPresent();
 
         if (weAreSender) {
-            if (!request.getHsmPin().equals(senderCardOpt.get().getHsmPin()))
+            if (!request.getEncryptedPin().equals(senderCardOpt.get().getEncryptedPin()))
                 throw new RuntimeException("Invalid PIN!");
         }
 
@@ -836,7 +836,7 @@ public class AtmTransactionService {
             networkResponse = cardNetworkClient.processFundTransfer(
                     transactionId, // Pass OUR transaction ID - Card Network will use it
                     session.getCardNumber(),
-                    request.getHsmPin(),
+                    request.getEncryptedPin(),
                     request.getRecipientAccountNumber(),
                     recipientIfsc.getCode(),
                     request.getAmount().doubleValue(),
@@ -1191,11 +1191,11 @@ public class AtmTransactionService {
         AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
 
         cardRepository.findByCardNumber(session.getCardNumber())
-                .orElseThrow(() -> new RuntimeException("Card not found for session"));
+                .orElseThrow(() -> new RuntimeException("Card not found!"));
 
         // Validate ATM supports PIN change
         Atm atm = atmRepository.findById(request.getAtmId())
-                .orElseThrow(() -> new RuntimeException("ATM not found"));
+                .orElseThrow(() -> new RuntimeException("ATM not found!"));
         atm.markPersisted(); // Mark as persisted to avoid re-insertion
 
         if (!Boolean.TRUE.equals(atm.getPinChangeEnabled())) {

@@ -208,7 +208,7 @@ public class AtmAuthService {
     }
     
     private boolean validatePin(Card card, String pin) {
-        // TODO: In production, validate against HSM using vaultPinRef or hsmPin
+        // TODO: In production, validate against HSM using vaultPinRef or encryptedPin
         // For now, simple stub - in real implementation, this would call HSM API
         // Use card.getHsmPin() for HSM-based PIN validation
         return pin != null && pin.length() == 4;

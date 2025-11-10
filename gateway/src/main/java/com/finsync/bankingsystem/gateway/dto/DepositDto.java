@@ -20,7 +20,7 @@ public class DepositDto {
         private String sessionToken;
         private String atmId;
         private BigDecimal amount;
-        private String hsmPin;
+        private String encryptedPin;
     }
 
     /**

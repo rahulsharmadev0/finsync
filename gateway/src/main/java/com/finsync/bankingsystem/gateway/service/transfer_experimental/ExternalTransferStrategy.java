@@ -46,7 +46,7 @@ public class ExternalTransferStrategy implements TransferStrategy {
             TransactionResponse networkResponse = context.getCardNetworkClient().processFundTransfer(
                     context.getTransactionId(), // Our pre-generated ID
                     context.getSession().getCardNumber(),
-                    context.getRequest().getHsmPin(),
+                    context.getRequest().getEncryptedPin(),
                     context.getRequest().getRecipientAccountNumber(),
                     context.getRequest().getRecipientIfsc().getCode(),
                     context.getRequest().getAmount().doubleValue(),

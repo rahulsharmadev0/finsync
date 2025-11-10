@@ -81,11 +81,11 @@ if (senderCardOpt.isPresent() && receiverAccountOpt.isPresent()) {
 validatePin(session, request.getHsmPin()); // Throws InvalidPinException
 
 // In validatePin method:
-private void validatePin(AtmSession session, String hsmPin) {
+private void validatePin(AtmSession session, String encryptedPin) {
     Card card = cardRepository.findByCardNumber(session.getCardNumber())
         .orElseThrow(() -> new CardNotFoundException("Card not found"));
     
-    if (!card.getHsmPin().equals(hsmPin)) {
+    if (!card.getHsmPin().equals(encryptedPin)) {
         // Track failed attempt
         atmAuthService.recordFailedPinAttempt(session.getSessionId());
         throw new InvalidPinException("Invalid PIN");

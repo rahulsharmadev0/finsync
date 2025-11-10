@@ -27,7 +27,7 @@ public class TransferDto {
         private String recipientBankIfsc; // Will be converted to IfscCode in service layer
         private BigDecimal amount;
         private String currency;
-        private String hsmPin;
+        private String encryptedPin;
         
         /**
          * Gets the IFSC code as a validated IfscCode object.

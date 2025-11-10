@@ -147,7 +147,7 @@ public class CardService {
                 .fraudFlag(false)
                 .failedPinAttempts(0)
                 .vaultPinRef(encryptedPinRef) // In production, store in HSM
-                .hsmPin(encryptedPinRef) // HSM PIN reference for secure PIN storage
+                .encryptedPin(encryptedPinRef) // HSM PIN reference for secure PIN storage
                 .issuedAt(LocalDate.now())
                 .expiryAt(LocalDate.now().plusYears(CARD_VALIDITY_YEARS))
                 .createdAt(LocalDateTime.now())
@@ -424,7 +424,7 @@ public class CardService {
         // Encrypt new PIN
         String encryptedNewPin = passwordEncoder.encode(newPin);
         card.setVaultPinRef(encryptedNewPin);
-        card.setHsmPin(encryptedNewPin); // Update HSM PIN reference
+        card.setEncryptedPin(encryptedNewPin); // Update HSM PIN reference
         card.setUpdatedAt(LocalDateTime.now());
         
         try {

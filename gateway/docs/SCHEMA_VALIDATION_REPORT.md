@@ -161,7 +161,7 @@ This report documents the comprehensive validation of all entity models against 
 | fraudFlag | fraud_flag | Boolean | BOOLEAN | ✅ |
 | failedPinAttempts | failed_pin_attempts | Integer | INT | ✅ |
 | vaultPinRef | vault_pin_ref | String | VARCHAR(255) | ✅ |
-| hsmPin | hsm_pin | String | VARCHAR(255) | ✅ |
+| encryptedPin | hsm_pin | String | VARCHAR(255) | ✅ |
 | riskScore | risk_score | Integer | INT | ✅ |
 | network | network | String | VARCHAR(20) | ✅ |
 | activatedAt | activated_at | LocalDateTime | DATETIME | ✅ |

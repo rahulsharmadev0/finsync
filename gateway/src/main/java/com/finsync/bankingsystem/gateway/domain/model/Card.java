@@ -37,7 +37,7 @@ import lombok.NoArgsConstructor;
  * - fraudFlag: Fraud detection flag.
  * - failedPinAttempts: Failed PIN attempt counter (max 3).
  * - vaultPinRef: PIN hash reference (BCrypt hash, stored in HSM in production).
- * - hsmPin: Hardware Security Module PIN reference for secure PIN storage.
+ * - encryptedPin: Hardware Security Module PIN reference for secure PIN storage.
  * - riskScore: Risk assessment score.
  * - network: Card network (VISA, MASTERCARD, RUPAY, AMEX).
  * - activatedAt: Card activation timestamp.
@@ -122,7 +122,7 @@ public class Card implements Persistable<String> {
     private String vaultPinRef; // reference to secure vault/HSM
 
     @Column("hsm_pin")
-    private String hsmPin; // Hardware Security Module PIN reference
+    private String encryptedPin; // Hardware Security Module PIN reference
 
     @Column("risk_score")
     private Integer riskScore;

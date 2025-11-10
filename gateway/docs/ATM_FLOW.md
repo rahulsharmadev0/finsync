@@ -20,7 +20,7 @@ When a user selects _Withdraw Money_ and enters an amount:
 3. The **card network** identifies which bank issued the card and routes the transaction to that **issuer bank**.
 4. The **issuer bank** verifies:
 
-   - Whether the card and hsmPin are valid,
+   - Whether the card and encryptedPin are valid,
    - Whether sufficient funds are available.
 
 5. Based on the verification:

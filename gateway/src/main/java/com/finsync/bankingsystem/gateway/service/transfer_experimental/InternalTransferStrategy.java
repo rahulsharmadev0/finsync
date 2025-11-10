@@ -50,7 +50,7 @@ public class InternalTransferStrategy implements TransferStrategy {
         BigDecimal amount = context.getRequest().getAmount();
         
         // Validate PIN
-        if (!context.getRequest().getHsmPin().equals(senderCard.getHsmPin())) {
+        if (!context.getRequest().getEncryptedPin().equals(senderCard.getEncryptedPin())) {
             throw new RuntimeException("Invalid PIN!");
         }
         
