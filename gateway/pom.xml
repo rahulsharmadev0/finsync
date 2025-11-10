@@ -63,6 +63,12 @@
 			<artifactId>grpc-client-spring-boot-starter</artifactId>
 			<version>${grpc-spring-boot-starter.version}</version>
 		</dependency>
+		<!-- gRPC Server Dependencies (Gateway acts as Issuer Bank) -->
+		<dependency>
+			<groupId>net.devh</groupId>
+			<artifactId>grpc-server-spring-boot-starter</artifactId>
+			<version>${grpc-spring-boot-starter.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>io.grpc</groupId>
 			<artifactId>grpc-netty-shaded</artifactId>

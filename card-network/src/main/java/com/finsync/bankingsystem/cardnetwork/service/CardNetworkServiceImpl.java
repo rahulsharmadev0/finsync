@@ -195,6 +195,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
         
         try {
             // Create transaction record
+            //! TODO: SELF REVIEW: Changed recipientBankId to recipientBankIfsc
             Transaction transaction = Transaction.builder()
                 .transactionId(UUID.randomUUID().toString())
                 .requestId(request.getRequestId())
@@ -203,7 +204,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                 .amount(request.getAmount())
                 .currency(request.getCurrency())
                 .atmId(request.getAtmId())
-                .recipientBankId(request.getRecipientBankId())
+                .recipientBankId(request.getRecipientBankIfsc()) // Changed to IFSC
                 .recipientAccountNumber(request.getRecipientAccountNumber())
                 .remarks(request.getRemarks())
                 .status(TransactionStatus.PENDING)
@@ -237,7 +238,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             // Route fund transfer
             TransactionResponse response = transactionRoutingService.routeFundTransfer(
                 card.getIssuerBankId(),
-                request.getRecipientBankId(),
+                request.getRecipientBankIfsc(), // Changed to IFSC
                 transaction,
                 request
             );

@@ -176,9 +176,9 @@ public class Transaction implements Persistable<String> {
 	public static enum TransactionType {
 		DEBIT, CREDIT, TRANSFER, WITHDRAWAL, DEPOSIT, PAYMENT, REFUND
 	}
-
+	//! TODO: SELF REVIEW: Added CARD_NETWORK to ChannelType enum
 	public static enum ChannelType {
-		ATM, UPI, NEFT, RTGS, IMPS
+		ATM, UPI, NEFT, RTGS, IMPS, CARD_NETWORK
 	}
 
 	public static enum TransactionStatus {

@@ -56,6 +56,7 @@ message WithdrawalRequest {
   string currency = 5;
   string request_id = 6;
   int64 timestamp = 7;
+  string transaction_id = 8;
 }
 
 // Deposit Request
@@ -67,6 +68,7 @@ message DepositRequest {
   string currency = 5;
   string request_id = 6;
   int64 timestamp = 7;
+  string transaction_id = 8;
 }
 
 // Fund Transfer Request
@@ -74,13 +76,14 @@ message FundTransferRequest {
   string sender_card_number = 1;
   string encrypted_pin = 2;
   string recipient_account_number = 3;
-  string recipient_bank_id = 4;
+  string recipient_bank_ifsc = 4; // IFSC Code: 11-character code (e.g., SBIN0123456) - Format: AAAA0BBBBBB (Bank Code + 0 + Branch Code)
   double amount = 5;
   string currency = 6;
   string atm_id = 7;
   string request_id = 8;
   int64 timestamp = 9;
   string remarks = 10;
+  string transaction_id = 11; // Pre-generated transaction ID from initiating bank - Card Network will use this ID
 }
 
 // Generic Transaction Response
