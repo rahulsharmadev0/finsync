@@ -63,7 +63,7 @@ public class AccountService {
                 .accountId(UUID.randomUUID().toString())
                 .accountNumber(accountNumber)
                 .customerId(request.getCustomerId())
-                .branchId(request.getBranchId() != null ? request.getBranchId() : "DEFAULT_BRANCH")
+                .ifscCode(request.getIfscCode() != null ? request.getIfscCode() : "FINS0000001")
                 .accountType(accountType)
                 .accountStatus(Account.AccountStatus.ACTIVE)
                 .balance(request.getInitialDeposit())
@@ -114,8 +114,8 @@ public class AccountService {
         // 3. Update fields
         boolean updated = false;
         
-        if (request.getBranchId() != null) {
-            account.setBranchId(request.getBranchId());
+        if (request.getIfscCode() != null) {
+            account.setIfscCode(request.getIfscCode());
             updated = true;
         }
         

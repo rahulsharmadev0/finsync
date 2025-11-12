@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS account (
     account_id VARCHAR(50) PRIMARY KEY,
     account_number VARCHAR(20) UNIQUE NOT NULL,
     customer_id VARCHAR(50) NOT NULL,
-    branch_id VARCHAR(50),
+    ifsc_code VARCHAR(11) COMMENT 'IFSC code of the branch (format: AAAA0BBBBBB)',
     account_type ENUM('SAVINGS', 'CURRENT', 'FIXED_DEPOSIT') NOT NULL,
     account_status ENUM('ACTIVE', 'INACTIVE', 'FROZEN', 'CLOSED') DEFAULT 'ACTIVE',
     balance DECIMAL(15, 2) DEFAULT 0.00,
@@ -102,7 +102,8 @@ CREATE TABLE IF NOT EXISTS account (
     INDEX idx_customer_id (customer_id),
     INDEX idx_account_status (account_status),
     INDEX idx_account_type (account_type),
-    INDEX idx_balance (balance)
+    INDEX idx_balance (balance),
+    INDEX idx_ifsc_code (ifsc_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Account master data';
 
 -- Cards Table
@@ -149,7 +150,7 @@ CREATE TABLE IF NOT EXISTS atm (
     atm_id VARCHAR(50) PRIMARY KEY,
     address TEXT,
     geo_coordinates VARCHAR(100),
-    branch_id VARCHAR(50),
+    ifsc_code VARCHAR(11) COMMENT 'IFSC code of the branch (NULL for offsite ATMs serving multiple banks)',
     atm_type ENUM('ONSITE', 'OFFSITE') DEFAULT 'OFFSITE',
     atm_status ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE') DEFAULT 'ONLINE',
     total_cash_capacity DECIMAL(15, 2) DEFAULT 2000000.00,
@@ -168,7 +169,7 @@ CREATE TABLE IF NOT EXISTS atm (
     -- Indexes for performance
     INDEX idx_atm_status (atm_status),
     INDEX idx_atm_type (atm_type),
-    INDEX idx_branch_id (branch_id),
+    INDEX idx_ifsc_code (ifsc_code),
     INDEX idx_cash_balance (current_cash_balance)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ATM machines metadata';
 
@@ -276,34 +277,34 @@ VALUES
 ('CUST-010', 'CN1010', 'Isha', 'Desai', 'isha.desai@example.com', '9876543219', 'ACTIVE', 'APPROVED', '1996-06-08', 'FEMALE', '741 Boat Club Road', 'Pune', 'Maharashtra', '411001', 'India', NOW(), 'PAN', 'PAN-010');
 
 -- Insert sample accounts (15 accounts - some customers have multiple accounts)
-INSERT INTO account (account_id, account_number, customer_id, branch_id, account_type, account_status, balance, hold_amount, currency, opened_at)
+INSERT INTO account (account_id, account_number, customer_id, ifsc_code, account_type, account_status, balance, hold_amount, currency, opened_at)
 VALUES 
--- Customer 1 accounts
-('ACCT-001', '1001234567890', 'CUST-001', 'BRANCH-001', 'SAVINGS', 'ACTIVE', 50000.00, 0.00, 'INR', NOW()),
-('ACCT-002', '1001234567891', 'CUST-001', 'BRANCH-001', 'CURRENT', 'ACTIVE', 150000.00, 5000.00, 'INR', NOW()),
--- Customer 2 accounts
-('ACCT-003', '1002345678901', 'CUST-002', 'BRANCH-002', 'SAVINGS', 'ACTIVE', 75000.00, 0.00, 'INR', NOW()),
--- Customer 3 accounts
-('ACCT-004', '1003456789012', 'CUST-003', 'BRANCH-003', 'SAVINGS', 'ACTIVE', 120000.00, 0.00, 'INR', NOW()),
-('ACCT-005', '1003456789013', 'CUST-003', 'BRANCH-003', 'CURRENT', 'ACTIVE', 250000.00, 10000.00, 'INR', NOW()),
--- Customer 4 accounts
-('ACCT-006', '1004567890123', 'CUST-004', 'BRANCH-004', 'SAVINGS', 'ACTIVE', 45000.00, 0.00, 'INR', NOW()),
--- Customer 5 accounts
-('ACCT-007', '1005678901234', 'CUST-005', 'BRANCH-001', 'CURRENT', 'ACTIVE', 180000.00, 0.00, 'INR', NOW()),
-('ACCT-008', '1005678901235', 'CUST-005', 'BRANCH-001', 'SAVINGS', 'ACTIVE', 95000.00, 0.00, 'INR', NOW()),
--- Customer 6 accounts
-('ACCT-009', '1006789012345', 'CUST-006', 'BRANCH-005', 'SAVINGS', 'FROZEN', 30000.00, 0.00, 'INR', NOW()),
--- Customer 7 accounts
-('ACCT-010', '1007890123456', 'CUST-007', 'BRANCH-002', 'SAVINGS', 'INACTIVE', 25000.00, 0.00, 'INR', NOW()),
--- Customer 8 accounts
-('ACCT-011', '1008901234567', 'CUST-008', 'BRANCH-006', 'SAVINGS', 'ACTIVE', 85000.00, 0.00, 'INR', NOW()),
--- Customer 9 accounts
-('ACCT-012', '1009012345678', 'CUST-009', 'BRANCH-001', 'CURRENT', 'ACTIVE', 200000.00, 15000.00, 'INR', NOW()),
--- Customer 10 accounts
-('ACCT-013', '1010123456789', 'CUST-010', 'BRANCH-003', 'SAVINGS', 'ACTIVE', 65000.00, 0.00, 'INR', NOW()),
-('ACCT-014', '1010123456790', 'CUST-010', 'BRANCH-003', 'CURRENT', 'ACTIVE', 135000.00, 0.00, 'INR', NOW()),
--- Additional test account with high balance
-('ACCT-015', '1011234567890', 'CUST-001', 'BRANCH-001', 'SAVINGS', 'ACTIVE', 500000.00, 0.00, 'INR', NOW());
+-- Customer 1 accounts (Bangalore - MG Road)
+('ACCT-001', '1001234567890', 'CUST-001', 'FINS0000001', 'SAVINGS', 'ACTIVE', 50000.00, 0.00, 'INR', NOW()),
+('ACCT-002', '1001234567891', 'CUST-001', 'FINS0000001', 'CURRENT', 'ACTIVE', 150000.00, 5000.00, 'INR', NOW()),
+-- Customer 2 accounts (Mumbai - Andheri)
+('ACCT-003', '1002345678901', 'CUST-002', 'FINS0000002', 'SAVINGS', 'ACTIVE', 75000.00, 0.00, 'INR', NOW()),
+-- Customer 3 accounts (Kolkata - Park Street)
+('ACCT-004', '1003456789012', 'CUST-003', 'FINS0000003', 'SAVINGS', 'ACTIVE', 120000.00, 0.00, 'INR', NOW()),
+('ACCT-005', '1003456789013', 'CUST-003', 'FINS0000003', 'CURRENT', 'ACTIVE', 250000.00, 10000.00, 'INR', NOW()),
+-- Customer 4 accounts (Hyderabad - Jubilee Hills)
+('ACCT-006', '1004567890123', 'CUST-004', 'FINS0000004', 'SAVINGS', 'ACTIVE', 45000.00, 0.00, 'INR', NOW()),
+-- Customer 5 accounts (Bangalore - MG Road)
+('ACCT-007', '1005678901234', 'CUST-005', 'FINS0000001', 'CURRENT', 'ACTIVE', 180000.00, 0.00, 'INR', NOW()),
+('ACCT-008', '1005678901235', 'CUST-005', 'FINS0000001', 'SAVINGS', 'ACTIVE', 95000.00, 0.00, 'INR', NOW()),
+-- Customer 6 accounts (Chennai - T Nagar)
+('ACCT-009', '1006789012345', 'CUST-006', 'FINS0000005', 'SAVINGS', 'FROZEN', 30000.00, 0.00, 'INR', NOW()),
+-- Customer 7 accounts (Mumbai - Andheri)
+('ACCT-010', '1007890123456', 'CUST-007', 'FINS0000002', 'SAVINGS', 'INACTIVE', 25000.00, 0.00, 'INR', NOW()),
+-- Customer 8 accounts (Kochi - Marine Drive)
+('ACCT-011', '1008901234567', 'CUST-008', 'FINS0000006', 'SAVINGS', 'ACTIVE', 85000.00, 0.00, 'INR', NOW()),
+-- Customer 9 accounts (Bangalore - MG Road)
+('ACCT-012', '1009012345678', 'CUST-009', 'FINS0000001', 'CURRENT', 'ACTIVE', 200000.00, 15000.00, 'INR', NOW()),
+-- Customer 10 accounts (Kolkata - Park Street)
+('ACCT-013', '1010123456789', 'CUST-010', 'FINS0000003', 'SAVINGS', 'ACTIVE', 65000.00, 0.00, 'INR', NOW()),
+('ACCT-014', '1010123456790', 'CUST-010', 'FINS0000003', 'CURRENT', 'ACTIVE', 135000.00, 0.00, 'INR', NOW()),
+-- Additional test account with high balance (Bangalore)
+('ACCT-015', '1011234567890', 'CUST-001', 'FINS0000001', 'SAVINGS', 'ACTIVE', 500000.00, 0.00, 'INR', NOW());
 
 -- Insert sample cards (20 cards - mix of debit and credit)
 INSERT INTO cards (card_id, account_id, card_number, card_type, card_status, credit_limit, available_credit, vault_pin_ref, network, issued_at, expiry_at, is_kyc_verified, is_international_allowed, two_factor_enabled)
@@ -332,20 +333,20 @@ VALUES
 ('CARD-020', 'ACCT-014', '5234012345678020', 'CREDIT', 'ACTIVE', 120000.00, 115000.00, 'HSM_PIN_020', 'MASTERCARD', '2024-05-01', '2029-05-01', TRUE, TRUE, TRUE);
 
 -- Insert sample ATMs (12 ATMs across different locations)
-INSERT INTO atm (atm_id, address, geo_coordinates, branch_id, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_cash_refilled_at)
+INSERT INTO atm (atm_id, address, geo_coordinates, ifsc_code, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_cash_refilled_at)
 VALUES 
-('ATM-BLR-001', 'MG Road, Bangalore', '12.9716,77.5946', 'BRANCH-001', 'ONSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM-BLR-002', 'Koramangala, Bangalore', '12.9279,77.6271', 'BRANCH-001', 'OFFSITE', 'ONLINE', 2000000.00, 1200000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
-('ATM-MUM-001', 'Andheri West, Mumbai', '19.1136,72.8697', 'BRANCH-002', 'ONSITE', 'ONLINE', 3000000.00, 2500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM-MUM-002', 'Bandra, Mumbai', '19.0596,72.8295', 'BRANCH-002', 'OFFSITE', 'ONLINE', 2000000.00, 900000.00, TRUE, FALSE, TRUE, TRUE, FALSE, NOW()),
-('ATM-DEL-001', 'Connaught Place, Delhi', '28.6315,77.2167', 'BRANCH-001', 'ONSITE', 'ONLINE', 2500000.00, 1800000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-BLR-001', 'MG Road, Bangalore', '12.9716,77.5946', 'FINS0000001', 'ONSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-BLR-002', 'Koramangala, Bangalore', '12.9279,77.6271', 'FINS0000001', 'OFFSITE', 'ONLINE', 2000000.00, 1200000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
+('ATM-MUM-001', 'Andheri West, Mumbai', '19.1136,72.8697', 'FINS0000002', 'ONSITE', 'ONLINE', 3000000.00, 2500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-MUM-002', 'Bandra, Mumbai', '19.0596,72.8295', 'FINS0000002', 'OFFSITE', 'ONLINE', 2000000.00, 900000.00, TRUE, FALSE, TRUE, TRUE, FALSE, NOW()),
+('ATM-DEL-001', 'Connaught Place, Delhi', '28.6315,77.2167', 'FINS0000007', 'ONSITE', 'ONLINE', 2500000.00, 1800000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
 ('ATM-DEL-002', 'Karol Bagh, Delhi', '28.6519,77.1909', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 500000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
-('ATM-HYD-001', 'Jubilee Hills, Hyderabad', '17.4239,78.4738', 'BRANCH-004', 'ONSITE', 'ONLINE', 2000000.00, 1600000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM-CHN-001', 'T Nagar, Chennai', '13.0418,80.2341', 'BRANCH-005', 'OFFSITE', 'ONLINE', 2000000.00, 1100000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
-('ATM-KOL-001', 'Park Street, Kolkata', '22.5549,88.3514', 'BRANCH-003', 'ONSITE', 'ONLINE', 2000000.00, 1300000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM-PUN-001', 'FC Road, Pune', '18.5204,73.8567', 'BRANCH-003', 'OFFSITE', 'MAINTENANCE', 2000000.00, 800000.00, FALSE, FALSE, FALSE, FALSE, FALSE, NOW()),
+('ATM-HYD-001', 'Jubilee Hills, Hyderabad', '17.4239,78.4738', 'FINS0000004', 'ONSITE', 'ONLINE', 2000000.00, 1600000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-CHN-001', 'T Nagar, Chennai', '13.0418,80.2341', 'FINS0000005', 'OFFSITE', 'ONLINE', 2000000.00, 1100000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
+('ATM-KOL-001', 'Park Street, Kolkata', '22.5549,88.3514', 'FINS0000003', 'ONSITE', 'ONLINE', 2000000.00, 1300000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM-PUN-001', 'FC Road, Pune', '18.5204,73.8567', 'FINS0000008', 'OFFSITE', 'MAINTENANCE', 2000000.00, 800000.00, FALSE, FALSE, FALSE, FALSE, FALSE, NOW()),
 ('ATM-AHM-001', 'Ashram Road, Ahmedabad', '23.0225,72.5714', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 1400000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
-('ATM-BLR-003', 'Whitefield, Bangalore', '12.9698,77.7499', 'BRANCH-001', 'OFFSITE', 'OUT_OF_SERVICE', 2000000.00, 0.00, FALSE, FALSE, FALSE, FALSE, FALSE, NULL);
+('ATM-BLR-003', 'Whitefield, Bangalore', '12.9698,77.7499', 'FINS0000001', 'OFFSITE', 'OUT_OF_SERVICE', 2000000.00, 0.00, FALSE, FALSE, FALSE, FALSE, FALSE, NULL);
 
 -- Insert sample transactions (30 transactions for testing)
 INSERT INTO transaction (transaction_id, sender_account_id, receiver_account_id, transaction_type, amount, currency, channel_type, channel_id, transaction_status, sender_balance_before, sender_balance_after, receiver_balance_before, receiver_balance_after, remarks, created_at)

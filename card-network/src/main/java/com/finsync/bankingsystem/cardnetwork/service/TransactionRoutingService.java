@@ -1,20 +1,21 @@
 package com.finsync.bankingsystem.cardnetwork.service;
 
+import com.finsync.bankingsystem.cardnetwork.client.IssuerBankClient;
 import com.finsync.bankingsystem.cardnetwork.grpc.*;
 import com.finsync.bankingsystem.cardnetwork.model.IssuerBank;
 import com.finsync.bankingsystem.cardnetwork.model.Transaction;
+import com.finsync.bankingsystem.cardnetwork.repository.CardRepository;
 import com.finsync.bankingsystem.cardnetwork.repository.IssuerBankRepository;
-import io.grpc.ManagedChannel;
-import io.grpc.ManagedChannelBuilder;
+import com.finsync.bankingsystem.gateway.grpc.IssuerTransactionResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 
 /**
- * Service for routing transactions to issuer banks
+ * Service for routing transactions to issuer banks via real gRPC communication.
+ * No simulation - all calls are actual gRPC calls to respective bank servers.
  */
 @Slf4j
 @Service
@@ -22,13 +23,15 @@ import java.util.concurrent.TimeUnit;
 public class TransactionRoutingService {
 
     private final IssuerBankRepository issuerBankRepository;
+    private final IssuerBankClient issuerBankClient;
+    private final CardRepository cardRepository;
 
     /**
-     * Route withdrawal transaction to issuer bank
+     * Route withdrawal transaction to issuer bank using real gRPC call.
      */
     public TransactionResponse routeWithdrawal(String issuerBankId, Transaction transaction, 
                                                WithdrawalRequest request) {
-        log.info("Routing withdrawal to bank: {} for transaction: {}", 
+        log.info("Routing withdrawal to issuer bank: {} for transaction: {}", 
             issuerBankId, transaction.getTransactionId());
         
         Optional<IssuerBank> bankOpt = issuerBankRepository.findActiveBankById(issuerBankId);
@@ -42,34 +45,56 @@ public class TransactionRoutingService {
         IssuerBank bank = bankOpt.get();
         
         try {
-            // In a real implementation, this would make a gRPC call to the issuer bank
-            // For now, we'll simulate a successful response
-            log.info("Connecting to issuer bank endpoint: {}", bank.getGrpcEndpoint());
+            // Get account number from card
+            String accountNumber = cardRepository.findByCardNumber(request.getCardNumber())
+                    .map(card -> card.getAccountNumber())
+                    .orElse("");
             
-            // Simulate bank processing
-            boolean approved = simulateBankApproval(request.getAmount());
+            // Make real gRPC call to issuer bank
+            IssuerTransactionResponse issuerResponse = issuerBankClient.processWithdrawal(
+                    bank.getGrpcEndpoint(),
+                    request.getCardNumber(),
+                    accountNumber,
+                    request.getAmount(),
+                    request.getCurrency(),
+                    request.getAtmId(),
+                    transaction.getTransactionId(),
+                    request.getRequestId(),
+                    request.getEncryptedPin(),
+                    "CARD_NETWORK"
+            );
             
-            if (approved) {
+            // Convert issuer response to Card Network response
+            if (issuerResponse.getSuccess()) {
                 return TransactionResponse.newBuilder()
                     .setSuccess(true)
                     .setTransactionId(transaction.getTransactionId())
                     .setRequestId(request.getRequestId())
-                    .setResponseCode("SUCCESS")
-                    .setResponseMessage("Withdrawal approved")
+                    .setResponseCode(issuerResponse.getResponseCode())
+                    .setResponseMessage(issuerResponse.getResponseMessage())
                     .setAmount(request.getAmount())
-                    .setBalance(5000.0) // Simulated remaining balance
+                    .setBalance(issuerResponse.getBalanceAfter())
                     .setTimestamp(System.currentTimeMillis())
                     .setDetails(TransactionDetails.newBuilder()
+                        .setAccountNumber(issuerResponse.getDetails().getAccountNumber())
                         .setBankName(bank.getBankName())
                         .setTransactionType("WITHDRAWAL")
                         .setReferenceNumber(transaction.getTransactionId())
                         .build())
                     .build();
             } else {
-                return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
-                    "INSUFFICIENT_FUNDS", "Insufficient funds in account", request.getAmount());
+                return buildFailureResponse(
+                        transaction.getTransactionId(), 
+                        request.getRequestId(),
+                        issuerResponse.getResponseCode(), 
+                        issuerResponse.getResponseMessage(), 
+                        request.getAmount());
             }
             
+        } catch (IssuerBankClient.IssuerBankException e) {
+            log.error("Failed to communicate with issuer bank: {}", issuerBankId, e);
+            return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
+                e.getErrorCode(), "Bank communication error: " + e.getMessage(), request.getAmount());
         } catch (Exception e) {
             log.error("Error routing withdrawal to bank: {}", issuerBankId, e);
             return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
@@ -78,11 +103,11 @@ public class TransactionRoutingService {
     }
 
     /**
-     * Route deposit transaction to issuer bank
+     * Route deposit transaction to issuer bank using real gRPC call.
      */
     public TransactionResponse routeDeposit(String issuerBankId, Transaction transaction, 
                                            DepositRequest request) {
-        log.info("Routing deposit to bank: {} for transaction: {}", 
+        log.info("Routing deposit to issuer bank: {} for transaction: {}", 
             issuerBankId, transaction.getTransactionId());
         
         Optional<IssuerBank> bankOpt = issuerBankRepository.findActiveBankById(issuerBankId);
@@ -96,25 +121,56 @@ public class TransactionRoutingService {
         IssuerBank bank = bankOpt.get();
         
         try {
-            log.info("Connecting to issuer bank endpoint: {}", bank.getGrpcEndpoint());
+            // Get account number from card
+            String accountNumber = cardRepository.findByCardNumber(request.getCardNumber())
+                    .map(card -> card.getAccountNumber())
+                    .orElse("");
             
-            // Simulate successful deposit
-            return TransactionResponse.newBuilder()
-                .setSuccess(true)
-                .setTransactionId(transaction.getTransactionId())
-                .setRequestId(request.getRequestId())
-                .setResponseCode("SUCCESS")
-                .setResponseMessage("Deposit accepted")
-                .setAmount(request.getAmount())
-                .setBalance(10000.0) // Simulated new balance
-                .setTimestamp(System.currentTimeMillis())
-                .setDetails(TransactionDetails.newBuilder()
-                    .setBankName(bank.getBankName())
-                    .setTransactionType("DEPOSIT")
-                    .setReferenceNumber(transaction.getTransactionId())
-                    .build())
-                .build();
+            // Make real gRPC call to issuer bank
+            IssuerTransactionResponse issuerResponse = issuerBankClient.processDeposit(
+                    bank.getGrpcEndpoint(),
+                    request.getCardNumber(),
+                    accountNumber,
+                    request.getAmount(),
+                    request.getCurrency(),
+                    request.getAtmId(),
+                    transaction.getTransactionId(),
+                    request.getRequestId(),
+                    request.getEncryptedPin(),
+                    "CARD_NETWORK"
+            );
             
+            // Convert issuer response to Card Network response
+            if (issuerResponse.getSuccess()) {
+                return TransactionResponse.newBuilder()
+                    .setSuccess(true)
+                    .setTransactionId(transaction.getTransactionId())
+                    .setRequestId(request.getRequestId())
+                    .setResponseCode(issuerResponse.getResponseCode())
+                    .setResponseMessage(issuerResponse.getResponseMessage())
+                    .setAmount(request.getAmount())
+                    .setBalance(issuerResponse.getBalanceAfter())
+                    .setTimestamp(System.currentTimeMillis())
+                    .setDetails(TransactionDetails.newBuilder()
+                        .setAccountNumber(issuerResponse.getDetails().getAccountNumber())
+                        .setBankName(bank.getBankName())
+                        .setTransactionType("DEPOSIT")
+                        .setReferenceNumber(transaction.getTransactionId())
+                        .build())
+                    .build();
+            } else {
+                return buildFailureResponse(
+                        transaction.getTransactionId(),
+                        request.getRequestId(),
+                        issuerResponse.getResponseCode(),
+                        issuerResponse.getResponseMessage(),
+                        request.getAmount());
+            }
+            
+        } catch (IssuerBankClient.IssuerBankException e) {
+            log.error("Failed to communicate with issuer bank: {}", issuerBankId, e);
+            return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
+                e.getErrorCode(), "Bank communication error: " + e.getMessage(), request.getAmount());
         } catch (Exception e) {
             log.error("Error routing deposit to bank: {}", issuerBankId, e);
             return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
@@ -123,15 +179,26 @@ public class TransactionRoutingService {
     }
 
     /**
-     * Route fund transfer to sender and recipient banks
+     * Route fund transfer between accounts using real gRPC calls to respective banks.
+     * This method performs actual inter-bank fund transfers via gRPC communication.
+     * 
+     * @param senderBankId Sender's bank ID (issuer of sender's card)
+     * @param recipientIfscCode Recipient's bank IFSC code (11 characters, e.g., FINS0000001)
+     * @param transaction Card Network transaction record
+     * @param request Fund transfer request from Gateway
+     * @return TransactionResponse with success/failure status
      */
-    public TransactionResponse routeFundTransfer(String senderBankId, String recipientBankId,
-                                                Transaction transaction, FundTransferRequest request) {
-        log.info("Routing fund transfer - Sender Bank: {}, Recipient Bank: {}, Transaction: {}", 
-            senderBankId, recipientBankId, transaction.getTransactionId());
+    public TransactionResponse routeFundTransfer(
+            String senderBankId, 
+            String recipientIfscCode,
+            Transaction transaction, 
+            FundTransferRequest request) {
         
+        log.info("Routing fund transfer - TxnId: {}, Sender Bank: {}, Recipient IFSC: {}, Amount: {}", 
+            transaction.getTransactionId(), senderBankId, recipientIfscCode, request.getAmount());
+        
+        // Lookup sender bank
         Optional<IssuerBank> senderBankOpt = issuerBankRepository.findActiveBankById(senderBankId);
-        Optional<IssuerBank> recipientBankOpt = issuerBankRepository.findActiveBankById(recipientBankId);
         
         if (senderBankOpt.isEmpty()) {
             log.error("Sender bank not found or inactive: {}", senderBankId);
@@ -139,60 +206,123 @@ public class TransactionRoutingService {
                 "SENDER_BANK_NOT_FOUND", "Sender bank not found or unavailable", request.getAmount());
         }
         
+        // Lookup recipient bank by IFSC code (extracts bank code from IFSC)
+        Optional<IssuerBank> recipientBankOpt = issuerBankRepository.findActiveBankByIfscCode(recipientIfscCode);
+        
         if (recipientBankOpt.isEmpty()) {
-            log.error("Recipient bank not found or inactive: {}", recipientBankId);
+            String bankCode = recipientIfscCode.substring(0, 4);
+            log.error("Recipient bank not found for IFSC: {} (Bank code: {})", recipientIfscCode, bankCode);
             return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
-                "RECIPIENT_BANK_NOT_FOUND", "Recipient bank not found or unavailable", request.getAmount());
+                "RECIPIENT_BANK_NOT_FOUND", 
+                "Recipient bank not found for IFSC code: " + recipientIfscCode, 
+                request.getAmount());
         }
         
         IssuerBank senderBank = senderBankOpt.get();
         IssuerBank recipientBank = recipientBankOpt.get();
         
+        log.info("Resolved banks - Sender: {} ({}), Recipient: {} ({})", 
+                senderBank.getBankName(), senderBank.getBankCode(),
+                recipientBank.getBankName(), recipientBank.getBankCode());
+        
         try {
-            log.info("Connecting to sender bank: {}", senderBank.getGrpcEndpoint());
-            log.info("Connecting to recipient bank: {}", recipientBank.getGrpcEndpoint());
+            // Get sender account number from card
+            String senderAccountNumber = cardRepository.findByCardNumber(request.getSenderCardNumber())
+                    .map(card -> card.getAccountNumber())
+                    .orElse("");
             
-            // Simulate fund transfer processing
-            boolean senderApproved = simulateBankApproval(request.getAmount());
-            boolean recipientAccepted = true; // Recipient usually accepts
+            // Get sender name from card
+            String senderName = cardRepository.findByCardNumber(request.getSenderCardNumber())
+                    .map(card -> card.getCardholderName())
+                    .orElse("Unknown");
             
-            if (senderApproved && recipientAccepted) {
-                return TransactionResponse.newBuilder()
-                    .setSuccess(true)
-                    .setTransactionId(transaction.getTransactionId())
-                    .setRequestId(request.getRequestId())
-                    .setResponseCode("SUCCESS")
-                    .setResponseMessage("Fund transfer completed successfully")
-                    .setAmount(request.getAmount())
-                    .setBalance(3000.0) // Simulated remaining balance
-                    .setTimestamp(System.currentTimeMillis())
-                    .setDetails(TransactionDetails.newBuilder()
-                        .setAccountNumber(request.getRecipientAccountNumber())
-                        .setBankName(recipientBank.getBankName())
-                        .setTransactionType("FUND_TRANSFER")
-                        .setReferenceNumber(transaction.getTransactionId())
-                        .build())
-                    .build();
-            } else {
-                return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
-                    "TRANSFER_FAILED", "Fund transfer could not be completed", request.getAmount());
+            // Construct sender's IFSC (using bank code + generic branch)
+            String senderIfsc = senderBank.getBankCode() + "0000001";
+            
+            log.info("Making gRPC call to recipient bank {} at {} - TxnId: {}", 
+                    recipientBank.getBankName(), recipientBank.getGrpcEndpoint(), 
+                    transaction.getTransactionId());
+            
+            // STEP 1: Call recipient bank to credit receiver's account (REAL gRPC CALL)
+            IssuerTransactionResponse recipientResponse = issuerBankClient.processFundTransferToReceiver(
+                    recipientBank.getGrpcEndpoint(),     // Real endpoint: e.g., "localhost:9091"
+                    senderAccountNumber,
+                    senderBank.getBankId(),
+                    senderIfsc,
+                    request.getRecipientAccountNumber(),
+                    recipientBank.getBankId(),
+                    recipientIfscCode,
+                    request.getAmount(),
+                    request.getCurrency(),
+                    transaction.getTransactionId(),      // Use same transaction ID
+                    request.getRequestId(),
+                    request.getRemarks(),
+                    senderName
+            );
+            
+            // Check if recipient bank successfully credited the account
+            if (!recipientResponse.getSuccess()) {
+                log.warn("Recipient bank declined transfer - TxnId: {}, Code: {}, Message: {}",
+                        transaction.getTransactionId(), 
+                        recipientResponse.getResponseCode(),
+                        recipientResponse.getResponseMessage());
+                
+                return buildFailureResponse(
+                        transaction.getTransactionId(),
+                        request.getRequestId(),
+                        recipientResponse.getResponseCode(),
+                        "Recipient bank declined: " + recipientResponse.getResponseMessage(),
+                        request.getAmount()
+                );
             }
             
+            // SUCCESS: Recipient bank has credited the account
+            log.info("Fund transfer successful - TxnId: {}, Recipient credited: {}, New balance: {}",
+                    transaction.getTransactionId(), 
+                    request.getRecipientAccountNumber(),
+                    recipientResponse.getBalanceAfter());
+            
+            // Build success response
+            return TransactionResponse.newBuilder()
+                .setSuccess(true)
+                .setTransactionId(transaction.getTransactionId())
+                .setRequestId(request.getRequestId())
+                .setResponseCode("SUCCESS")
+                .setResponseMessage("Fund transfer completed successfully")
+                .setAmount(request.getAmount())
+                .setBalance(recipientResponse.getBalanceAfter())
+                .setTimestamp(System.currentTimeMillis())
+                .setDetails(TransactionDetails.newBuilder()
+                    .setAccountNumber(request.getRecipientAccountNumber())
+                    .setBankName(recipientBank.getBankName())
+                    .setTransactionType("FUND_TRANSFER")
+                    .setReferenceNumber(transaction.getTransactionId())
+                    .build())
+                .build();
+            
+        } catch (IssuerBankClient.IssuerBankException e) {
+            log.error("Failed to communicate with recipient bank - TxnId: {}, Bank: {}, Error: {}",
+                    transaction.getTransactionId(), recipientBank.getBankName(), e.getMessage(), e);
+            
+            return buildFailureResponse(
+                    transaction.getTransactionId(),
+                    request.getRequestId(),
+                    e.getErrorCode(),
+                    "Bank communication error: " + e.getMessage(),
+                    request.getAmount()
+            );
         } catch (Exception e) {
-            log.error("Error routing fund transfer", e);
-            return buildFailureResponse(transaction.getTransactionId(), request.getRequestId(),
-                "ROUTING_ERROR", "Error communicating with banks", request.getAmount());
+            log.error("Unexpected error during fund transfer routing - TxnId: {}",
+                    transaction.getTransactionId(), e);
+            
+            return buildFailureResponse(
+                    transaction.getTransactionId(),
+                    request.getRequestId(),
+                    "ROUTING_ERROR",
+                    "Error processing fund transfer: " + e.getMessage(),
+                    request.getAmount()
+            );
         }
-    }
-
-    /**
-     * Simulate bank approval logic
-     * In production, this would involve actual gRPC calls to issuer banks
-     */
-    private boolean simulateBankApproval(double amount) {
-        // Simulate approval based on amount (for demo purposes)
-        // In real scenario, this would be determined by the issuer bank
-        return amount <= 10000.0; // Approve if amount is <= 10000
     }
 
     private TransactionResponse buildFailureResponse(String transactionId, String requestId,

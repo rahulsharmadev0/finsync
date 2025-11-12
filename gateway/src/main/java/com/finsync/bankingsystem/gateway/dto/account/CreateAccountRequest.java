@@ -39,7 +39,7 @@ public class CreateAccountRequest {
     
     private BigDecimal initialDeposit;
     
-    private String branchId;
+    private String ifscCode;
     
     private String currency;
     

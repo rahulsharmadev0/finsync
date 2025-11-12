@@ -12,28 +12,30 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Response DTO for account details.
+ * Response DTO for account information.
  * 
- * Contains account information with masked sensitive data for security.
+ * Returns account details in API responses.
  * 
  * Fields:
- * - accountId: Internal identifier (UUID).
- * - accountNumber: Masked account number (XXXX-XXXX-1234).
- * - customerId: Owner's customer ID.
- * - branchId: Branch where account was opened.
+ * - accountId: Unique account identifier (UUID).
+ * - accountNumber: Account number displayed to user.
+ * - customerId: Associated customer ID.
+ * - customerName: Customer's full name (joined from Customer entity).
+ * - ifscCode: IFSC code of the branch (format: AAAA0BBBBBB).
  * - accountType: SAVINGS, CURRENT, or FIXED_DEPOSIT.
  * - accountStatus: ACTIVE, INACTIVE, FROZEN, or CLOSED.
- * - balance: Current account balance (sensitive).
- * - holdAmount: Amount currently on hold.
- * - availableBalance: Balance available for transactions (balance - hold).
+ * - balance: Current account balance.
+ * - holdAmount: Amount on hold for pending transactions.
+ * - availableBalance: balance - holdAmount.
  * - currency: Currency code (INR, USD, etc.).
- * - openedAt: Account opening timestamp.
- * - closedAt: Account closure timestamp (null if active).
- * - createdAt, updatedAt: Audit timestamps.
+ * - openedAt: Account opening date.
+ * - closedAt: Account closure date (null if active).
  * 
- * Security:
- * - Account number masked (only last 4 digits shown).
- * - Balance only shown to account owner or authorized personnel.
+ * Used in:
+ * - GET /accounts/{accountId}
+ * - GET /accounts (list response)
+ * - POST /accounts (creation response)
+ * - PUT /accounts/{accountId} (update response)
  */
 @Data
 @Builder
@@ -48,7 +50,7 @@ public class AccountResponse {
     
     private String customerId;
     
-    private String branchId;
+    private String ifscCode;
     
     private String accountType;
     
@@ -82,7 +84,7 @@ public class AccountResponse {
                 .accountId(account.getAccountId())
                 .accountNumber(maskAccountNumber(account.getAccountNumber()))
                 .customerId(account.getCustomerId())
-                .branchId(account.getBranchId())
+                .ifscCode(account.getIfscCode())
                 .accountType(account.getAccountType() != null ? account.getAccountType().name() : null)
                 .accountStatus(account.getAccountStatus() != null ? account.getAccountStatus().name() : null)
                 .balance(account.getBalance())

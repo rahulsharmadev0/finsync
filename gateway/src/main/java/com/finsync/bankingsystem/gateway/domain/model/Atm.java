@@ -25,7 +25,7 @@ import lombok.NoArgsConstructor;
  * - atmId: Primary key (e.g., ATM-BLR-001).
  * - address: Physical address.
  * - geoCoordinates: GPS coordinates as string (latitude,longitude).
- * - branchId: Associated branch (null for offsite ATMs).
+ * - ifscCode: IFSC code of the branch (null for offsite ATMs serving multiple banks).
  * - atmType: ONSITE (branch ATM) or OFFSITE (standalone).
  * - atmStatus: ONLINE, OFFLINE, MAINTENANCE, or OUT_OF_SERVICE.
  * - totalCashCapacity: Maximum cash the ATM can hold.
@@ -44,6 +44,7 @@ import lombok.NoArgsConstructor;
  * - ATM goes OFFLINE when cash balance is low.
  * - Services can be individually disabled for maintenance.
  * - Cash refill updates currentCashBalance and lastCashRefilledAt.
+ * - IFSC code is NULL for offsite ATMs that serve multiple banks.
  * 
  * Uses Spring Data JDBC with nested static enums (AtmType, AtmStatus).
  */
@@ -71,9 +72,9 @@ public class Atm implements Persistable<String> {
 	@Column("geo_coordinates")
 	private String geoCoordinates;
 
-	// Optional branch link (FK), nullable
-	@Column("branch_id")
-	private String branchId;
+	// IFSC code (nullable for offsite ATMs)
+	@Column("ifsc_code")
+	private String ifscCode;
 
 	// Status & Type
 	@Column("atm_type")

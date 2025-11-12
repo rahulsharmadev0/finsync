@@ -56,13 +56,17 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
 
     @Override
     public void processWithdrawal(WithdrawalRequest request, StreamObserver<TransactionResponse> responseObserver) {
-        log.info("Processing withdrawal - RequestID: {}, Amount: {}", 
-            request.getRequestId(), request.getAmount());
+        log.info("Processing withdrawal - RequestID: {}, TxnID: {}, Amount: {}", 
+            request.getRequestId(), request.getTransactionId(), request.getAmount());
         
         try {
-            // Create transaction record
+            // Create transaction record using Gateway's transaction ID (if provided)
+            String transactionId = (request.getTransactionId() != null && !request.getTransactionId().isEmpty()) 
+                ? request.getTransactionId() 
+                : UUID.randomUUID().toString();
+            
             Transaction transaction = Transaction.builder()
-                .transactionId(UUID.randomUUID().toString())
+                .transactionId(transactionId)
                 .requestId(request.getRequestId())
                 .cardNumber(request.getCardNumber())
                 .transactionType(TransactionType.WITHDRAWAL)
@@ -123,13 +127,17 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
 
     @Override
     public void processDeposit(DepositRequest request, StreamObserver<TransactionResponse> responseObserver) {
-        log.info("Processing deposit - RequestID: {}, Amount: {}", 
-            request.getRequestId(), request.getAmount());
+        log.info("Processing deposit - RequestID: {}, TxnID: {}, Amount: {}", 
+            request.getRequestId(), request.getTransactionId(), request.getAmount());
         
         try {
-            // Create transaction record
+            // Create transaction record using Gateway's transaction ID
+            String transactionId = (request.getTransactionId() != null && !request.getTransactionId().isEmpty())
+                ? request.getTransactionId()
+                : UUID.randomUUID().toString();
+            
             Transaction transaction = Transaction.builder()
-                .transactionId(UUID.randomUUID().toString())
+                .transactionId(transactionId)
                 .requestId(request.getRequestId())
                 .cardNumber(request.getCardNumber())
                 .transactionType(TransactionType.DEPOSIT)
@@ -190,21 +198,20 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
 
     @Override
     public void processFundTransfer(FundTransferRequest request, StreamObserver<TransactionResponse> responseObserver) {
-        log.info("Processing fund transfer - RequestID: {}, Amount: {}", 
-            request.getRequestId(), request.getAmount());
+        log.info("Processing fund transfer - RequestID: {}, TxnID: {}, Amount: {}", 
+            request.getRequestId(), request.getTransactionId(), request.getAmount());
         
         try {
-            // Create transaction record
-            //! TODO: SELF REVIEW: Changed recipientBankId to recipientBankIfsc
+            // Create transaction record using Gateway's transaction ID
             Transaction transaction = Transaction.builder()
-                .transactionId(UUID.randomUUID().toString())
+                .transactionId(request.getTransactionId())  // ✅ Use Gateway's transaction ID
                 .requestId(request.getRequestId())
                 .cardNumber(request.getSenderCardNumber())
                 .transactionType(TransactionType.FUND_TRANSFER)
                 .amount(request.getAmount())
                 .currency(request.getCurrency())
                 .atmId(request.getAtmId())
-                .recipientBankId(request.getRecipientBankIfsc()) // Changed to IFSC
+                .recipientBankId(request.getRecipientBankIfsc()) // Store IFSC code
                 .recipientAccountNumber(request.getRecipientAccountNumber())
                 .remarks(request.getRemarks())
                 .status(TransactionStatus.PENDING)
@@ -235,10 +242,10 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             transaction.setIssuerBankId(card.getIssuerBankId());
             transactionRepository.save(transaction);
             
-            // Route fund transfer
+            // Route fund transfer using IFSC code
             TransactionResponse response = transactionRoutingService.routeFundTransfer(
                 card.getIssuerBankId(),
-                request.getRecipientBankIfsc(), // Changed to IFSC
+                request.getRecipientBankIfsc(), // Pass IFSC code, not bank ID
                 transaction,
                 request
             );
@@ -251,8 +258,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             responseObserver.onNext(response);
             responseObserver.onCompleted();
             
-            log.info("Fund transfer processed - RequestID: {}, Status: {}", 
-                request.getRequestId(), status);
+            log.info("Fund transfer processed - RequestID: {}, TxnID: {}, Status: {}", 
+                request.getRequestId(), transaction.getTransactionId(), status);
                 
         } catch (Exception e) {
             log.error("Error processing fund transfer - RequestID: {}", request.getRequestId(), e);

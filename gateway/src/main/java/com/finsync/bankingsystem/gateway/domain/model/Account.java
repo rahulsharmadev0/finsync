@@ -25,7 +25,7 @@ import lombok.NoArgsConstructor;
  * - accountId: Primary key (UUID).
  * - accountNumber: Unique account number (16 digits).
  * - customerId: Foreign key to customer table.
- * - branchId: Branch where account is held.
+ * - ifscCode: IFSC code of the branch (format: AAAA0BBBBBB).
  * - accountType: SAVINGS, CURRENT, or FIXED_DEPOSIT.
  * - accountStatus: ACTIVE, INACTIVE, FROZEN, or CLOSED.
  * - balance: Current account balance.
@@ -64,8 +64,8 @@ public class Account implements Persistable<String> {
     @Column("customer_id")
     private String customerId;
 
-    @Column("branch_id")
-    private String branchId;
+    @Column("ifsc_code")
+    private String ifscCode;
 
     // Account Type and Status
     @Column("account_type")

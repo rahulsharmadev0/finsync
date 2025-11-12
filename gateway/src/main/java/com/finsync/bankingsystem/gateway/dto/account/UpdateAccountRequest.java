@@ -7,17 +7,24 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Request DTO for updating account details.
+ * Request DTO for updating an account.
  * 
- * Supports partial updates (only non-null fields are updated).
+ * All fields are optional - only provided fields will be updated.
  * 
  * Fields:
- * - branchId: Transfer account to different branch.
- * - accountStatus: Change status (ACTIVE, INACTIVE, FROZEN).
- * - statusChangeReason: Required when changing to FROZEN or INACTIVE.
- * - remarks: Additional notes for the update.
+ * - accountStatus: Change account status (ACTIVE, INACTIVE, FROZEN, CLOSED).
+ * - ifscCode: Transfer account to different branch using IFSC code.
+ * - currency: Update currency (rarely used, usually set at creation).
  * 
- * Note: Use the close endpoint (/accounts/{id}/close) to CLOSE an account.
+ * Business Rules:
+ * - Account must exist.
+ * - Cannot activate CLOSED account.
+ * - Status transitions must follow business rules (e.g., FROZEN → ACTIVE requires approval).
+ * - IFSC code must be valid if provided.
+ * 
+ * Validation:
+ * - Account status must be valid enum if provided.
+ * - IFSC code validated by IfscCode.isValid() if provided.
  */
 @Data
 @Builder
@@ -26,7 +33,7 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UpdateAccountRequest {
     
-    private String branchId;
+    private String ifscCode;
     
     private String accountStatus;
     

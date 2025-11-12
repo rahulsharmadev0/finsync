@@ -59,11 +59,11 @@ CREATE TABLE
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         bank_id VARCHAR(50) NOT NULL UNIQUE,
         bank_name VARCHAR(100) NOT NULL,
-        bank_code VARCHAR(20) NOT NULL UNIQUE,
+        bank_code VARCHAR(4) NOT NULL UNIQUE COMMENT 'IFSC bank code (first 4 letters)',
         grpc_endpoint VARCHAR(255) NOT NULL,
         rest_endpoint VARCHAR(255),
         is_active BOOLEAN NOT NULL DEFAULT TRUE,
-        country VARCHAR(50) NOT NULL DEFAULT 'USA',
+        country VARCHAR(50) NOT NULL DEFAULT 'IND',
         supported_card_types VARCHAR(100) NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -74,7 +74,7 @@ CREATE TABLE
 
 
 -- Sample Data for Testing
--- Insert sample issuer banks
+-- Insert sample issuer banks (Using IFSC-compliant 4-letter bank codes)
 INSERT INTO
     issuer_banks (
         bank_id,
@@ -90,31 +90,41 @@ VALUES
     (
         'BANK001',
         'FinSync Bank',
-        'FSB',
+        'FINS',
         'localhost:9091',
-        'http://localhost:8081',
+        'http://localhost:8080',
         TRUE,
-        'USA',
+        'IND',
         'VISA,MASTERCARD,RUPAY'
     ),
     (
         'BANK002',
-        'Global Bank',
-        'GBK',
+        'State Bank of India',
+        'SBIN',
         'localhost:9093',
         'http://localhost:8083',
         TRUE,
-        'USA',
-        'VISA,MASTERCARD'
+        'IND',
+        'VISA,MASTERCARD,RUPAY'
     ),
     (
         'BANK003',
-        'National Bank',
-        'NBK',
+        'HDFC Bank',
+        'HDFC',
         'localhost:9094',
         'http://localhost:8084',
         TRUE,
-        'USA',
+        'IND',
+        'VISA,MASTERCARD,RUPAY'
+    ),
+    (
+        'BANK004',
+        'ICICI Bank',
+        'ICIC',
+        'localhost:9095',
+        'http://localhost:8085',
+        TRUE,
+        'IND',
         'VISA,MASTERCARD,RUPAY'
     );
 
