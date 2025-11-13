@@ -16,4 +16,15 @@
 	<system-config>
 		<label-location>/WEB-INF/i18n/labels</label-location>
 	</system-config>
+
+	<!-- Single listener for enforcing one desktop/tab per session -->
+	<listener>
+		<listener-class>com.finsync.bsync_atm.zk.SingleDesktopSessionListener</listener-class>
+	</listener>
+
+	<!-- controls how long (in seconds) a desktop remains active without user activity before ZK
+	automatically destroys it. -->
+	<desktop-config>
+		<desktop-timeout>3600</desktop-timeout>
+	</desktop-config>
 </zk>

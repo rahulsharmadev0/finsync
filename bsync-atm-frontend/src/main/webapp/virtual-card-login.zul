@@ -4,13 +4,11 @@
 <zk>
 
 	<window
-		apply="ui.pages.VirtualCardLoginComposer"
+		apply="com.finsync.bsync_atm.ui.pages.VirtualCardLoginComposer"
 		height="100%">
 
 		<!-- 	header component -->
 		<header id="headerComp"/>
-
-
 
 
 		<vbox sclass="virtualCardContainer" align="center"
