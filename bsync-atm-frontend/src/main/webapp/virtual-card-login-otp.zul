@@ -6,8 +6,8 @@
 		<vbox sclass="virtualCardContainer" align="center" spacing="16px">
 			<hbox width="100%">
 				<vbox spacing="5px" align="start" hflex="1">
-					<label value="Virtual Card Log in" sclass="accHolder"/>
-					<label value="please correct details"/>
+					<label value="${labels.virtualotp.title}" sclass="accHolder"/>
+					<label value="${labels.virtualotp.subtitle}"/>
 				</vbox>
 				<hbox align="center">
 					<image src="/assets/back.svg" class="icon18"/>
@@ -18,12 +18,12 @@
 				<numpad id="mainNumpad" targetId="otpBox"/>
 				<vlayout sclass="mid-content">
 					<vlayout>
-						<label sclass="mid-content-title" value="OTP"/>
-						<textbox id="otpBox" type="password" style="width:100%; " placeholder="eg. 7 7 5 8 4" sclass="inputBox"/>
-						<label style="margin-left:auto;" value="Resend"/>
+						<label sclass="mid-content-title" value="${labels.virtualotp.otp.label}"/>
+						<textbox id="otpBox" readonly="true" type="password" style="width:100%; " placeholder="${labels.virtualotp.otp.placeholder}" sclass="inputBox"/>
+						<label style="margin-left:auto;" value="${labels.virtualotp.resend.label}"/>
 					</vlayout>
 					<hbox style="margin-left:auto;">
-						<button id="verifyBtn" label="Continue" sclass="verifyBtn"/>
+						<button id="verifyBtn" label="${labels.labels.virtualotp.continueBtn.label}" sclass="verifyBtn"/>
 					</hbox>
 				</vlayout>
 			</hbox>

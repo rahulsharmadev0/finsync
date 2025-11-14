@@ -1,45 +1,33 @@
-<?page title="project-task-header" contentType="text/html;charset=UTF-8"?>
+<?page title="Welcome" contentType="text/html;charset=UTF-8"?>
 <?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
-
 <zk>
-	<window height="100%">
-
-		<!-- 	header component -->
-		<header id="headerComp" />
-
-
-		<!-- 		main content -->
-		<div sclass="virtualCardContainer"
-			style="flex-direction:column; gap:50px;">
-
+	<window height="100%"><!-- 	header component -->
+		<header id="headerComp"/><!-- 		main content -->
+		<div sclass="virtualCardContainer" style="flex-direction:column; gap:50px;">
 			<vlayout>
 				<vbox spacing="5px" align="start">
-					<label value="Welcome, Aman Yadav"
-						sclass="accHolder" />
-					<label value="Account Number: 7151254512" />
-					<label value="IFSC Code: SBI0003355" />
+					<label value="${labels.welcomePage.user.welcomeLabel}" sclass="accHolder"/>
+					<label value="${labels.welcomePage.user.accountNumberLabel}"/>
+					<label value="${labels.welcomePage.user.ifscCodeLabel}"/>
 				</vbox>
-
 				<vlayout sclass="rounded">
 					<hbox>
-						<button label="Cash Deposit" sclass="btn" />
-						<button label="Cash Withdrawal" sclass="btn" />
-						<button label="Fund Transfer" sclass="btn" />
+						<button label="${labels.welcomePage.actions.cashDepositLabel}" sclass="btn"/>
+						<button label="${labels.welcomePage.actions.cashWithdrawLabel}" sclass="btn"/>
+						<button label="${labels.welcomePage.actions.fundTransferLabel}" sclass="btn"/>
 					</hbox>
 					<hbox>
-						<button label="Balance Inquiry" sclass="btn" />
-						<button label="Bank Statement" sclass="btn" />
-						<button label="PIN Change" sclass="btn" />
+						<button label="${labels.welcomePage.actions.balanceInquiryLabel}" sclass="btn"/>
+						<button label="${labels.welcomePage.actions.bankStatementLabel}" sclass="btn"/>
+						<button label="${labels.welcomePage.actions.pinChangeLabel}" sclass="btn"/>
 					</hbox>
 				</vlayout>
 			</vlayout>
-
 			<vbox align="center" style="color:white;">
-				<label sclass="accBalance" value="₹ *******" />
-				<label value="ACCOUNT BALANCE" />
+				<label sclass="accBalance" value="${labels.welcomePage.balance.hiddenValue}"/>
+				<label value="${labels.welcomePage.balance.label}"/>
 			</vbox>
-		</div>
-		<!-- 		footer component -->
-		<footer id="footerComp" />
+		</div><!-- 		footer component -->
+		<footer id="footerComp"/>
 	</window>
 </zk>

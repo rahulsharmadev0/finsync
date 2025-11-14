@@ -13,9 +13,9 @@
 		<addon-uri>/WEB-INF/lang-addon.xml</addon-uri>
 	</language-config>
 
-	<system-config>
+	<!-- <system-config>
 		<label-location>/WEB-INF/i18n/labels</label-location>
-	</system-config>
+	</system-config> -->
 
 	<!-- Single listener for enforcing one desktop/tab per session -->
 	<listener>

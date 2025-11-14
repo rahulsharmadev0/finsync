@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AtmSession {
-    
     private String sessionId;
     private String atmId;
     private String cardNumber;

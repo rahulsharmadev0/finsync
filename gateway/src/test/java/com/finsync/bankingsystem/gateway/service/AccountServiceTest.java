@@ -93,7 +93,6 @@ class AccountServiceTest {
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
-                    .branchId("BR001")
                     .currency("INR")
                     .build();
             
@@ -396,14 +395,13 @@ class AccountServiceTest {
         }
         
         @Test
-        @DisplayName("Should use default branch when branchId not provided")
-        void shouldUseDefaultBranchWhenNotProvided() {
+        @DisplayName("Should create account successfully without branchId")
+        void shouldCreateAccountWithoutBranchId() {
             // Given
             CreateAccountRequest request = CreateAccountRequest.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
-                    .branchId(null)
                     .build();
             
             when(customerRepository.findById("CUST-001"))
@@ -415,7 +413,8 @@ class AccountServiceTest {
             Account result = accountService.createAccount(request);
             
             // Then
-            assertThat(result.getBranchId()).isEqualTo("DEFAULT_BRANCH");
+            assertThat(result).isNotNull();
+            verify(accountRepository).save(any(Account.class));
         }
         
         @Test
@@ -540,30 +539,10 @@ class AccountServiceTest {
                     .accountStatus(Account.AccountStatus.ACTIVE)
                     .balance(new BigDecimal("10000.00"))
                     .holdAmount(BigDecimal.ZERO)
-                    .branchId("BR001")
                     .build();
         }
         
-        @Test
-        @DisplayName("Should update branch ID successfully")
-        void shouldUpdateBranchIdSuccessfully() {
-            // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
-                    .branchId("BR002")
-                    .build();
-            
-            when(accountRepository.findById("ACC-001"))
-                    .thenReturn(Optional.of(activeAccount));
-            when(accountRepository.save(any(Account.class)))
-                    .thenAnswer(invocation -> invocation.getArgument(0));
-            
-            // When
-            Account result = accountService.updateAccount("ACC-001", request);
-            
-            // Then
-            assertThat(result.getBranchId()).isEqualTo("BR002");
-            verify(accountRepository).save(activeAccount);
-        }
+
         
         @Test
         @DisplayName("Should update account status to FROZEN")
@@ -650,7 +629,7 @@ class AccountServiceTest {
         void shouldFailWhenAccountNotFound() {
             // Given
             UpdateAccountRequest request = UpdateAccountRequest.builder()
-                    .branchId("BR002")
+                    .accountStatus("ACTIVE")
                     .build();
             
             when(accountRepository.findById("NONEXISTENT"))
@@ -674,7 +653,8 @@ class AccountServiceTest {
                     .build();
             
             UpdateAccountRequest request = UpdateAccountRequest.builder()
-                    .branchId("BR002")
+                    .accountStatus("ACTIVE")
+                    .statusChangeReason("Reactivating account")
                     .build();
             
             when(accountRepository.findById("ACC-001"))

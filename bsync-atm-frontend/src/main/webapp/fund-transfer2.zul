@@ -33,7 +33,7 @@
 								<label id="ifscCodeBox" value="ICIC8411"/>
 							</hbox>
 							<separator/>
-							<textbox id="amountBox" style="width:100%; " placeholder="eg. 8000" sclass="inputBox"/>
+							<textbox id="amountBox" readonly="true" style="width:100%; " placeholder="eg. 8000" sclass="inputBox"/>
 						</vlayout>
 						<hbox style="margin-left:auto;">
 							<button id="verifyBtn" image="/assets/money.svg" label="Send Money" sclass="verifyBtn"/>

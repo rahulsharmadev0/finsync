@@ -10,6 +10,14 @@ import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
+import com.finsync.bsync_atm.logic.config.AtmConfig;
+import com.finsync.bsync_atm.logic.dto.AuthInitDto.AuthInitRequest;
+import com.finsync.bsync_atm.logic.dto.AuthInitDto.AuthInitResponse;
+import com.finsync.bsync_atm.logic.dto.PinVerificationDto.PinVerificationRequest;
+import com.finsync.bsync_atm.logic.exception.AuthenticationException;
+import com.finsync.bsync_atm.logic.exception.NetworkException;
+import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.GatewayHttpClient;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 
 /**
@@ -27,14 +35,12 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	@Wire
 	private Textbox cvvBox;
 	@Wire
-	private Numpad mainNumpad; 
-
+	private Numpad mainNumpad;
 
 	private void setNumpadTarget(String targetId) {
 		mainNumpad.setDynamicProperty("targetId", targetId);
 	}
 
-	
 	@Listen("onClick = #cardNumberBox; onFocus = #cardNumberBox")
 	public void onCardNumberBoxActivate(Event event) {
 		setNumpadTarget("cardNumberBox");
@@ -67,7 +73,6 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 			formatted.append(digitsOnly.charAt(i));
 		}
 		cardNumberBox.setValue(formatted.toString());
-		System.out.println("Card Number: " + cardNumberBox.getValue());
 	}
 
 	@Listen("onNumpadInput = #expiryBox")
@@ -82,7 +87,6 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 				formatted += "/" + digitsOnly.substring(2);
 			expiryBox.setValue(formatted);
 		}
-		System.out.println("Expiry: " + expiryBox.getValue());
 	}
 
 	@Listen("onNumpadInput = #cvvBox")
@@ -92,11 +96,10 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		if (digitsOnly.length() > 3)
 			digitsOnly = digitsOnly.substring(0, 3);
 		cvvBox.setValue(digitsOnly);
-		System.out.println("CVV entered: " + cvvBox.getValue());
 	}
 
 	// --------------------------------------------------------------------
-	// Verify / nav handlers (unchanged)
+	// Verify / nav handlers - with Gateway integration
 	// --------------------------------------------------------------------
 	@Listen("onClick = #verifyBtn")
 	public void onVerify(Event event) {
@@ -104,43 +107,101 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		String exp = expiryBox.getValue();
 		String cvvVal = cvvBox.getValue();
 
-		String cardDigits = cardNum.replaceAll("[^0-9]", "");
-		String expiryDigits = exp.replaceAll("[^0-9]", "");
+		// Clean input values
+		String cleanCardNumber = cardNum.replaceAll("[^0-9]", "");
+		String cleanExpiry = exp.replaceAll("[^0-9]", "");
+		String cleanCvv = cvvVal;
 
-		if (cardDigits.length() != 16) {
-			Messagebox.show("Please enter a valid 16-digit card number", "Validation Error", Messagebox.OK,
-					Messagebox.ERROR);
+		// Validate inputs locally first
+		if (cleanCardNumber.isEmpty() || cleanCardNumber.length() != 16) {
+			Messagebox.show("Please enter a valid 16-digit card number", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
-		if (expiryDigits.length() != 6) {
-			Messagebox.show("Please enter a valid expiry date (MM/YYYY)", "Validation Error", Messagebox.OK,
-					Messagebox.ERROR);
+		
+		if (cleanExpiry.isEmpty() || cleanExpiry.length() != 6) {
+			Messagebox.show("Please enter a valid expiry date (MMYYYY)", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
-		if (cvvVal.length() != 3) {
-			Messagebox.show("Please enter a valid 3-digit CVV", "Validation Error", Messagebox.OK, Messagebox.ERROR);
-			return;
-		}
-
-		int month = Integer.parseInt(expiryDigits.substring(0, 2));
-		int year = Integer.parseInt(expiryDigits.substring(2));
-
-		if (month < 1 || month > 12) {
-			Messagebox.show("Invalid expiry month (01-12)", "Validation Error", Messagebox.OK, Messagebox.ERROR);
+		
+		if (cleanCvv.isEmpty() || cleanCvv.length() != 3) {
+			Messagebox.show("Please enter a valid 3-digit CVV", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
 
-		int currentYear = 2025;
-		int currentMonth = 11;
-		if (year < currentYear || (year == currentYear && month < currentMonth)) {
-			Messagebox.show("Card has expired", "Validation Error", Messagebox.OK, Messagebox.ERROR);
-			return;
-		}
+		// Show loading message
+		Messagebox.show("Verifying card details...", "Please Wait", Messagebox.OK, Messagebox.INFORMATION);
 
-		Messagebox.show("Card verification successful!\n\nCard: " + cardNum + "\nExpiry: " + exp, "Success",
-				Messagebox.OK, Messagebox.INFORMATION, evt -> {
-					// Executions.sendRedirect("dashboard.zul");
-				});
+		// Call Gateway API to verify card
+		try {
+			AtmConfig config = AtmConfig.getInstance();
+			GatewayHttpClient client = GatewayHttpClient.getInstance();
+			AtmSessionManager sessionManager = AtmSessionManager.getInstance();
+
+			// Create auth init request
+			AuthInitRequest authRequest = new AuthInitRequest(
+				config.getAtmId(),
+				cleanCardNumber,
+				cleanExpiry,
+				cleanCvv
+			);
+
+			// Call Gateway API
+			AuthInitResponse authResponse = client.initAuth(authRequest);
+
+			// Store card info in session for next step
+			sessionManager.setCardInfo(authResponse);
+			sessionManager.setCardDetails(cleanCardNumber, cleanExpiry, cleanCvv);
+
+			// Check if card is valid
+			if ("ACTIVE".equalsIgnoreCase(authResponse.cardStatus())) {
+				// Card verified successfully - redirect to PIN entry
+				Messagebox.show(
+					"Card verified successfully!\nCardholder: " + authResponse.cardHolderName() + 
+					"\nAccount: " + authResponse.accountNumber(),
+					"Success",
+					Messagebox.OK,
+					Messagebox.INFORMATION,
+					evt -> {
+						// Proceed to PIN verification page
+						Executions.sendRedirect("virtual-card-login-otp.zul");
+					}
+				);
+			} else {
+				// Card is not active
+				Messagebox.show(
+					"Card is not active. Status: " + authResponse.cardStatus(),
+					"Card Not Active",
+					Messagebox.OK,
+					Messagebox.ERROR
+				);
+			}
+
+		} catch (AuthenticationException e) {
+			// Authentication failed - invalid card details
+			Messagebox.show(
+				"Invalid card details: " + e.getMessage(),
+				"Authentication Failed",
+				Messagebox.OK,
+				Messagebox.ERROR
+			);
+		} catch (NetworkException e) {
+			// Network error
+			Messagebox.show(
+				"Network error: " + e.getMessage() + "\nPlease check your connection and try again.",
+				"Network Error",
+				Messagebox.OK,
+				Messagebox.ERROR
+			);
+		} catch (Exception e) {
+			// Unexpected error
+			Messagebox.show(
+				"An unexpected error occurred: " + e.getMessage(),
+				"Error",
+				Messagebox.OK,
+				Messagebox.ERROR
+			);
+			e.printStackTrace();
+		}
 	}
 
 	@Listen("onClick = #backBtn")

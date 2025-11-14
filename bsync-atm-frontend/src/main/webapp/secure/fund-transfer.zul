@@ -20,8 +20,8 @@
 					<vlayout sclass="mid-content">
 						<vlayout>
 							<label sclass="mid-content-title" value="Receiver&apos;s Bank Details"/>
-							<textbox id="accountNumberBox" style="width:100%; " placeholder="Bank account number" sclass="inputBox"/>
-							<textbox id="ifscCodeBox" style="width:100%; " placeholder="IFSC Code" sclass="inputBox"/>
+							<textbox id="accountNumberBox" readonly="true" style="width:100%; " placeholder="Bank account number" sclass="inputBox"/>
+							<textbox id="ifscCodeBox" readonly="true" style="width:100%; " placeholder="IFSC Code" sclass="inputBox"/>
 						</vlayout>
 						<hbox style="margin-left:auto;">
 							<button id="verifyBtn" label="Continue" sclass="verifyBtn"/>

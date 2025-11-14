@@ -135,12 +135,9 @@ class AtmTransactionServiceIdempotencyTest {
                 .sessionId(testSessionToken)
                 .atmId(testAtmId)
                 .cardNumber(card.getCardNumber())
-                .accountId(testAccountId)
-                .customerId(testCustomerId)
                 .createdAt(LocalDateTime.now())
                 .lastAccessTime(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusMinutes(10))
-                .expiresInSeconds(600)
                 .build();
         sessionRepository.save(session);
     }

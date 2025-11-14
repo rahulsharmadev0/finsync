@@ -4,6 +4,8 @@ import com.rahulsharmadev.validatorsuite.core.ValidationError;
 import com.rahulsharmadev.validatorsuite.core.ValidationException;
 import com.rahulsharmadev.validatorsuite.core.ValidatorSuite;
 
+import javax.swing.Spring;
+
 import com.finsync.bsync_atm.logic.validation.BankingValidators;
 
 /**
@@ -19,6 +21,7 @@ public class PinVerificationDto {
     public static record PinVerificationRequest(
             String atmId,
             String cardNumber,
+            Spring expiry,
             String pin) {
 
         public void validate() throws ValidationException {

@@ -1,6 +1,7 @@
 package com.finsync.bankingsystem.gateway.repository;
 
 import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord.IdempotencyRecordStatus;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyJdbcRepository;
 
 import org.h2.jdbcx.JdbcDataSource;
@@ -37,7 +38,7 @@ class IdempotencyJdbcRepositoryTest {
             .atmId("ATM1")
             .idempotencyKey("key-123")
             .sessionId("s1")
-            .status("IN_PROGRESS")
+            .status(IdempotencyRecordStatus.IN_PROGRESS)
             .createdAt(LocalDateTime.now())
             .expiresAt(LocalDateTime.now().plusHours(24))
             .build();
@@ -53,6 +54,6 @@ class IdempotencyJdbcRepositoryTest {
         var found = repo.findByAtmIdAndKey("ATM1", "key-123");
         assertThat(found).isPresent();
         assertThat(found.get().getTransactionId()).isEqualTo("TXN-1");
-        assertThat(found.get().getStatus()).isEqualTo("SUCCESS");
+        assertThat(found.get().getStatus()).isEqualTo(IdempotencyRecordStatus.COMPLETED);
     }
 }
