@@ -6,8 +6,8 @@ import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Label;
 
-import com.finsync.bsync_atm.logic.dto.AuthInitDto.AuthInitResponse;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitResponseDTO;
 
 /**
  * Welcome page composer - displays user information after successful authentication
@@ -38,7 +38,7 @@ public class WelcomeComposer extends SelectorComposer<Component> {
 		}
 		
 		// Get user information from session
-		AuthInitResponse cardInfo = sessionManager.getCardInfo();
+		AuthInitResponseDTO cardInfo = sessionManager.getGrpcCardInfo();
 		
 		if (cardInfo != null) {
 			// Update UI with user information
@@ -51,7 +51,7 @@ public class WelcomeComposer extends SelectorComposer<Component> {
 			}
 			
 			if (ifscCodeLabel != null) {
-				ifscCodeLabel.setValue("Account Type: " + cardInfo.accountType());
+				ifscCodeLabel.setValue("Card: " + cardInfo.cardNumber());
 			}
 		}
 	}

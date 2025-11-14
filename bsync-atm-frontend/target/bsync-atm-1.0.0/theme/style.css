@@ -1,0 +1,168 @@
+@charset "UTF-8";
+
+body {
+	margin: 0;
+	padding: 0;
+	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	background-color: #4F82F4;
+}
+
+.mid-content {
+	width: 800px;
+	height: 295px;
+	background-color: rgba(0, 0, 0, 0.7);
+	padding: 20px;
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	text-align: left;
+}
+
+.mid-content-title {
+	font-size: 24px;
+	font-weight: 600;
+}
+
+.z-window-header, .z-window-content, .z-window {
+	display: flex;
+	flex-direction: column;
+	border: none !important;
+	background: none !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	margin: 0 !important;
+}
+
+.rounded {
+	border-radius: 10px;
+	display: inline-block;
+}
+
+.verifyBtn {
+	border-radius: 25px;
+	background-color: #51B256;
+	font-size: 18px;
+	font-weight: 600;
+	vertical-align: middle;
+}
+
+.textBtn {
+	background: none;
+	border: none;
+	box-shadow: none;
+	color: rgb(0, 0, 0); /* or any color you prefer */
+	font-weight: 500;
+	cursor: pointer;
+	padding: 4px 8px;
+}
+
+.icon18 {
+	width: 32px;
+	height: 32px;
+	margin-right: 2px;
+	vertical-align: middle;
+}
+
+.verifyBtn .z-button-image {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+	vertical-align: middle;
+}
+
+.numpad-btn {
+	width: 70px;
+	height: 70px;
+	background-color: rgba(0, 0, 0, 0.7);
+	font-size: 22px;
+	border-radius: 0;
+}
+
+.accBalance {
+	font-size: 40px;
+}
+
+.accHolder {
+	font-weight: bold;
+	font-size: 25px;
+}
+
+.inputBox {
+	flex:1;
+	height: 50px;
+	transition: all 0.3s ease;
+}
+
+.virtualCardContainer {
+	flex: 1;
+	width: 100%;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	color: white;
+	background-color: #4F82F4;
+}
+/* Aman Yadav */
+.top-header {
+	height: 75px;
+	width: 100%;
+	color: white;
+	background-color: rgba(0, 0, 0, 0.15);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 0px 25px;
+}
+
+.logo {
+	height: 50px;
+}
+
+.accBalance {
+	font-size: 40px;
+	color: #ffffff;
+}
+
+.accHolder {
+	font-weight: bold;
+	font-size: 25px;
+}
+
+/* TODO: Need Improvement */
+.footer {
+	height: 75px;
+	background-color: rgba(0, 0, 0, 0.15);
+	color: white;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 0 35px;
+}
+
+.footer>.exit-button {
+	background-color: #f90000;
+	border-radius: 19px;
+}
+
+.footer>.exit-button
+		img {
+	height: 20px;
+	padding-top: 3px;
+}
+
+/* TODO: Need Improvement */
+.btn {
+	width: 250px;
+	height: 70px;
+	background-color: #000000;
+	font-size: 22px;
+	border-radius: 0;
+}
+
+/* TODO: Need Improvement */
+.btn:hover {
+	color: black;
+	font-weight: bold;
+	background-color: #538bc8;
+}

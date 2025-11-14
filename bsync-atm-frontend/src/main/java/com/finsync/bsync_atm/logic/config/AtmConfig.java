@@ -16,6 +16,8 @@ public class AtmConfig {
     private static final String CONFIG_FILE = "atm.properties";
     private static final String DEFAULT_API_BASE_URL = "http://localhost:8080";
     private static final String DEFAULT_ATM_ID = "ATM-001";
+    private static final String DEFAULT_GRPC_HOST = "localhost";
+    private static final int DEFAULT_GRPC_PORT = 9091;
     
     private AtmConfig() {
         loadProperties();
@@ -49,6 +51,8 @@ public class AtmConfig {
         properties.setProperty("atm.id", DEFAULT_ATM_ID);
         properties.setProperty("api.timeout.seconds", "30");
         properties.setProperty("api.cert.serial", "CERT-12345");
+        properties.setProperty("grpc.host", DEFAULT_GRPC_HOST);
+        properties.setProperty("grpc.port", String.valueOf(DEFAULT_GRPC_PORT));
     }
     
     public String getApiBaseUrl() {
@@ -77,5 +81,13 @@ public class AtmConfig {
     
     public String getSessionEndEndpoint() {
         return getApiBaseUrl() + "/atm/auth/session/end";
+    }
+    
+    public String getGrpcHost() {
+        return properties.getProperty("grpc.host", DEFAULT_GRPC_HOST);
+    }
+    
+    public int getGrpcPort() {
+        return Integer.parseInt(properties.getProperty("grpc.port", String.valueOf(DEFAULT_GRPC_PORT)));
     }
 }

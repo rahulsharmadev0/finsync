@@ -10,12 +10,12 @@ import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.config.AtmConfig;
-import com.finsync.bsync_atm.logic.dto.PinVerificationDto.PinVerificationRequest;
-import com.finsync.bsync_atm.logic.dto.PinVerificationDto.PinVerificationResponse;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayHttpClient;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.PinVerificationRequestDTO;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.PinVerificationResponseDTO;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 
 /**
@@ -37,7 +37,7 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 		
 		// Check if card verification was completed
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		if (sessionManager.getCardInfo() == null) {
+		if (sessionManager.getGrpcCardInfo() == null) {
 			// No card info, redirect back to card entry
 			Messagebox.show("Please verify your card first", "Error", Messagebox.OK, Messagebox.ERROR,
 				evt -> Executions.sendRedirect("virtual-card-login.zul"));
@@ -86,18 +86,18 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 		
 		try {
 			AtmConfig config = AtmConfig.getInstance();
-			GatewayHttpClient client = GatewayHttpClient.getInstance();
+			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
 			
 			// Create PIN verification request
-			PinVerificationRequest pinRequest = new PinVerificationRequest(
+			PinVerificationRequestDTO pinRequest = new PinVerificationRequestDTO(
 				config.getAtmId(),
 				cardNumber,
-				null, // expiry field type issue - using null for now
-				pin
+				pin, // encrypted PIN
+				expiry
 			);
 			
-			// Call Gateway API to verify PIN
-			PinVerificationResponse pinResponse = client.verifyPin(pinRequest);
+			// Call Gateway gRPC API to verify PIN
+			PinVerificationResponseDTO pinResponse = client.verifyPin(pinRequest);
 			
 			// Store session token
 			sessionManager.setSessionToken(pinResponse.sessionToken());

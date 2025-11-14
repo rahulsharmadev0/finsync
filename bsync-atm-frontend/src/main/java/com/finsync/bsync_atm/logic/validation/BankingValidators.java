@@ -5,9 +5,7 @@
 package com.finsync.bsync_atm.logic.validation;
 
 import com.rahulsharmadev.validatorsuite.core.*;
-import com.finsync.bsync_atm.logic.dto.AuthInitDto;
-import com.finsync.bsync_atm.logic.dto.PinVerificationDto;
-import com.finsync.bsync_atm.logic.dto.SessionEndDto;import java.time.LocalDate;
+import java.time.LocalDate;
 import java.time.Year;
 
 /**

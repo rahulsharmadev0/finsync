@@ -11,13 +11,12 @@ import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.config.AtmConfig;
-import com.finsync.bsync_atm.logic.dto.AuthInitDto.AuthInitRequest;
-import com.finsync.bsync_atm.logic.dto.AuthInitDto.AuthInitResponse;
-import com.finsync.bsync_atm.logic.dto.PinVerificationDto.PinVerificationRequest;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayHttpClient;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitRequestDTO;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitResponseDTO;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 
 /**
@@ -134,26 +133,26 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		// Call Gateway API to verify card
 		try {
 			AtmConfig config = AtmConfig.getInstance();
-			GatewayHttpClient client = GatewayHttpClient.getInstance();
+			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
 			AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 
 			// Create auth init request
-			AuthInitRequest authRequest = new AuthInitRequest(
+			AuthInitRequestDTO authRequest = new AuthInitRequestDTO(
 				config.getAtmId(),
 				cleanCardNumber,
 				cleanExpiry,
 				cleanCvv
 			);
 
-			// Call Gateway API
-			AuthInitResponse authResponse = client.initAuth(authRequest);
+			// Call Gateway gRPC API
+			AuthInitResponseDTO authResponse = client.initAuth(authRequest);
 
 			// Store card info in session for next step
-			sessionManager.setCardInfo(authResponse);
+			sessionManager.setGrpcCardInfo(authResponse);
 			sessionManager.setCardDetails(cleanCardNumber, cleanExpiry, cleanCvv);
 
-			// Check if card is valid
-			if ("ACTIVE".equalsIgnoreCase(authResponse.cardStatus())) {
+			// Check if card is valid (gRPC returns success boolean)
+			if (authResponse.success()) {
 				// Card verified successfully - redirect to PIN entry
 				Messagebox.show(
 					"Card verified successfully!\nCardholder: " + authResponse.cardHolderName() + 
@@ -167,10 +166,10 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 					}
 				);
 			} else {
-				// Card is not active
+				// Card validation failed
 				Messagebox.show(
-					"Card is not active. Status: " + authResponse.cardStatus(),
-					"Card Not Active",
+					"Card validation failed. Please check your card details.",
+					"Validation Failed",
 					Messagebox.OK,
 					Messagebox.ERROR
 				);

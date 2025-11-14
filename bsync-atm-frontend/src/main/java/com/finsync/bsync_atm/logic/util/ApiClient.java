@@ -4,14 +4,15 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.finsync.bsync_atm.logic.config.AtmConfig;
-import com.finsync.bsync_atm.logic.dto.ErrorResponse;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 
 /**
- * Centralised API client responsible for JSON serialisation, error parsing,
- * timeout handling, and logging.
+ * Legacy API client - kept for backward compatibility with non-ATM operations.
+ * ATM operations now use GatewayGrpcClient instead.
+ * @deprecated Use GatewayGrpcClient for ATM operations
  */
+@Deprecated
 public class ApiClient {
 
     private static final Logger LOGGER = Logger.getLogger(ApiClient.class.getName());
@@ -59,10 +60,7 @@ public class ApiClient {
             log(Level.INFO, () -> buildLogMessage("Response", endpoint, responseJson));
 
             if (detectErrorPayload && isErrorPayload(responseJson)) {
-                ErrorResponse error = JsonUtil.fromJson(responseJson, ErrorResponse.class);
-                String message = error != null && error.message() != null
-                        ? error.message()
-                        : "Authentication failed";
+                String message = extractErrorMessage(responseJson);
                 throw new AuthenticationException(message);
             }
 
@@ -76,11 +74,27 @@ public class ApiClient {
 
     private boolean isErrorPayload(String responseJson) {
         try {
-            ErrorResponse error = JsonUtil.fromJson(responseJson, ErrorResponse.class);
-            return error != null && (error.error() != null || error.message() != null);
+            return responseJson != null && 
+                   (responseJson.contains("\"error\"") || responseJson.contains("\"message\""));
         } catch (Exception ex) {
             log(Level.FINE, () -> "Unable to parse response as error payload: " + ex.getMessage());
             return false;
+        }
+    }
+    
+    private String extractErrorMessage(String responseJson) {
+        try {
+            // Simple extraction of message field
+            if (responseJson.contains("\"message\"")) {
+                int start = responseJson.indexOf("\"message\":") + 10;
+                int end = responseJson.indexOf("\"", start + 1);
+                if (start > 0 && end > start) {
+                    return responseJson.substring(start + 1, end);
+                }
+            }
+            return "Authentication failed";
+        } catch (Exception ex) {
+            return "Authentication failed";
         }
     }
 

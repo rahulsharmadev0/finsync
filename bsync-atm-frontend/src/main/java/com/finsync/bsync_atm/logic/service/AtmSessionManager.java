@@ -1,16 +1,17 @@
 package com.finsync.bsync_atm.logic.service;
 
-import com.finsync.bsync_atm.logic.dto.AuthInitDto.AuthInitResponse;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitResponseDTO;
 
 /**
  * Session manager for ATM authentication state.
  * Stores authentication context during the ATM session.
+ * Uses gRPC DTOs for all communication.
  */
 public class AtmSessionManager {
     
     private static AtmSessionManager instance;
     
-    private AuthInitResponse cardInfo;
+    private AuthInitResponseDTO grpcCardInfo; // gRPC DTO
     private String sessionToken;
     private String cardNumber;
     private String cardExpiry;
@@ -30,15 +31,15 @@ public class AtmSessionManager {
     /**
      * Store card validation response
      */
-    public void setCardInfo(AuthInitResponse cardInfo) {
-        this.cardInfo = cardInfo;
+    public void setGrpcCardInfo(AuthInitResponseDTO grpcCardInfo) {
+        this.grpcCardInfo = grpcCardInfo;
     }
     
     /**
      * Get stored card info
      */
-    public AuthInitResponse getCardInfo() {
-        return cardInfo;
+    public AuthInitResponseDTO getGrpcCardInfo() {
+        return grpcCardInfo;
     }
     
     /**
@@ -87,7 +88,7 @@ public class AtmSessionManager {
      * Clear session data
      */
     public void clearSession() {
-        cardInfo = null;
+        grpcCardInfo = null;
         sessionToken = null;
         cardNumber = null;
         cardExpiry = null;
