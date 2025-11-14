@@ -9,7 +9,11 @@ import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Combobox;
 import org.zkoss.zul.Comboitem;
+import org.zkoss.zul.Label;
+import org.zkoss.zul.Timer;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Set;
 
@@ -20,6 +24,21 @@ public class Header extends HtmlMacroComponent {
     @Wire
     private Combobox languageCombo;
 
+
+    @Wire
+    private Label timeLabel;
+
+    @Wire
+    private Timer clockTimer;
+    
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+
+    @Listen("onTimer = #clockTimer")
+    public void onClockTimer() {
+        timeLabel.setValue(LocalTime.now().format(TIME_FORMATTER));
+    }
+
+
     public Header() {
         setMacroURI("/WEB-INF/macros/header.zul");
     }
@@ -27,6 +46,12 @@ public class Header extends HtmlMacroComponent {
     @Override
     public void afterCompose() {
         super.afterCompose();
+        // Initialize time display
+        timeLabel.setValue(LocalTime.now().format(TIME_FORMATTER));
+        // Start the timer
+        if (clockTimer != null) {
+            clockTimer.start();
+        }
         // select default based on current locale
         Locale current = Locales.getCurrent();
         String lang = current.getLanguage();
@@ -55,4 +80,5 @@ public class Header extends HtmlMacroComponent {
         // reload
         Executions.sendRedirect(null);
     }
+
 }

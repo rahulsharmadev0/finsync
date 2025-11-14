@@ -1,8 +1,0 @@
-<div sclass="top-header">
-	<image src="/assets/bsync.svg" sclass="logo"/>
-	<label value="23:23" sclass="text-white"/>
-	<combobox id="languageCombo" autodrop="true" readonly="true">
-		<comboitem label="English" value="en"/>
-		<comboitem label="हिन्दी" value="hi"/>
-	</combobox>
-</div>

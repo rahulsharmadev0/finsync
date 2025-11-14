@@ -1,8 +1,10 @@
-<div sclass="top-header">
-	<image src="/assets/bsync.svg" sclass="logo"/>
-	<label value="23:23" sclass="text-white"/>
-	<combobox id="languageCombo" autodrop="true" readonly="true">
-		<comboitem label="English" value="en"/>
-		<comboitem label="हिन्दी" value="hi"/>
-	</combobox>
-</div>
+ <div sclass="top-header">
+        <image src="/assets/bsync.svg" sclass="logo"/>
+        <label id="timeLabel" sclass="text-white" value=" Time"/>
+        <combobox id="languageCombo" autodrop="true" readonly="true">
+            <comboitem label="English" value="en"/>
+            <comboitem label="हिन्दी" value="hi"/>
+        </combobox>
+
+        <timer id="clockTimer" delay="1000" repeats="true"/>
+    </div>

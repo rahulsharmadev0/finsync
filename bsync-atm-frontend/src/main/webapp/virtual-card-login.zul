@@ -38,7 +38,9 @@
 					</hbox>
 				</vlayout>
 			</hlayout>
-		</vbox><!-- 		footer component -->
+		</vbox>
+		
+		<!-- 		footer component -->
 		<footer id="footerComp"/>
 	</window>
 </zk>
