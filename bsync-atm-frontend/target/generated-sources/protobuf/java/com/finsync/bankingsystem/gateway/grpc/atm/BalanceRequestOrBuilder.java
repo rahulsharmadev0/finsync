@@ -21,14 +21,14 @@ public interface BalanceRequestOrBuilder extends
       getSessionTokenBytes();
 
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The atmId.
+   * <code>string encrypted_pin = 2;</code>
+   * @return The encryptedPin.
    */
-  java.lang.String getAtmId();
+  java.lang.String getEncryptedPin();
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The bytes for atmId.
+   * <code>string encrypted_pin = 2;</code>
+   * @return The bytes for encryptedPin.
    */
   com.google.protobuf.ByteString
-      getAtmIdBytes();
+      getEncryptedPinBytes();
 }

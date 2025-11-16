@@ -9,34 +9,60 @@ public interface BalanceResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>double available_balance = 1;</code>
+   * <code>.atm.Amount available_balance = 1;</code>
+   * @return Whether the availableBalance field is set.
+   */
+  boolean hasAvailableBalance();
+  /**
+   * <code>.atm.Amount available_balance = 1;</code>
    * @return The availableBalance.
    */
-  double getAvailableBalance();
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getAvailableBalance();
+  /**
+   * <code>.atm.Amount available_balance = 1;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getAvailableBalanceOrBuilder();
 
   /**
-   * <code>double total_balance = 2;</code>
+   * <code>.atm.Amount total_balance = 2;</code>
+   * @return Whether the totalBalance field is set.
+   */
+  boolean hasTotalBalance();
+  /**
+   * <code>.atm.Amount total_balance = 2;</code>
    * @return The totalBalance.
    */
-  double getTotalBalance();
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getTotalBalance();
+  /**
+   * <code>.atm.Amount total_balance = 2;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getTotalBalanceOrBuilder();
 
   /**
-   * <code>double hold_amount = 3;</code>
+   * <code>.atm.Amount hold_amount = 3;</code>
+   * @return Whether the holdAmount field is set.
+   */
+  boolean hasHoldAmount();
+  /**
+   * <code>.atm.Amount hold_amount = 3;</code>
    * @return The holdAmount.
    */
-  double getHoldAmount();
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getHoldAmount();
+  /**
+   * <code>.atm.Amount hold_amount = 3;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getHoldAmountOrBuilder();
 
   /**
-   * <code>string account_type = 4;</code>
+   * <code>.atm.AccountType account_type = 4;</code>
+   * @return The enum numeric value on the wire for accountType.
+   */
+  int getAccountTypeValue();
+  /**
+   * <code>.atm.AccountType account_type = 4;</code>
    * @return The accountType.
    */
-  java.lang.String getAccountType();
-  /**
-   * <code>string account_type = 4;</code>
-   * @return The bytes for accountType.
-   */
-  com.google.protobuf.ByteString
-      getAccountTypeBytes();
+  com.finsync.bankingsystem.gateway.grpc.atm.AccountType getAccountType();
 
   /**
    * <code>string account_number = 5;</code>
@@ -49,16 +75,4 @@ public interface BalanceResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getAccountNumberBytes();
-
-  /**
-   * <code>string currency = 6;</code>
-   * @return The currency.
-   */
-  java.lang.String getCurrency();
-  /**
-   * <code>string currency = 6;</code>
-   * @return The bytes for currency.
-   */
-  com.google.protobuf.ByteString
-      getCurrencyBytes();
 }

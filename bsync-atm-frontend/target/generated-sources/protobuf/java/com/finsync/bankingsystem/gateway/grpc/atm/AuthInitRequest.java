@@ -5,6 +5,11 @@
 package com.finsync.bankingsystem.gateway.grpc.atm;
 
 /**
+ * <pre>
+ * Request sent when customer inserts card. Gateway validates the card.
+ * If valid → Gateway returns session_token.
+ * </pre>
+ *
  * Protobuf type {@code atm.AuthInitRequest}
  */
 public final class AuthInitRequest extends
@@ -386,6 +391,11 @@ private static final long serialVersionUID = 0L;
     return builder;
   }
   /**
+   * <pre>
+   * Request sent when customer inserts card. Gateway validates the card.
+   * If valid → Gateway returns session_token.
+   * </pre>
+   *
    * Protobuf type {@code atm.AuthInitRequest}
    */
   public static final class Builder extends

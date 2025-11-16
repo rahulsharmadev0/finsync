@@ -1,0 +1,62 @@
+<?page title="${labels.withdraw.title}" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<zk>
+	<window apply="com.finsync.bsync_atm.ui.pages.WithdrawComposer" height="100%">
+		<!-- header component -->
+		<header id="headerComp"/>
+		
+		<vbox sclass="virtualCardContainer" align="center" spacing="16px">
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="${labels.withdraw.header}" sclass="accHolder"/>
+					<label value="${labels.withdraw.info}"/>
+				</vbox>
+				<hbox align="center" id="backBtn" style="cursor:pointer;">
+					<image src="/assets/back.svg" class="icon18"/>
+					<label value="${labels.withdraw.back}"/>
+				</hbox>
+			</hbox>
+			
+			<hlayout spacing="20px">
+				<numpad id="mainNumpad" targetId="amountBox"/>
+				
+				<vlayout sclass="mid-content" spacing="10px">
+					<!-- Quick amount buttons -->
+					<grid style="border:none;">
+						<rows>
+							<row>
+								<button id="btn100" label="${labels.withdraw.quick.100}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
+								<button id="btn200" label="${labels.withdraw.quick.200}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
+								<button id="btn500" label="${labels.withdraw.quick.500}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
+							</row>
+							<row>
+								<button id="btn1000" label="${labels.withdraw.quick.1000}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
+								<button id="btn2000" label="${labels.withdraw.quick.2000}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
+								<button id="btn5000" label="${labels.withdraw.quick.5000}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
+							</row>
+						</rows>
+					</grid>
+					
+					<!-- Custom amount input -->
+					<vbox hflex="1">
+						<label value="${labels.withdraw.amount.label}"/>
+						<textbox id="amountBox" readonly="true" hflex="1" placeholder="${labels.withdraw.amount.placeholder}" sclass="inputBox"/>
+					</vbox>
+					
+					<!-- PIN input -->
+					<vbox hflex="1">
+						<label value="${labels.withdraw.pin.label}"/>
+						<textbox id="pinBox" readonly="true" type="password" hflex="1" placeholder="${labels.withdraw.pin.placeholder}" sclass="inputBox"/>
+					</vbox>
+					
+					<hbox style="margin-left:auto;">
+						<button id="withdrawBtn" label="${labels.withdraw.continueBtn.label}" sclass="verifyBtn"/>
+					</hbox>
+				</vlayout>
+			</hlayout>
+		</vbox>
+		
+		<!-- footer component -->
+		<footer id="footerComp"/>
+	</window>
+</zk>

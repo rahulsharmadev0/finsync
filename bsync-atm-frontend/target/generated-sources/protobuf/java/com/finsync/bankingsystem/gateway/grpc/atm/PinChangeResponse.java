@@ -17,7 +17,7 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private PinChangeResponse() {
-    status_ = "";
+    status_ = 0;
     message_ = "";
   }
 
@@ -41,61 +41,29 @@ private static final long serialVersionUID = 0L;
             com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse.class, com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse.Builder.class);
   }
 
-  public static final int SUCCESS_FIELD_NUMBER = 1;
-  private boolean success_ = false;
+  public static final int STATUS_FIELD_NUMBER = 1;
+  private int status_ = 0;
   /**
-   * <code>bool success = 1;</code>
-   * @return The success.
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  @java.lang.Override
-  public boolean getSuccess() {
-    return success_;
+  @java.lang.Override public int getStatusValue() {
+    return status_;
   }
-
-  public static final int STATUS_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object status_ = "";
   /**
-   * <code>string status = 2;</code>
+   * <code>.atm.TransactionStatus status = 1;</code>
    * @return The status.
    */
-  @java.lang.Override
-  public java.lang.String getStatus() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      status_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string status = 2;</code>
-   * @return The bytes for status.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getStatusBytes() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      status_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
+  @java.lang.Override public com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus() {
+    com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus result = com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.forNumber(status_);
+    return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.UNRECOGNIZED : result;
   }
 
-  public static final int MESSAGE_FIELD_NUMBER = 3;
+  public static final int MESSAGE_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
   private volatile java.lang.Object message_ = "";
   /**
-   * <code>string message = 3;</code>
+   * <code>string message = 2;</code>
    * @return The message.
    */
   @java.lang.Override
@@ -112,7 +80,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string message = 3;</code>
+   * <code>string message = 2;</code>
    * @return The bytes for message.
    */
   @java.lang.Override
@@ -144,14 +112,11 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (success_ != false) {
-      output.writeBool(1, success_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(status_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, status_);
+    if (status_ != com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED.getNumber()) {
+      output.writeEnum(1, status_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, message_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, message_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -162,15 +127,12 @@ private static final long serialVersionUID = 0L;
     if (size != -1) return size;
 
     size = 0;
-    if (success_ != false) {
+    if (status_ != com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(1, success_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(status_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, status_);
+        .computeEnumSize(1, status_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, message_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, message_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -187,10 +149,7 @@ private static final long serialVersionUID = 0L;
     }
     com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse other = (com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse) obj;
 
-    if (getSuccess()
-        != other.getSuccess()) return false;
-    if (!getStatus()
-        .equals(other.getStatus())) return false;
+    if (status_ != other.status_) return false;
     if (!getMessage()
         .equals(other.getMessage())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -204,11 +163,8 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getSuccess());
     hash = (37 * hash) + STATUS_FIELD_NUMBER;
-    hash = (53 * hash) + getStatus().hashCode();
+    hash = (53 * hash) + status_;
     hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
     hash = (53 * hash) + getMessage().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
@@ -342,8 +298,7 @@ private static final long serialVersionUID = 0L;
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      success_ = false;
-      status_ = "";
+      status_ = 0;
       message_ = "";
       return this;
     }
@@ -379,12 +334,9 @@ private static final long serialVersionUID = 0L;
     private void buildPartial0(com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.success_ = success_;
-      }
-      if (((from_bitField0_ & 0x00000002) != 0)) {
         result.status_ = status_;
       }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
+      if (((from_bitField0_ & 0x00000002) != 0)) {
         result.message_ = message_;
       }
     }
@@ -433,17 +385,12 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse other) {
       if (other == com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse.getDefaultInstance()) return this;
-      if (other.getSuccess() != false) {
-        setSuccess(other.getSuccess());
-      }
-      if (!other.getStatus().isEmpty()) {
-        status_ = other.status_;
-        bitField0_ |= 0x00000002;
-        onChanged();
+      if (other.status_ != 0) {
+        setStatusValue(other.getStatusValue());
       }
       if (!other.getMessage().isEmpty()) {
         message_ = other.message_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -473,20 +420,15 @@ private static final long serialVersionUID = 0L;
               done = true;
               break;
             case 8: {
-              success_ = input.readBool();
+              status_ = input.readEnum();
               bitField0_ |= 0x00000001;
               break;
             } // case 8
             case 18: {
-              status_ = input.readStringRequireUtf8();
+              message_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 26: {
-              message_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 26
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -504,113 +446,62 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
-    private boolean success_ ;
+    private int status_ = 0;
     /**
-     * <code>bool success = 1;</code>
-     * @return The success.
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @return The enum numeric value on the wire for status.
      */
-    @java.lang.Override
-    public boolean getSuccess() {
-      return success_;
+    @java.lang.Override public int getStatusValue() {
+      return status_;
     }
     /**
-     * <code>bool success = 1;</code>
-     * @param value The success to set.
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @param value The enum numeric value on the wire for status to set.
      * @return This builder for chaining.
      */
-    public Builder setSuccess(boolean value) {
-
-      success_ = value;
+    public Builder setStatusValue(int value) {
+      status_ = value;
       bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
     /**
-     * <code>bool success = 1;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSuccess() {
-      bitField0_ = (bitField0_ & ~0x00000001);
-      success_ = false;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object status_ = "";
-    /**
-     * <code>string status = 2;</code>
+     * <code>.atm.TransactionStatus status = 1;</code>
      * @return The status.
      */
-    public java.lang.String getStatus() {
-      java.lang.Object ref = status_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        status_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
+    @java.lang.Override
+    public com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus() {
+      com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus result = com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.forNumber(status_);
+      return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.UNRECOGNIZED : result;
     }
     /**
-     * <code>string status = 2;</code>
-     * @return The bytes for status.
-     */
-    public com.google.protobuf.ByteString
-        getStatusBytes() {
-      java.lang.Object ref = status_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        status_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string status = 2;</code>
+     * <code>.atm.TransactionStatus status = 1;</code>
      * @param value The status to set.
      * @return This builder for chaining.
      */
-    public Builder setStatus(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      status_ = value;
-      bitField0_ |= 0x00000002;
+    public Builder setStatus(com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000001;
+      status_ = value.getNumber();
       onChanged();
       return this;
     }
     /**
-     * <code>string status = 2;</code>
+     * <code>.atm.TransactionStatus status = 1;</code>
      * @return This builder for chaining.
      */
     public Builder clearStatus() {
-      status_ = getDefaultInstance().getStatus();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string status = 2;</code>
-     * @param value The bytes for status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatusBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      status_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ = (bitField0_ & ~0x00000001);
+      status_ = 0;
       onChanged();
       return this;
     }
 
     private java.lang.Object message_ = "";
     /**
-     * <code>string message = 3;</code>
+     * <code>string message = 2;</code>
      * @return The message.
      */
     public java.lang.String getMessage() {
@@ -626,7 +517,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string message = 3;</code>
+     * <code>string message = 2;</code>
      * @return The bytes for message.
      */
     public com.google.protobuf.ByteString
@@ -643,7 +534,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string message = 3;</code>
+     * <code>string message = 2;</code>
      * @param value The message to set.
      * @return This builder for chaining.
      */
@@ -651,22 +542,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       message_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
-     * <code>string message = 3;</code>
+     * <code>string message = 2;</code>
      * @return This builder for chaining.
      */
     public Builder clearMessage() {
       message_ = getDefaultInstance().getMessage();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
-     * <code>string message = 3;</code>
+     * <code>string message = 2;</code>
      * @param value The bytes for message to set.
      * @return This builder for chaining.
      */
@@ -675,7 +566,7 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       message_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }

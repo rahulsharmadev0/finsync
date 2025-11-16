@@ -1,0 +1,33 @@
+<?page title="OTP Verification" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<zk>
+	<window apply="com.finsync.bsync_atm.ui.pages.FundTransferComposer" height="100%"><!-- 	header component -->
+		<header id="headerComp"/>
+		<vbox sclass="virtualCardContainer" align="center" spacing="16px">
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="${labels.virtualotp.title}" sclass="accHolder"/>
+					<label value="${labels.virtualotp.subtitle}"/>
+				</vbox>
+				<hbox align="center">
+					<image src="/assets/back.svg" class="icon18"/>
+					<label value="Back"/>
+				</hbox>
+			</hbox>
+			<hbox width="100%" spacing="20px" style="position: relative;">
+				<numpad id="mainNumpad" targetId="otpBox"/>
+				<vlayout sclass="mid-content">
+					<vlayout>
+						<label sclass="mid-content-title" value="${labels.virtualotp.otp.label}"/>
+						<textbox id="otpBox" readonly="true" type="password" style="width:100%; " placeholder="${labels.virtualotp.otp.placeholder}" sclass="inputBox"/>
+						<label style="margin-left:auto;" value="${labels.virtualotp.resend.label}"/>
+					</vlayout>
+					<hbox style="margin-left:auto;">
+						<button id="verifyBtn" label="${labels.labels.virtualotp.continueBtn.label}" sclass="verifyBtn"/>
+					</hbox>
+				</vlayout>
+			</hbox>
+		</vbox><!-- 		footer component -->
+		<footer id="footerComp"/>
+	</window>
+</zk>

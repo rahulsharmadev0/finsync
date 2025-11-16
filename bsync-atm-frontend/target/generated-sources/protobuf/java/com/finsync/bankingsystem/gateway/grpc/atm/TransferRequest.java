@@ -18,11 +18,11 @@ private static final long serialVersionUID = 0L;
   }
   private TransferRequest() {
     sessionToken_ = "";
-    atmId_ = "";
     recipientAccountNumber_ = "";
     recipientIfsc_ = "";
     remarks_ = "";
     idempotencyKey_ = "";
+    encryptedPin_ = "";
   }
 
   @java.lang.Override
@@ -45,6 +45,7 @@ private static final long serialVersionUID = 0L;
             com.finsync.bankingsystem.gateway.grpc.atm.TransferRequest.class, com.finsync.bankingsystem.gateway.grpc.atm.TransferRequest.Builder.class);
   }
 
+  private int bitField0_;
   public static final int SESSION_TOKEN_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object sessionToken_ = "";
@@ -84,50 +85,11 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int ATM_ID_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object atmId_ = "";
-  /**
-   * <code>string atm_id = 2;</code>
-   * @return The atmId.
-   */
-  @java.lang.Override
-  public java.lang.String getAtmId() {
-    java.lang.Object ref = atmId_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      atmId_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string atm_id = 2;</code>
-   * @return The bytes for atmId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAtmIdBytes() {
-    java.lang.Object ref = atmId_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      atmId_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int RECIPIENT_ACCOUNT_NUMBER_FIELD_NUMBER = 3;
+  public static final int RECIPIENT_ACCOUNT_NUMBER_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
   private volatile java.lang.Object recipientAccountNumber_ = "";
   /**
-   * <code>string recipient_account_number = 3;</code>
+   * <code>string recipient_account_number = 2;</code>
    * @return The recipientAccountNumber.
    */
   @java.lang.Override
@@ -144,7 +106,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string recipient_account_number = 3;</code>
+   * <code>string recipient_account_number = 2;</code>
    * @return The bytes for recipientAccountNumber.
    */
   @java.lang.Override
@@ -162,11 +124,11 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int RECIPIENT_IFSC_FIELD_NUMBER = 4;
+  public static final int RECIPIENT_IFSC_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
   private volatile java.lang.Object recipientIfsc_ = "";
   /**
-   * <code>string recipient_ifsc = 4;</code>
+   * <code>string recipient_ifsc = 3;</code>
    * @return The recipientIfsc.
    */
   @java.lang.Override
@@ -183,7 +145,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string recipient_ifsc = 4;</code>
+   * <code>string recipient_ifsc = 3;</code>
    * @return The bytes for recipientIfsc.
    */
   @java.lang.Override
@@ -201,22 +163,37 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int AMOUNT_FIELD_NUMBER = 5;
-  private double amount_ = 0D;
+  public static final int AMOUNT_FIELD_NUMBER = 4;
+  private com.finsync.bankingsystem.gateway.grpc.atm.Amount amount_;
   /**
-   * <code>double amount = 5;</code>
+   * <code>.atm.Amount amount = 4;</code>
+   * @return Whether the amount field is set.
+   */
+  @java.lang.Override
+  public boolean hasAmount() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.atm.Amount amount = 4;</code>
    * @return The amount.
    */
   @java.lang.Override
-  public double getAmount() {
-    return amount_;
+  public com.finsync.bankingsystem.gateway.grpc.atm.Amount getAmount() {
+    return amount_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : amount_;
+  }
+  /**
+   * <code>.atm.Amount amount = 4;</code>
+   */
+  @java.lang.Override
+  public com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getAmountOrBuilder() {
+    return amount_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : amount_;
   }
 
-  public static final int REMARKS_FIELD_NUMBER = 6;
+  public static final int REMARKS_FIELD_NUMBER = 5;
   @SuppressWarnings("serial")
   private volatile java.lang.Object remarks_ = "";
   /**
-   * <code>string remarks = 6;</code>
+   * <code>string remarks = 5;</code>
    * @return The remarks.
    */
   @java.lang.Override
@@ -233,7 +210,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string remarks = 6;</code>
+   * <code>string remarks = 5;</code>
    * @return The bytes for remarks.
    */
   @java.lang.Override
@@ -251,11 +228,11 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int IDEMPOTENCY_KEY_FIELD_NUMBER = 7;
+  public static final int IDEMPOTENCY_KEY_FIELD_NUMBER = 6;
   @SuppressWarnings("serial")
   private volatile java.lang.Object idempotencyKey_ = "";
   /**
-   * <code>string idempotency_key = 7;</code>
+   * <code>string idempotency_key = 6;</code>
    * @return The idempotencyKey.
    */
   @java.lang.Override
@@ -272,7 +249,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string idempotency_key = 7;</code>
+   * <code>string idempotency_key = 6;</code>
    * @return The bytes for idempotencyKey.
    */
   @java.lang.Override
@@ -284,6 +261,45 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
       idempotencyKey_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int ENCRYPTED_PIN_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object encryptedPin_ = "";
+  /**
+   * <code>string encrypted_pin = 7;</code>
+   * @return The encryptedPin.
+   */
+  @java.lang.Override
+  public java.lang.String getEncryptedPin() {
+    java.lang.Object ref = encryptedPin_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      encryptedPin_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string encrypted_pin = 7;</code>
+   * @return The bytes for encryptedPin.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getEncryptedPinBytes() {
+    java.lang.Object ref = encryptedPin_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      encryptedPin_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -307,23 +323,23 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(sessionToken_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 1, sessionToken_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(atmId_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, atmId_);
-    }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(recipientAccountNumber_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, recipientAccountNumber_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, recipientAccountNumber_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(recipientIfsc_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, recipientIfsc_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, recipientIfsc_);
     }
-    if (java.lang.Double.doubleToRawLongBits(amount_) != 0) {
-      output.writeDouble(5, amount_);
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(4, getAmount());
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(remarks_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 6, remarks_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 5, remarks_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(idempotencyKey_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 7, idempotencyKey_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 6, idempotencyKey_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(encryptedPin_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 7, encryptedPin_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -337,24 +353,24 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(sessionToken_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, sessionToken_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(atmId_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, atmId_);
-    }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(recipientAccountNumber_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, recipientAccountNumber_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, recipientAccountNumber_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(recipientIfsc_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, recipientIfsc_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, recipientIfsc_);
     }
-    if (java.lang.Double.doubleToRawLongBits(amount_) != 0) {
+    if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeDoubleSize(5, amount_);
+        .computeMessageSize(4, getAmount());
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(remarks_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(6, remarks_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(5, remarks_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(idempotencyKey_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(7, idempotencyKey_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(6, idempotencyKey_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(encryptedPin_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(7, encryptedPin_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -373,19 +389,21 @@ private static final long serialVersionUID = 0L;
 
     if (!getSessionToken()
         .equals(other.getSessionToken())) return false;
-    if (!getAtmId()
-        .equals(other.getAtmId())) return false;
     if (!getRecipientAccountNumber()
         .equals(other.getRecipientAccountNumber())) return false;
     if (!getRecipientIfsc()
         .equals(other.getRecipientIfsc())) return false;
-    if (java.lang.Double.doubleToLongBits(getAmount())
-        != java.lang.Double.doubleToLongBits(
-            other.getAmount())) return false;
+    if (hasAmount() != other.hasAmount()) return false;
+    if (hasAmount()) {
+      if (!getAmount()
+          .equals(other.getAmount())) return false;
+    }
     if (!getRemarks()
         .equals(other.getRemarks())) return false;
     if (!getIdempotencyKey()
         .equals(other.getIdempotencyKey())) return false;
+    if (!getEncryptedPin()
+        .equals(other.getEncryptedPin())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -399,19 +417,20 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + SESSION_TOKEN_FIELD_NUMBER;
     hash = (53 * hash) + getSessionToken().hashCode();
-    hash = (37 * hash) + ATM_ID_FIELD_NUMBER;
-    hash = (53 * hash) + getAtmId().hashCode();
     hash = (37 * hash) + RECIPIENT_ACCOUNT_NUMBER_FIELD_NUMBER;
     hash = (53 * hash) + getRecipientAccountNumber().hashCode();
     hash = (37 * hash) + RECIPIENT_IFSC_FIELD_NUMBER;
     hash = (53 * hash) + getRecipientIfsc().hashCode();
-    hash = (37 * hash) + AMOUNT_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        java.lang.Double.doubleToLongBits(getAmount()));
+    if (hasAmount()) {
+      hash = (37 * hash) + AMOUNT_FIELD_NUMBER;
+      hash = (53 * hash) + getAmount().hashCode();
+    }
     hash = (37 * hash) + REMARKS_FIELD_NUMBER;
     hash = (53 * hash) + getRemarks().hashCode();
     hash = (37 * hash) + IDEMPOTENCY_KEY_FIELD_NUMBER;
     hash = (53 * hash) + getIdempotencyKey().hashCode();
+    hash = (37 * hash) + ENCRYPTED_PIN_FIELD_NUMBER;
+    hash = (53 * hash) + getEncryptedPin().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -531,25 +550,35 @@ private static final long serialVersionUID = 0L;
 
     // Construct using com.finsync.bankingsystem.gateway.grpc.atm.TransferRequest.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessageV3
+              .alwaysUseFieldBuilders) {
+        getAmountFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
       sessionToken_ = "";
-      atmId_ = "";
       recipientAccountNumber_ = "";
       recipientIfsc_ = "";
-      amount_ = 0D;
+      amount_ = null;
+      if (amountBuilder_ != null) {
+        amountBuilder_.dispose();
+        amountBuilder_ = null;
+      }
       remarks_ = "";
       idempotencyKey_ = "";
+      encryptedPin_ = "";
       return this;
     }
 
@@ -587,23 +616,28 @@ private static final long serialVersionUID = 0L;
         result.sessionToken_ = sessionToken_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.atmId_ = atmId_;
-      }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.recipientAccountNumber_ = recipientAccountNumber_;
       }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
+      if (((from_bitField0_ & 0x00000004) != 0)) {
         result.recipientIfsc_ = recipientIfsc_;
       }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.amount_ = amount_;
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.amount_ = amountBuilder_ == null
+            ? amount_
+            : amountBuilder_.build();
+        to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.remarks_ = remarks_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.idempotencyKey_ = idempotencyKey_;
       }
+      if (((from_bitField0_ & 0x00000040) != 0)) {
+        result.encryptedPin_ = encryptedPin_;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -655,31 +689,31 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getAtmId().isEmpty()) {
-        atmId_ = other.atmId_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
       if (!other.getRecipientAccountNumber().isEmpty()) {
         recipientAccountNumber_ = other.recipientAccountNumber_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
       }
       if (!other.getRecipientIfsc().isEmpty()) {
         recipientIfsc_ = other.recipientIfsc_;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
-      if (other.getAmount() != 0D) {
-        setAmount(other.getAmount());
+      if (other.hasAmount()) {
+        mergeAmount(other.getAmount());
       }
       if (!other.getRemarks().isEmpty()) {
         remarks_ = other.remarks_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (!other.getIdempotencyKey().isEmpty()) {
         idempotencyKey_ = other.idempotencyKey_;
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      if (!other.getEncryptedPin().isEmpty()) {
+        encryptedPin_ = other.encryptedPin_;
         bitField0_ |= 0x00000040;
         onChanged();
       }
@@ -715,32 +749,34 @@ private static final long serialVersionUID = 0L;
               break;
             } // case 10
             case 18: {
-              atmId_ = input.readStringRequireUtf8();
+              recipientAccountNumber_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000002;
               break;
             } // case 18
             case 26: {
-              recipientAccountNumber_ = input.readStringRequireUtf8();
+              recipientIfsc_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000004;
               break;
             } // case 26
             case 34: {
-              recipientIfsc_ = input.readStringRequireUtf8();
+              input.readMessage(
+                  getAmountFieldBuilder().getBuilder(),
+                  extensionRegistry);
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 41: {
-              amount_ = input.readDouble();
+            case 42: {
+              remarks_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000010;
               break;
-            } // case 41
+            } // case 42
             case 50: {
-              remarks_ = input.readStringRequireUtf8();
+              idempotencyKey_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000020;
               break;
             } // case 50
             case 58: {
-              idempotencyKey_ = input.readStringRequireUtf8();
+              encryptedPin_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000040;
               break;
             } // case 58
@@ -833,81 +869,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object atmId_ = "";
-    /**
-     * <code>string atm_id = 2;</code>
-     * @return The atmId.
-     */
-    public java.lang.String getAtmId() {
-      java.lang.Object ref = atmId_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        atmId_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string atm_id = 2;</code>
-     * @return The bytes for atmId.
-     */
-    public com.google.protobuf.ByteString
-        getAtmIdBytes() {
-      java.lang.Object ref = atmId_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        atmId_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string atm_id = 2;</code>
-     * @param value The atmId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAtmId(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      atmId_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string atm_id = 2;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAtmId() {
-      atmId_ = getDefaultInstance().getAtmId();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string atm_id = 2;</code>
-     * @param value The bytes for atmId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAtmIdBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      atmId_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object recipientAccountNumber_ = "";
     /**
-     * <code>string recipient_account_number = 3;</code>
+     * <code>string recipient_account_number = 2;</code>
      * @return The recipientAccountNumber.
      */
     public java.lang.String getRecipientAccountNumber() {
@@ -923,7 +887,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string recipient_account_number = 3;</code>
+     * <code>string recipient_account_number = 2;</code>
      * @return The bytes for recipientAccountNumber.
      */
     public com.google.protobuf.ByteString
@@ -940,7 +904,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string recipient_account_number = 3;</code>
+     * <code>string recipient_account_number = 2;</code>
      * @param value The recipientAccountNumber to set.
      * @return This builder for chaining.
      */
@@ -948,22 +912,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       recipientAccountNumber_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
-     * <code>string recipient_account_number = 3;</code>
+     * <code>string recipient_account_number = 2;</code>
      * @return This builder for chaining.
      */
     public Builder clearRecipientAccountNumber() {
       recipientAccountNumber_ = getDefaultInstance().getRecipientAccountNumber();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
-     * <code>string recipient_account_number = 3;</code>
+     * <code>string recipient_account_number = 2;</code>
      * @param value The bytes for recipientAccountNumber to set.
      * @return This builder for chaining.
      */
@@ -972,14 +936,14 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       recipientAccountNumber_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
 
     private java.lang.Object recipientIfsc_ = "";
     /**
-     * <code>string recipient_ifsc = 4;</code>
+     * <code>string recipient_ifsc = 3;</code>
      * @return The recipientIfsc.
      */
     public java.lang.String getRecipientIfsc() {
@@ -995,7 +959,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string recipient_ifsc = 4;</code>
+     * <code>string recipient_ifsc = 3;</code>
      * @return The bytes for recipientIfsc.
      */
     public com.google.protobuf.ByteString
@@ -1012,7 +976,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string recipient_ifsc = 4;</code>
+     * <code>string recipient_ifsc = 3;</code>
      * @param value The recipientIfsc to set.
      * @return This builder for chaining.
      */
@@ -1020,22 +984,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       recipientIfsc_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
     /**
-     * <code>string recipient_ifsc = 4;</code>
+     * <code>string recipient_ifsc = 3;</code>
      * @return This builder for chaining.
      */
     public Builder clearRecipientIfsc() {
       recipientIfsc_ = getDefaultInstance().getRecipientIfsc();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
     /**
-     * <code>string recipient_ifsc = 4;</code>
+     * <code>string recipient_ifsc = 3;</code>
      * @param value The bytes for recipientIfsc to set.
      * @return This builder for chaining.
      */
@@ -1044,46 +1008,135 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       recipientIfsc_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private com.finsync.bankingsystem.gateway.grpc.atm.Amount amount_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder> amountBuilder_;
+    /**
+     * <code>.atm.Amount amount = 4;</code>
+     * @return Whether the amount field is set.
+     */
+    public boolean hasAmount() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>.atm.Amount amount = 4;</code>
+     * @return The amount.
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.Amount getAmount() {
+      if (amountBuilder_ == null) {
+        return amount_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : amount_;
+      } else {
+        return amountBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.atm.Amount amount = 4;</code>
+     */
+    public Builder setAmount(com.finsync.bankingsystem.gateway.grpc.atm.Amount value) {
+      if (amountBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        amount_ = value;
+      } else {
+        amountBuilder_.setMessage(value);
+      }
       bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
-
-    private double amount_ ;
     /**
-     * <code>double amount = 5;</code>
-     * @return The amount.
+     * <code>.atm.Amount amount = 4;</code>
      */
-    @java.lang.Override
-    public double getAmount() {
-      return amount_;
-    }
-    /**
-     * <code>double amount = 5;</code>
-     * @param value The amount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAmount(double value) {
-
-      amount_ = value;
-      bitField0_ |= 0x00000010;
+    public Builder setAmount(
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder builderForValue) {
+      if (amountBuilder_ == null) {
+        amount_ = builderForValue.build();
+      } else {
+        amountBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
     /**
-     * <code>double amount = 5;</code>
-     * @return This builder for chaining.
+     * <code>.atm.Amount amount = 4;</code>
+     */
+    public Builder mergeAmount(com.finsync.bankingsystem.gateway.grpc.atm.Amount value) {
+      if (amountBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0) &&
+          amount_ != null &&
+          amount_ != com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance()) {
+          getAmountBuilder().mergeFrom(value);
+        } else {
+          amount_ = value;
+        }
+      } else {
+        amountBuilder_.mergeFrom(value);
+      }
+      if (amount_ != null) {
+        bitField0_ |= 0x00000008;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.atm.Amount amount = 4;</code>
      */
     public Builder clearAmount() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      amount_ = 0D;
+      bitField0_ = (bitField0_ & ~0x00000008);
+      amount_ = null;
+      if (amountBuilder_ != null) {
+        amountBuilder_.dispose();
+        amountBuilder_ = null;
+      }
       onChanged();
       return this;
+    }
+    /**
+     * <code>.atm.Amount amount = 4;</code>
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder getAmountBuilder() {
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return getAmountFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.atm.Amount amount = 4;</code>
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getAmountOrBuilder() {
+      if (amountBuilder_ != null) {
+        return amountBuilder_.getMessageOrBuilder();
+      } else {
+        return amount_ == null ?
+            com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : amount_;
+      }
+    }
+    /**
+     * <code>.atm.Amount amount = 4;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder> 
+        getAmountFieldBuilder() {
+      if (amountBuilder_ == null) {
+        amountBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder>(
+                getAmount(),
+                getParentForChildren(),
+                isClean());
+        amount_ = null;
+      }
+      return amountBuilder_;
     }
 
     private java.lang.Object remarks_ = "";
     /**
-     * <code>string remarks = 6;</code>
+     * <code>string remarks = 5;</code>
      * @return The remarks.
      */
     public java.lang.String getRemarks() {
@@ -1099,7 +1152,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string remarks = 6;</code>
+     * <code>string remarks = 5;</code>
      * @return The bytes for remarks.
      */
     public com.google.protobuf.ByteString
@@ -1116,7 +1169,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string remarks = 6;</code>
+     * <code>string remarks = 5;</code>
      * @param value The remarks to set.
      * @return This builder for chaining.
      */
@@ -1124,22 +1177,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       remarks_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
-     * <code>string remarks = 6;</code>
+     * <code>string remarks = 5;</code>
      * @return This builder for chaining.
      */
     public Builder clearRemarks() {
       remarks_ = getDefaultInstance().getRemarks();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
     /**
-     * <code>string remarks = 6;</code>
+     * <code>string remarks = 5;</code>
      * @param value The bytes for remarks to set.
      * @return This builder for chaining.
      */
@@ -1148,14 +1201,14 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       remarks_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
 
     private java.lang.Object idempotencyKey_ = "";
     /**
-     * <code>string idempotency_key = 7;</code>
+     * <code>string idempotency_key = 6;</code>
      * @return The idempotencyKey.
      */
     public java.lang.String getIdempotencyKey() {
@@ -1171,7 +1224,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string idempotency_key = 7;</code>
+     * <code>string idempotency_key = 6;</code>
      * @return The bytes for idempotencyKey.
      */
     public com.google.protobuf.ByteString
@@ -1188,7 +1241,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string idempotency_key = 7;</code>
+     * <code>string idempotency_key = 6;</code>
      * @param value The idempotencyKey to set.
      * @return This builder for chaining.
      */
@@ -1196,22 +1249,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       idempotencyKey_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
     /**
-     * <code>string idempotency_key = 7;</code>
+     * <code>string idempotency_key = 6;</code>
      * @return This builder for chaining.
      */
     public Builder clearIdempotencyKey() {
       idempotencyKey_ = getDefaultInstance().getIdempotencyKey();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
     /**
-     * <code>string idempotency_key = 7;</code>
+     * <code>string idempotency_key = 6;</code>
      * @param value The bytes for idempotencyKey to set.
      * @return This builder for chaining.
      */
@@ -1220,6 +1273,78 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       idempotencyKey_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object encryptedPin_ = "";
+    /**
+     * <code>string encrypted_pin = 7;</code>
+     * @return The encryptedPin.
+     */
+    public java.lang.String getEncryptedPin() {
+      java.lang.Object ref = encryptedPin_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        encryptedPin_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string encrypted_pin = 7;</code>
+     * @return The bytes for encryptedPin.
+     */
+    public com.google.protobuf.ByteString
+        getEncryptedPinBytes() {
+      java.lang.Object ref = encryptedPin_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        encryptedPin_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string encrypted_pin = 7;</code>
+     * @param value The encryptedPin to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEncryptedPin(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      encryptedPin_ = value;
+      bitField0_ |= 0x00000040;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string encrypted_pin = 7;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEncryptedPin() {
+      encryptedPin_ = getDefaultInstance().getEncryptedPin();
+      bitField0_ = (bitField0_ & ~0x00000040);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string encrypted_pin = 7;</code>
+     * @param value The bytes for encryptedPin to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEncryptedPinBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      encryptedPin_ = value;
       bitField0_ |= 0x00000040;
       onChanged();
       return this;

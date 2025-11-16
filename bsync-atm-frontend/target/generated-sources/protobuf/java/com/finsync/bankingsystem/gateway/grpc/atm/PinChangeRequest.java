@@ -18,9 +18,8 @@ private static final long serialVersionUID = 0L;
   }
   private PinChangeRequest() {
     sessionToken_ = "";
-    atmId_ = "";
-    oldPin_ = "";
-    newPin_ = "";
+    encryptedOldPin_ = "";
+    encryptedNewPin_ = "";
   }
 
   @java.lang.Override
@@ -82,117 +81,78 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int ATM_ID_FIELD_NUMBER = 2;
+  public static final int ENCRYPTED_OLD_PIN_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
-  private volatile java.lang.Object atmId_ = "";
+  private volatile java.lang.Object encryptedOldPin_ = "";
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The atmId.
+   * <code>string encrypted_old_pin = 2;</code>
+   * @return The encryptedOldPin.
    */
   @java.lang.Override
-  public java.lang.String getAtmId() {
-    java.lang.Object ref = atmId_;
+  public java.lang.String getEncryptedOldPin() {
+    java.lang.Object ref = encryptedOldPin_;
     if (ref instanceof java.lang.String) {
       return (java.lang.String) ref;
     } else {
       com.google.protobuf.ByteString bs = 
           (com.google.protobuf.ByteString) ref;
       java.lang.String s = bs.toStringUtf8();
-      atmId_ = s;
+      encryptedOldPin_ = s;
       return s;
     }
   }
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The bytes for atmId.
+   * <code>string encrypted_old_pin = 2;</code>
+   * @return The bytes for encryptedOldPin.
    */
   @java.lang.Override
   public com.google.protobuf.ByteString
-      getAtmIdBytes() {
-    java.lang.Object ref = atmId_;
+      getEncryptedOldPinBytes() {
+    java.lang.Object ref = encryptedOldPin_;
     if (ref instanceof java.lang.String) {
       com.google.protobuf.ByteString b = 
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
-      atmId_ = b;
+      encryptedOldPin_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
     }
   }
 
-  public static final int OLD_PIN_FIELD_NUMBER = 3;
+  public static final int ENCRYPTED_NEW_PIN_FIELD_NUMBER = 3;
   @SuppressWarnings("serial")
-  private volatile java.lang.Object oldPin_ = "";
+  private volatile java.lang.Object encryptedNewPin_ = "";
   /**
-   * <code>string old_pin = 3;</code>
-   * @return The oldPin.
+   * <code>string encrypted_new_pin = 3;</code>
+   * @return The encryptedNewPin.
    */
   @java.lang.Override
-  public java.lang.String getOldPin() {
-    java.lang.Object ref = oldPin_;
+  public java.lang.String getEncryptedNewPin() {
+    java.lang.Object ref = encryptedNewPin_;
     if (ref instanceof java.lang.String) {
       return (java.lang.String) ref;
     } else {
       com.google.protobuf.ByteString bs = 
           (com.google.protobuf.ByteString) ref;
       java.lang.String s = bs.toStringUtf8();
-      oldPin_ = s;
+      encryptedNewPin_ = s;
       return s;
     }
   }
   /**
-   * <code>string old_pin = 3;</code>
-   * @return The bytes for oldPin.
+   * <code>string encrypted_new_pin = 3;</code>
+   * @return The bytes for encryptedNewPin.
    */
   @java.lang.Override
   public com.google.protobuf.ByteString
-      getOldPinBytes() {
-    java.lang.Object ref = oldPin_;
+      getEncryptedNewPinBytes() {
+    java.lang.Object ref = encryptedNewPin_;
     if (ref instanceof java.lang.String) {
       com.google.protobuf.ByteString b = 
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
-      oldPin_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int NEW_PIN_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object newPin_ = "";
-  /**
-   * <code>string new_pin = 4;</code>
-   * @return The newPin.
-   */
-  @java.lang.Override
-  public java.lang.String getNewPin() {
-    java.lang.Object ref = newPin_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      newPin_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string new_pin = 4;</code>
-   * @return The bytes for newPin.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getNewPinBytes() {
-    java.lang.Object ref = newPin_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      newPin_ = b;
+      encryptedNewPin_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -216,14 +176,11 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(sessionToken_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 1, sessionToken_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(atmId_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, atmId_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(encryptedOldPin_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, encryptedOldPin_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(oldPin_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, oldPin_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(newPin_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, newPin_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(encryptedNewPin_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, encryptedNewPin_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -237,14 +194,11 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(sessionToken_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, sessionToken_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(atmId_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, atmId_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(encryptedOldPin_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, encryptedOldPin_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(oldPin_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, oldPin_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(newPin_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, newPin_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(encryptedNewPin_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, encryptedNewPin_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -263,12 +217,10 @@ private static final long serialVersionUID = 0L;
 
     if (!getSessionToken()
         .equals(other.getSessionToken())) return false;
-    if (!getAtmId()
-        .equals(other.getAtmId())) return false;
-    if (!getOldPin()
-        .equals(other.getOldPin())) return false;
-    if (!getNewPin()
-        .equals(other.getNewPin())) return false;
+    if (!getEncryptedOldPin()
+        .equals(other.getEncryptedOldPin())) return false;
+    if (!getEncryptedNewPin()
+        .equals(other.getEncryptedNewPin())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -282,12 +234,10 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + SESSION_TOKEN_FIELD_NUMBER;
     hash = (53 * hash) + getSessionToken().hashCode();
-    hash = (37 * hash) + ATM_ID_FIELD_NUMBER;
-    hash = (53 * hash) + getAtmId().hashCode();
-    hash = (37 * hash) + OLD_PIN_FIELD_NUMBER;
-    hash = (53 * hash) + getOldPin().hashCode();
-    hash = (37 * hash) + NEW_PIN_FIELD_NUMBER;
-    hash = (53 * hash) + getNewPin().hashCode();
+    hash = (37 * hash) + ENCRYPTED_OLD_PIN_FIELD_NUMBER;
+    hash = (53 * hash) + getEncryptedOldPin().hashCode();
+    hash = (37 * hash) + ENCRYPTED_NEW_PIN_FIELD_NUMBER;
+    hash = (53 * hash) + getEncryptedNewPin().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -420,9 +370,8 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       sessionToken_ = "";
-      atmId_ = "";
-      oldPin_ = "";
-      newPin_ = "";
+      encryptedOldPin_ = "";
+      encryptedNewPin_ = "";
       return this;
     }
 
@@ -460,13 +409,10 @@ private static final long serialVersionUID = 0L;
         result.sessionToken_ = sessionToken_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.atmId_ = atmId_;
+        result.encryptedOldPin_ = encryptedOldPin_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.oldPin_ = oldPin_;
-      }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.newPin_ = newPin_;
+        result.encryptedNewPin_ = encryptedNewPin_;
       }
     }
 
@@ -519,19 +465,14 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getAtmId().isEmpty()) {
-        atmId_ = other.atmId_;
+      if (!other.getEncryptedOldPin().isEmpty()) {
+        encryptedOldPin_ = other.encryptedOldPin_;
         bitField0_ |= 0x00000002;
         onChanged();
       }
-      if (!other.getOldPin().isEmpty()) {
-        oldPin_ = other.oldPin_;
+      if (!other.getEncryptedNewPin().isEmpty()) {
+        encryptedNewPin_ = other.encryptedNewPin_;
         bitField0_ |= 0x00000004;
-        onChanged();
-      }
-      if (!other.getNewPin().isEmpty()) {
-        newPin_ = other.newPin_;
-        bitField0_ |= 0x00000008;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -566,20 +507,15 @@ private static final long serialVersionUID = 0L;
               break;
             } // case 10
             case 18: {
-              atmId_ = input.readStringRequireUtf8();
+              encryptedOldPin_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000002;
               break;
             } // case 18
             case 26: {
-              oldPin_ = input.readStringRequireUtf8();
+              encryptedNewPin_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000004;
               break;
             } // case 26
-            case 34: {
-              newPin_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 34
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -669,218 +605,146 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object atmId_ = "";
+    private java.lang.Object encryptedOldPin_ = "";
     /**
-     * <code>string atm_id = 2;</code>
-     * @return The atmId.
+     * <code>string encrypted_old_pin = 2;</code>
+     * @return The encryptedOldPin.
      */
-    public java.lang.String getAtmId() {
-      java.lang.Object ref = atmId_;
+    public java.lang.String getEncryptedOldPin() {
+      java.lang.Object ref = encryptedOldPin_;
       if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
             (com.google.protobuf.ByteString) ref;
         java.lang.String s = bs.toStringUtf8();
-        atmId_ = s;
+        encryptedOldPin_ = s;
         return s;
       } else {
         return (java.lang.String) ref;
       }
     }
     /**
-     * <code>string atm_id = 2;</code>
-     * @return The bytes for atmId.
+     * <code>string encrypted_old_pin = 2;</code>
+     * @return The bytes for encryptedOldPin.
      */
     public com.google.protobuf.ByteString
-        getAtmIdBytes() {
-      java.lang.Object ref = atmId_;
+        getEncryptedOldPinBytes() {
+      java.lang.Object ref = encryptedOldPin_;
       if (ref instanceof String) {
         com.google.protobuf.ByteString b = 
             com.google.protobuf.ByteString.copyFromUtf8(
                 (java.lang.String) ref);
-        atmId_ = b;
+        encryptedOldPin_ = b;
         return b;
       } else {
         return (com.google.protobuf.ByteString) ref;
       }
     }
     /**
-     * <code>string atm_id = 2;</code>
-     * @param value The atmId to set.
+     * <code>string encrypted_old_pin = 2;</code>
+     * @param value The encryptedOldPin to set.
      * @return This builder for chaining.
      */
-    public Builder setAtmId(
+    public Builder setEncryptedOldPin(
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
-      atmId_ = value;
+      encryptedOldPin_ = value;
       bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
-     * <code>string atm_id = 2;</code>
+     * <code>string encrypted_old_pin = 2;</code>
      * @return This builder for chaining.
      */
-    public Builder clearAtmId() {
-      atmId_ = getDefaultInstance().getAtmId();
+    public Builder clearEncryptedOldPin() {
+      encryptedOldPin_ = getDefaultInstance().getEncryptedOldPin();
       bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
-     * <code>string atm_id = 2;</code>
-     * @param value The bytes for atmId to set.
+     * <code>string encrypted_old_pin = 2;</code>
+     * @param value The bytes for encryptedOldPin to set.
      * @return This builder for chaining.
      */
-    public Builder setAtmIdBytes(
+    public Builder setEncryptedOldPinBytes(
         com.google.protobuf.ByteString value) {
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
-      atmId_ = value;
+      encryptedOldPin_ = value;
       bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
 
-    private java.lang.Object oldPin_ = "";
+    private java.lang.Object encryptedNewPin_ = "";
     /**
-     * <code>string old_pin = 3;</code>
-     * @return The oldPin.
+     * <code>string encrypted_new_pin = 3;</code>
+     * @return The encryptedNewPin.
      */
-    public java.lang.String getOldPin() {
-      java.lang.Object ref = oldPin_;
+    public java.lang.String getEncryptedNewPin() {
+      java.lang.Object ref = encryptedNewPin_;
       if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
             (com.google.protobuf.ByteString) ref;
         java.lang.String s = bs.toStringUtf8();
-        oldPin_ = s;
+        encryptedNewPin_ = s;
         return s;
       } else {
         return (java.lang.String) ref;
       }
     }
     /**
-     * <code>string old_pin = 3;</code>
-     * @return The bytes for oldPin.
+     * <code>string encrypted_new_pin = 3;</code>
+     * @return The bytes for encryptedNewPin.
      */
     public com.google.protobuf.ByteString
-        getOldPinBytes() {
-      java.lang.Object ref = oldPin_;
+        getEncryptedNewPinBytes() {
+      java.lang.Object ref = encryptedNewPin_;
       if (ref instanceof String) {
         com.google.protobuf.ByteString b = 
             com.google.protobuf.ByteString.copyFromUtf8(
                 (java.lang.String) ref);
-        oldPin_ = b;
+        encryptedNewPin_ = b;
         return b;
       } else {
         return (com.google.protobuf.ByteString) ref;
       }
     }
     /**
-     * <code>string old_pin = 3;</code>
-     * @param value The oldPin to set.
+     * <code>string encrypted_new_pin = 3;</code>
+     * @param value The encryptedNewPin to set.
      * @return This builder for chaining.
      */
-    public Builder setOldPin(
+    public Builder setEncryptedNewPin(
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
-      oldPin_ = value;
+      encryptedNewPin_ = value;
       bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
     /**
-     * <code>string old_pin = 3;</code>
+     * <code>string encrypted_new_pin = 3;</code>
      * @return This builder for chaining.
      */
-    public Builder clearOldPin() {
-      oldPin_ = getDefaultInstance().getOldPin();
+    public Builder clearEncryptedNewPin() {
+      encryptedNewPin_ = getDefaultInstance().getEncryptedNewPin();
       bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
     /**
-     * <code>string old_pin = 3;</code>
-     * @param value The bytes for oldPin to set.
+     * <code>string encrypted_new_pin = 3;</code>
+     * @param value The bytes for encryptedNewPin to set.
      * @return This builder for chaining.
      */
-    public Builder setOldPinBytes(
+    public Builder setEncryptedNewPinBytes(
         com.google.protobuf.ByteString value) {
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
-      oldPin_ = value;
+      encryptedNewPin_ = value;
       bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object newPin_ = "";
-    /**
-     * <code>string new_pin = 4;</code>
-     * @return The newPin.
-     */
-    public java.lang.String getNewPin() {
-      java.lang.Object ref = newPin_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        newPin_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string new_pin = 4;</code>
-     * @return The bytes for newPin.
-     */
-    public com.google.protobuf.ByteString
-        getNewPinBytes() {
-      java.lang.Object ref = newPin_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        newPin_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string new_pin = 4;</code>
-     * @param value The newPin to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNewPin(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      newPin_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string new_pin = 4;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNewPin() {
-      newPin_ = getDefaultInstance().getNewPin();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string new_pin = 4;</code>
-     * @param value The bytes for newPin to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNewPinBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      newPin_ = value;
-      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }

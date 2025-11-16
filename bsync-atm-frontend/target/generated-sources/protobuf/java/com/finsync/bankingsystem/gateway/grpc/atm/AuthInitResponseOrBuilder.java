@@ -9,98 +9,112 @@ public interface AuthInitResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>string card_holder_name = 1;</code>
+   * <code>string session_token = 1;</code>
+   * @return The sessionToken.
+   */
+  java.lang.String getSessionToken();
+  /**
+   * <code>string session_token = 1;</code>
+   * @return The bytes for sessionToken.
+   */
+  com.google.protobuf.ByteString
+      getSessionTokenBytes();
+
+  /**
+   * <code>string card_holder_name = 2;</code>
    * @return The cardHolderName.
    */
   java.lang.String getCardHolderName();
   /**
-   * <code>string card_holder_name = 1;</code>
+   * <code>string card_holder_name = 2;</code>
    * @return The bytes for cardHolderName.
    */
   com.google.protobuf.ByteString
       getCardHolderNameBytes();
 
   /**
-   * <code>string account_type = 2;</code>
+   * <code>.atm.AccountType account_type = 3;</code>
+   * @return The enum numeric value on the wire for accountType.
+   */
+  int getAccountTypeValue();
+  /**
+   * <code>.atm.AccountType account_type = 3;</code>
    * @return The accountType.
    */
-  java.lang.String getAccountType();
-  /**
-   * <code>string account_type = 2;</code>
-   * @return The bytes for accountType.
-   */
-  com.google.protobuf.ByteString
-      getAccountTypeBytes();
+  com.finsync.bankingsystem.gateway.grpc.atm.AccountType getAccountType();
 
   /**
-   * <code>string account_number = 3;</code>
+   * <code>string account_number = 4;</code>
    * @return The accountNumber.
    */
   java.lang.String getAccountNumber();
   /**
-   * <code>string account_number = 3;</code>
+   * <code>string account_number = 4;</code>
    * @return The bytes for accountNumber.
    */
   com.google.protobuf.ByteString
       getAccountNumberBytes();
 
   /**
-   * <code>string card_number = 4;</code>
-   * @return The cardNumber.
+   * <code>.atm.CardType card_type = 5;</code>
+   * @return The enum numeric value on the wire for cardType.
    */
-  java.lang.String getCardNumber();
+  int getCardTypeValue();
   /**
-   * <code>string card_number = 4;</code>
-   * @return The bytes for cardNumber.
+   * <code>.atm.CardType card_type = 5;</code>
+   * @return The cardType.
    */
-  com.google.protobuf.ByteString
-      getCardNumberBytes();
+  com.finsync.bankingsystem.gateway.grpc.atm.CardType getCardType();
 
   /**
-   * <code>string expiry_date = 5;</code>
+   * <code>.atm.CardStatus card_status = 6;</code>
+   * @return The enum numeric value on the wire for cardStatus.
+   */
+  int getCardStatusValue();
+  /**
+   * <code>.atm.CardStatus card_status = 6;</code>
+   * @return The cardStatus.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.CardStatus getCardStatus();
+
+  /**
+   * <code>string masked_card_number = 7;</code>
+   * @return The maskedCardNumber.
+   */
+  java.lang.String getMaskedCardNumber();
+  /**
+   * <code>string masked_card_number = 7;</code>
+   * @return The bytes for maskedCardNumber.
+   */
+  com.google.protobuf.ByteString
+      getMaskedCardNumberBytes();
+
+  /**
+   * <code>string expiry_date = 8;</code>
    * @return The expiryDate.
    */
   java.lang.String getExpiryDate();
   /**
-   * <code>string expiry_date = 5;</code>
+   * <code>string expiry_date = 8;</code>
    * @return The bytes for expiryDate.
    */
   com.google.protobuf.ByteString
       getExpiryDateBytes();
 
   /**
-   * <code>string card_status = 6;</code>
-   * @return The cardStatus.
+   * <code>.atm.TransactionStatus status = 9;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  java.lang.String getCardStatus();
+  int getStatusValue();
   /**
-   * <code>string card_status = 6;</code>
-   * @return The bytes for cardStatus.
-   */
-  com.google.protobuf.ByteString
-      getCardStatusBytes();
-
-  /**
-   * <code>string card_type = 7;</code>
-   * @return The cardType.
-   */
-  java.lang.String getCardType();
-  /**
-   * <code>string card_type = 7;</code>
-   * @return The bytes for cardType.
-   */
-  com.google.protobuf.ByteString
-      getCardTypeBytes();
-
-  /**
-   * <code>string status = 8;</code>
+   * <code>.atm.TransactionStatus status = 9;</code>
    * @return The status.
    */
-  java.lang.String getStatus();
+  com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus();
+
   /**
-   * <code>string status = 8;</code>
-   * @return The bytes for status.
+   * <code>int64 session_expires_at = 10;</code>
+   * @return The sessionExpiresAt.
    */
-  com.google.protobuf.ByteString
-      getStatusBytes();
+  long getSessionExpiresAt();
 }

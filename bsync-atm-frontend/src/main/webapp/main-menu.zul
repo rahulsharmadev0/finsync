@@ -1,0 +1,39 @@
+<?page title="${labels.mainmenu.title}" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<zk>
+	<window apply="com.finsync.bsync_atm.ui.pages.MainMenuComposer" height="100%">
+		<!-- header component -->
+		<header id="headerComp"/>
+		
+		<!-- main content -->
+		<div sclass="virtualCardContainer" style="flex-direction:column; gap:50px;">
+			<vlayout>
+				<vbox spacing="5px" align="start">
+					<label id="welcomeLabel" value="${labels.mainmenu.user.welcomeLabel}" sclass="accHolder"/>
+					<label id="accountNumberLabel" value="${labels.mainmenu.user.accountNumberLabel}"/>
+					<label id="cardInfoLabel" value="${labels.mainmenu.user.ifscCodeLabel}"/>
+				</vbox>
+				<vlayout sclass="rounded">
+					<hbox>
+						<button id="depositBtn" label="${labels.mainmenu.actions.cashDepositLabel}" sclass="btn"/>
+						<button id="withdrawBtn" label="${labels.mainmenu.actions.cashWithdrawLabel}" sclass="btn"/>
+						<button id="transferBtn" label="${labels.mainmenu.actions.fundTransferLabel}" sclass="btn"/>
+					</hbox>
+					<hbox>
+						<button id="balanceBtn" label="${labels.mainmenu.actions.balanceInquiryLabel}" sclass="btn"/>
+						<button id="statementBtn" label="${labels.mainmenu.actions.bankStatementLabel}" sclass="btn"/>
+						<button id="pinChangeBtn" label="${labels.mainmenu.actions.pinChangeLabel}" sclass="btn"/>
+					</hbox>
+				</vlayout>
+			</vlayout>
+			<vbox align="center" style="color:white;">
+				<label id="balanceLabel" sclass="accBalance" value="${labels.mainmenu.balance.hiddenValue}"/>
+				<label value="${labels.mainmenu.balance.label}"/>
+				<button id="showBalanceBtn" label="${labels.mainmenu.balance.showLabel}" sclass="textBtn"/>
+			</vbox>
+		</div>
+		
+		<!-- footer component -->
+		<footer id="footerComp"/>
+	</window>
+</zk>

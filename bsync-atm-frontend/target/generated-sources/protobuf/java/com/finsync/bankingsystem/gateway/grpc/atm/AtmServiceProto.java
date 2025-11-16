@@ -16,6 +16,11 @@ public final class AtmServiceProto {
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
   static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_atm_Amount_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_atm_Amount_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_atm_AuthInitRequest_descriptor;
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
@@ -25,26 +30,6 @@ public final class AtmServiceProto {
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_atm_AuthInitResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_atm_PinVerificationRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-      internal_static_atm_PinVerificationRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_atm_PinVerificationResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-      internal_static_atm_PinVerificationResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_atm_SessionEndRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-      internal_static_atm_SessionEndRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_atm_SessionEndResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
-      internal_static_atm_SessionEndResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
     internal_static_atm_WithdrawRequest_descriptor;
   static final 
@@ -95,6 +80,16 @@ public final class AtmServiceProto {
   static final 
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_atm_PinChangeResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_atm_EndSessionRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_atm_EndSessionRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_atm_EndSessionResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
+      internal_static_atm_EndSessionResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -104,170 +99,176 @@ public final class AtmServiceProto {
       descriptor;
   static {
     java.lang.String[] descriptorData = {
-      "\n\021atm_service.proto\022\003atm\"S\n\017AuthInitRequ" +
-      "est\022\016\n\006atm_id\030\001 \001(\t\022\023\n\013card_number\030\002 \001(\t" +
-      "\022\016\n\006expiry\030\003 \001(\t\022\013\n\003cvv\030\004 \001(\t\"\274\001\n\020AuthIn" +
-      "itResponse\022\030\n\020card_holder_name\030\001 \001(\t\022\024\n\014" +
-      "account_type\030\002 \001(\t\022\026\n\016account_number\030\003 \001" +
-      "(\t\022\023\n\013card_number\030\004 \001(\t\022\023\n\013expiry_date\030\005" +
-      " \001(\t\022\023\n\013card_status\030\006 \001(\t\022\021\n\tcard_type\030\007" +
-      " \001(\t\022\016\n\006status\030\010 \001(\t\"Z\n\026PinVerificationR" +
+      "\n\021atm_service.proto\022\003atm\")\n\006Amount\022\r\n\005va" +
+      "lue\030\001 \001(\001\022\020\n\010currency\030\002 \001(\t\"S\n\017AuthInitR" +
       "equest\022\016\n\006atm_id\030\001 \001(\t\022\023\n\013card_number\030\002 " +
-      "\001(\t\022\013\n\003pin\030\003 \001(\t\022\016\n\006expiry\030\004 \001(\t\"\202\001\n\027Pin" +
-      "VerificationResponse\022\025\n\rsession_token\030\001 " +
-      "\001(\t\022\022\n\naccount_id\030\002 \001(\t\022\030\n\020card_holder_n" +
-      "ame\030\003 \001(\t\022\016\n\006status\030\004 \001(\t\022\022\n\nexpires_at\030" +
-      "\005 \001(\003\":\n\021SessionEndRequest\022\025\n\rsession_to" +
-      "ken\030\001 \001(\t\022\016\n\006atm_id\030\002 \001(\t\"5\n\022SessionEndR" +
-      "esponse\022\016\n\006status\030\001 \001(\t\022\017\n\007message\030\002 \001(\t" +
-      "\"a\n\017WithdrawRequest\022\025\n\rsession_token\030\001 \001" +
-      "(\t\022\016\n\006atm_id\030\002 \001(\t\022\016\n\006amount\030\003 \001(\001\022\027\n\017id" +
-      "empotency_key\030\004 \001(\t\"\250\001\n\020WithdrawResponse" +
-      "\022\017\n\007success\030\001 \001(\010\022\026\n\016transaction_id\030\002 \001(" +
-      "\t\022\016\n\006status\030\003 \001(\t\022\017\n\007message\030\004 \001(\t\022\017\n\007ba" +
-      "lance\030\005 \001(\001\022\021\n\ttimestamp\030\006 \001(\003\022\026\n\016accoun" +
-      "t_number\030\007 \001(\t\022\016\n\006amount\030\010 \001(\001\"`\n\016Deposi" +
-      "tRequest\022\025\n\rsession_token\030\001 \001(\t\022\016\n\006atm_i" +
-      "d\030\002 \001(\t\022\016\n\006amount\030\003 \001(\001\022\027\n\017idempotency_k" +
-      "ey\030\004 \001(\t\"\247\001\n\017DepositResponse\022\017\n\007success\030" +
-      "\001 \001(\010\022\026\n\016transaction_id\030\002 \001(\t\022\016\n\006status\030" +
-      "\003 \001(\t\022\017\n\007message\030\004 \001(\t\022\017\n\007balance\030\005 \001(\001\022" +
-      "\021\n\ttimestamp\030\006 \001(\003\022\026\n\016account_number\030\007 \001" +
-      "(\t\022\016\n\006amount\030\010 \001(\001\"\254\001\n\017TransferRequest\022\025" +
-      "\n\rsession_token\030\001 \001(\t\022\016\n\006atm_id\030\002 \001(\t\022 \n" +
-      "\030recipient_account_number\030\003 \001(\t\022\026\n\016recip" +
-      "ient_ifsc\030\004 \001(\t\022\016\n\006amount\030\005 \001(\001\022\017\n\007remar" +
-      "ks\030\006 \001(\t\022\027\n\017idempotency_key\030\007 \001(\t\"\303\001\n\020Tr" +
-      "ansferResponse\022\017\n\007success\030\001 \001(\010\022\026\n\016trans" +
-      "action_id\030\002 \001(\t\022\016\n\006status\030\003 \001(\t\022\017\n\007messa" +
-      "ge\030\004 \001(\t\022\017\n\007balance\030\005 \001(\001\022\021\n\ttimestamp\030\006" +
-      " \001(\003\022\026\n\016sender_account\030\007 \001(\t\022\031\n\021recipien" +
-      "t_account\030\010 \001(\t\022\016\n\006amount\030\t \001(\001\"7\n\016Balan" +
-      "ceRequest\022\025\n\rsession_token\030\001 \001(\t\022\016\n\006atm_" +
-      "id\030\002 \001(\t\"\230\001\n\017BalanceResponse\022\031\n\021availabl" +
-      "e_balance\030\001 \001(\001\022\025\n\rtotal_balance\030\002 \001(\001\022\023" +
-      "\n\013hold_amount\030\003 \001(\001\022\024\n\014account_type\030\004 \001(" +
-      "\t\022\026\n\016account_number\030\005 \001(\t\022\020\n\010currency\030\006 " +
-      "\001(\t\"[\n\020PinChangeRequest\022\025\n\rsession_token" +
-      "\030\001 \001(\t\022\016\n\006atm_id\030\002 \001(\t\022\017\n\007old_pin\030\003 \001(\t\022" +
-      "\017\n\007new_pin\030\004 \001(\t\"E\n\021PinChangeResponse\022\017\n" +
-      "\007success\030\001 \001(\010\022\016\n\006status\030\002 \001(\t\022\017\n\007messag" +
-      "e\030\003 \001(\t2\351\003\n\nAtmService\0227\n\010InitAuth\022\024.atm" +
-      ".AuthInitRequest\032\025.atm.AuthInitResponse\022" +
-      "F\n\tVerifyPin\022\033.atm.PinVerificationReques" +
-      "t\032\034.atm.PinVerificationResponse\022=\n\nEndSe" +
-      "ssion\022\026.atm.SessionEndRequest\032\027.atm.Sess" +
-      "ionEndResponse\0227\n\010Withdraw\022\024.atm.Withdra" +
-      "wRequest\032\025.atm.WithdrawResponse\0224\n\007Depos" +
-      "it\022\023.atm.DepositRequest\032\024.atm.DepositRes" +
-      "ponse\0227\n\010Transfer\022\024.atm.TransferRequest\032" +
-      "\025.atm.TransferResponse\0227\n\nGetBalance\022\023.a" +
-      "tm.BalanceRequest\032\024.atm.BalanceResponse\022" +
-      ":\n\tChangePin\022\025.atm.PinChangeRequest\032\026.at" +
-      "m.PinChangeResponseB?\n*com.finsync.banki" +
-      "ngsystem.gateway.grpc.atmB\017AtmServicePro" +
-      "toP\001b\006proto3"
+      "\001(\t\022\016\n\006expiry\030\003 \001(\t\022\013\n\003cvv\030\004 \001(\t\"\300\002\n\020Aut" +
+      "hInitResponse\022\025\n\rsession_token\030\001 \001(\t\022\030\n\020" +
+      "card_holder_name\030\002 \001(\t\022&\n\014account_type\030\003" +
+      " \001(\0162\020.atm.AccountType\022\026\n\016account_number" +
+      "\030\004 \001(\t\022 \n\tcard_type\030\005 \001(\0162\r.atm.CardType" +
+      "\022$\n\013card_status\030\006 \001(\0162\017.atm.CardStatus\022\032" +
+      "\n\022masked_card_number\030\007 \001(\t\022\023\n\013expiry_dat" +
+      "e\030\010 \001(\t\022&\n\006status\030\t \001(\0162\026.atm.Transactio" +
+      "nStatus\022\032\n\022session_expires_at\030\n \001(\003\"u\n\017W" +
+      "ithdrawRequest\022\025\n\rsession_token\030\001 \001(\t\022\033\n" +
+      "\006amount\030\002 \001(\0132\013.atm.Amount\022\027\n\017idempotenc" +
+      "y_key\030\003 \001(\t\022\025\n\rencrypted_pin\030\004 \001(\t\"\302\001\n\020W" +
+      "ithdrawResponse\022&\n\006status\030\001 \001(\0162\026.atm.Tr" +
+      "ansactionStatus\022\026\n\016transaction_id\030\002 \001(\t\022" +
+      "\021\n\ttimestamp\030\003 \001(\003\022\034\n\007balance\030\004 \001(\0132\013.at" +
+      "m.Amount\022\026\n\016account_number\030\005 \001(\t\022%\n\020with" +
+      "drawn_amount\030\006 \001(\0132\013.atm.Amount\"t\n\016Depos" +
+      "itRequest\022\025\n\rsession_token\030\001 \001(\t\022\033\n\006amou" +
+      "nt\030\002 \001(\0132\013.atm.Amount\022\027\n\017idempotency_key" +
+      "\030\003 \001(\t\022\025\n\rencrypted_pin\030\004 \001(\t\"\277\001\n\017Deposi" +
+      "tResponse\022&\n\006status\030\001 \001(\0162\026.atm.Transact" +
+      "ionStatus\022\026\n\016transaction_id\030\002 \001(\t\022\021\n\ttim" +
+      "estamp\030\003 \001(\003\022\034\n\007balance\030\004 \001(\0132\013.atm.Amou" +
+      "nt\022\026\n\016account_number\030\005 \001(\t\022#\n\016deposit_am" +
+      "ount\030\006 \001(\0132\013.atm.Amount\"\300\001\n\017TransferRequ" +
+      "est\022\025\n\rsession_token\030\001 \001(\t\022 \n\030recipient_" +
+      "account_number\030\002 \001(\t\022\026\n\016recipient_ifsc\030\003" +
+      " \001(\t\022\033\n\006amount\030\004 \001(\0132\013.atm.Amount\022\017\n\007rem" +
+      "arks\030\005 \001(\t\022\027\n\017idempotency_key\030\006 \001(\t\022\025\n\re" +
+      "ncrypted_pin\030\007 \001(\t\"\337\001\n\020TransferResponse\022" +
+      "&\n\006status\030\001 \001(\0162\026.atm.TransactionStatus\022" +
+      "\026\n\016transaction_id\030\002 \001(\t\022\021\n\ttimestamp\030\003 \001" +
+      "(\003\022\034\n\007balance\030\004 \001(\0132\013.atm.Amount\022\026\n\016send" +
+      "er_account\030\005 \001(\t\022\031\n\021recipient_account\030\006 " +
+      "\001(\t\022\'\n\022transferred_amount\030\007 \001(\0132\013.atm.Am" +
+      "ount\">\n\016BalanceRequest\022\025\n\rsession_token\030" +
+      "\001 \001(\t\022\025\n\rencrypted_pin\030\002 \001(\t\"\277\001\n\017Balance" +
+      "Response\022&\n\021available_balance\030\001 \001(\0132\013.at" +
+      "m.Amount\022\"\n\rtotal_balance\030\002 \001(\0132\013.atm.Am" +
+      "ount\022 \n\013hold_amount\030\003 \001(\0132\013.atm.Amount\022&" +
+      "\n\014account_type\030\004 \001(\0162\020.atm.AccountType\022\026" +
+      "\n\016account_number\030\005 \001(\t\"_\n\020PinChangeReque" +
+      "st\022\025\n\rsession_token\030\001 \001(\t\022\031\n\021encrypted_o" +
+      "ld_pin\030\002 \001(\t\022\031\n\021encrypted_new_pin\030\003 \001(\t\"" +
+      "L\n\021PinChangeResponse\022&\n\006status\030\001 \001(\0162\026.a" +
+      "tm.TransactionStatus\022\017\n\007message\030\002 \001(\t\"*\n" +
+      "\021EndSessionRequest\022\025\n\rsession_token\030\001 \001(" +
+      "\t\"M\n\022EndSessionResponse\022&\n\006status\030\001 \001(\0162" +
+      "\026.atm.TransactionStatus\022\017\n\007message\030\002 \001(\t" +
+      "*<\n\010CardType\022\031\n\025CARD_TYPE_UNSPECIFIED\020\000\022" +
+      "\n\n\006CREDIT\020\001\022\t\n\005DEBIT\020\002*\202\001\n\nCardStatus\022\033\n" +
+      "\027CARD_STATUS_UNSPECIFIED\020\000\022\n\n\006ACTIVE\020\001\022\r" +
+      "\n\tSUSPENDED\020\002\022\n\n\006CLOSED\020\003\022\013\n\007EXPIRED\020\004\022\013" +
+      "\n\007BLOCKED\020\005\022\026\n\022PENDING_ACTIVATION\020\006*Q\n\013A" +
+      "ccountType\022\034\n\030ACCOUNT_TYPE_UNSPECIFIED\020\000" +
+      "\022\013\n\007SAVINGS\020\001\022\013\n\007CURRENT\020\002\022\n\n\006SALARY\020\003*\207" +
+      "\001\n\021TransactionStatus\022\"\n\036TRANSACTION_STAT" +
+      "US_UNSPECIFIED\020\000\022\013\n\007PENDING\020\001\022\014\n\010APPROVE" +
+      "D\020\002\022\014\n\010DECLINED\020\003\022\n\n\006FAILED\020\004\022\014\n\010REVERSE" +
+      "D\020\005\022\013\n\007FLAGGED\020\0062\241\003\n\nAtmService\0227\n\010InitA" +
+      "uth\022\024.atm.AuthInitRequest\032\025.atm.AuthInit" +
+      "Response\0227\n\010Withdraw\022\024.atm.WithdrawReque" +
+      "st\032\025.atm.WithdrawResponse\0224\n\007Deposit\022\023.a" +
+      "tm.DepositRequest\032\024.atm.DepositResponse\022" +
+      "7\n\010Transfer\022\024.atm.TransferRequest\032\025.atm." +
+      "TransferResponse\0227\n\nGetBalance\022\023.atm.Bal" +
+      "anceRequest\032\024.atm.BalanceResponse\022:\n\tCha" +
+      "ngePin\022\025.atm.PinChangeRequest\032\026.atm.PinC" +
+      "hangeResponse\022=\n\nEndSession\022\026.atm.EndSes" +
+      "sionRequest\032\027.atm.EndSessionResponseB?\n*" +
+      "com.finsync.bankingsystem.gateway.grpc.a" +
+      "tmB\017AtmServiceProtoP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
         });
-    internal_static_atm_AuthInitRequest_descriptor =
+    internal_static_atm_Amount_descriptor =
       getDescriptor().getMessageTypes().get(0);
+    internal_static_atm_Amount_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_atm_Amount_descriptor,
+        new java.lang.String[] { "Value", "Currency", });
+    internal_static_atm_AuthInitRequest_descriptor =
+      getDescriptor().getMessageTypes().get(1);
     internal_static_atm_AuthInitRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_AuthInitRequest_descriptor,
         new java.lang.String[] { "AtmId", "CardNumber", "Expiry", "Cvv", });
     internal_static_atm_AuthInitResponse_descriptor =
-      getDescriptor().getMessageTypes().get(1);
+      getDescriptor().getMessageTypes().get(2);
     internal_static_atm_AuthInitResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_AuthInitResponse_descriptor,
-        new java.lang.String[] { "CardHolderName", "AccountType", "AccountNumber", "CardNumber", "ExpiryDate", "CardStatus", "CardType", "Status", });
-    internal_static_atm_PinVerificationRequest_descriptor =
-      getDescriptor().getMessageTypes().get(2);
-    internal_static_atm_PinVerificationRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
-        internal_static_atm_PinVerificationRequest_descriptor,
-        new java.lang.String[] { "AtmId", "CardNumber", "Pin", "Expiry", });
-    internal_static_atm_PinVerificationResponse_descriptor =
-      getDescriptor().getMessageTypes().get(3);
-    internal_static_atm_PinVerificationResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
-        internal_static_atm_PinVerificationResponse_descriptor,
-        new java.lang.String[] { "SessionToken", "AccountId", "CardHolderName", "Status", "ExpiresAt", });
-    internal_static_atm_SessionEndRequest_descriptor =
-      getDescriptor().getMessageTypes().get(4);
-    internal_static_atm_SessionEndRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
-        internal_static_atm_SessionEndRequest_descriptor,
-        new java.lang.String[] { "SessionToken", "AtmId", });
-    internal_static_atm_SessionEndResponse_descriptor =
-      getDescriptor().getMessageTypes().get(5);
-    internal_static_atm_SessionEndResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
-        internal_static_atm_SessionEndResponse_descriptor,
-        new java.lang.String[] { "Status", "Message", });
+        new java.lang.String[] { "SessionToken", "CardHolderName", "AccountType", "AccountNumber", "CardType", "CardStatus", "MaskedCardNumber", "ExpiryDate", "Status", "SessionExpiresAt", });
     internal_static_atm_WithdrawRequest_descriptor =
-      getDescriptor().getMessageTypes().get(6);
+      getDescriptor().getMessageTypes().get(3);
     internal_static_atm_WithdrawRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_WithdrawRequest_descriptor,
-        new java.lang.String[] { "SessionToken", "AtmId", "Amount", "IdempotencyKey", });
+        new java.lang.String[] { "SessionToken", "Amount", "IdempotencyKey", "EncryptedPin", });
     internal_static_atm_WithdrawResponse_descriptor =
-      getDescriptor().getMessageTypes().get(7);
+      getDescriptor().getMessageTypes().get(4);
     internal_static_atm_WithdrawResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_WithdrawResponse_descriptor,
-        new java.lang.String[] { "Success", "TransactionId", "Status", "Message", "Balance", "Timestamp", "AccountNumber", "Amount", });
+        new java.lang.String[] { "Status", "TransactionId", "Timestamp", "Balance", "AccountNumber", "WithdrawnAmount", });
     internal_static_atm_DepositRequest_descriptor =
-      getDescriptor().getMessageTypes().get(8);
+      getDescriptor().getMessageTypes().get(5);
     internal_static_atm_DepositRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_DepositRequest_descriptor,
-        new java.lang.String[] { "SessionToken", "AtmId", "Amount", "IdempotencyKey", });
+        new java.lang.String[] { "SessionToken", "Amount", "IdempotencyKey", "EncryptedPin", });
     internal_static_atm_DepositResponse_descriptor =
-      getDescriptor().getMessageTypes().get(9);
+      getDescriptor().getMessageTypes().get(6);
     internal_static_atm_DepositResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_DepositResponse_descriptor,
-        new java.lang.String[] { "Success", "TransactionId", "Status", "Message", "Balance", "Timestamp", "AccountNumber", "Amount", });
+        new java.lang.String[] { "Status", "TransactionId", "Timestamp", "Balance", "AccountNumber", "DepositAmount", });
     internal_static_atm_TransferRequest_descriptor =
-      getDescriptor().getMessageTypes().get(10);
+      getDescriptor().getMessageTypes().get(7);
     internal_static_atm_TransferRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_TransferRequest_descriptor,
-        new java.lang.String[] { "SessionToken", "AtmId", "RecipientAccountNumber", "RecipientIfsc", "Amount", "Remarks", "IdempotencyKey", });
+        new java.lang.String[] { "SessionToken", "RecipientAccountNumber", "RecipientIfsc", "Amount", "Remarks", "IdempotencyKey", "EncryptedPin", });
     internal_static_atm_TransferResponse_descriptor =
-      getDescriptor().getMessageTypes().get(11);
+      getDescriptor().getMessageTypes().get(8);
     internal_static_atm_TransferResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_TransferResponse_descriptor,
-        new java.lang.String[] { "Success", "TransactionId", "Status", "Message", "Balance", "Timestamp", "SenderAccount", "RecipientAccount", "Amount", });
+        new java.lang.String[] { "Status", "TransactionId", "Timestamp", "Balance", "SenderAccount", "RecipientAccount", "TransferredAmount", });
     internal_static_atm_BalanceRequest_descriptor =
-      getDescriptor().getMessageTypes().get(12);
+      getDescriptor().getMessageTypes().get(9);
     internal_static_atm_BalanceRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_BalanceRequest_descriptor,
-        new java.lang.String[] { "SessionToken", "AtmId", });
+        new java.lang.String[] { "SessionToken", "EncryptedPin", });
     internal_static_atm_BalanceResponse_descriptor =
-      getDescriptor().getMessageTypes().get(13);
+      getDescriptor().getMessageTypes().get(10);
     internal_static_atm_BalanceResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_BalanceResponse_descriptor,
-        new java.lang.String[] { "AvailableBalance", "TotalBalance", "HoldAmount", "AccountType", "AccountNumber", "Currency", });
+        new java.lang.String[] { "AvailableBalance", "TotalBalance", "HoldAmount", "AccountType", "AccountNumber", });
     internal_static_atm_PinChangeRequest_descriptor =
-      getDescriptor().getMessageTypes().get(14);
+      getDescriptor().getMessageTypes().get(11);
     internal_static_atm_PinChangeRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_PinChangeRequest_descriptor,
-        new java.lang.String[] { "SessionToken", "AtmId", "OldPin", "NewPin", });
+        new java.lang.String[] { "SessionToken", "EncryptedOldPin", "EncryptedNewPin", });
     internal_static_atm_PinChangeResponse_descriptor =
-      getDescriptor().getMessageTypes().get(15);
+      getDescriptor().getMessageTypes().get(12);
     internal_static_atm_PinChangeResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_PinChangeResponse_descriptor,
-        new java.lang.String[] { "Success", "Status", "Message", });
+        new java.lang.String[] { "Status", "Message", });
+    internal_static_atm_EndSessionRequest_descriptor =
+      getDescriptor().getMessageTypes().get(13);
+    internal_static_atm_EndSessionRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_atm_EndSessionRequest_descriptor,
+        new java.lang.String[] { "SessionToken", });
+    internal_static_atm_EndSessionResponse_descriptor =
+      getDescriptor().getMessageTypes().get(14);
+    internal_static_atm_EndSessionResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
+        internal_static_atm_EndSessionResponse_descriptor,
+        new java.lang.String[] { "Status", "Message", });
   }
 
   // @@protoc_insertion_point(outer_class_scope)

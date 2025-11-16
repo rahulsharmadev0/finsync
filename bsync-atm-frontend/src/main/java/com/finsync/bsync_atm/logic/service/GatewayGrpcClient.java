@@ -9,363 +9,171 @@ import io.grpc.ManagedChannelBuilder;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 
-import java.math.BigDecimal;
-import java.util.concurrent.TimeUnit;
-
 /**
- * gRPC Client for Gateway API communication.
- * Handles all gRPC calls to the backend gateway service.
- * Replaces HTTP REST communication with high-performance gRPC.
+ * gRPC client for Gateway service - communicates with banking backend.
+ * Uses proto-generated request/response classes directly (no DTOs).
  */
 public class GatewayGrpcClient {
     
     private static GatewayGrpcClient instance;
-    
     private final ManagedChannel channel;
     private final AtmServiceGrpc.AtmServiceBlockingStub blockingStub;
-    private final AtmConfig config;
-    
+
     private GatewayGrpcClient() {
-        this.config = AtmConfig.getInstance();
-        
-        // Create gRPC channel
+        AtmConfig config = AtmConfig.getInstance();
         this.channel = ManagedChannelBuilder
             .forAddress(config.getGrpcHost(), config.getGrpcPort())
-            .usePlaintext() // TODO: Use TLS in production
+            .usePlaintext()
             .build();
-        
-        // Create blocking stub for synchronous calls
         this.blockingStub = AtmServiceGrpc.newBlockingStub(channel);
     }
-    
+
     public static synchronized GatewayGrpcClient getInstance() {
         if (instance == null) {
             instance = new GatewayGrpcClient();
         }
         return instance;
     }
-    
+
     /**
-     * Step 1: Initialize authentication - validate card details
+     * Initialize authentication - verify card details and get session token.
+     * @param request AuthInitRequest with card details
+     * @return AuthInitResponse with session token and card/account info
+     * @throws AuthenticationException if card is invalid
+     * @throws NetworkException if connection fails
      */
-    public AuthInitResponseDTO initAuth(AuthInitRequestDTO request) throws NetworkException, AuthenticationException {
+    public AuthInitResponse initAuth(AuthInitRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            AuthInitRequest grpcRequest = AuthInitRequest.newBuilder()
-                .setAtmId(request.atmId())
-                .setCardNumber(request.cardNumber())
-                .setExpiry(request.expiryDate())
-                .setCvv(request.cvv())
-                .build();
-            
-            // Call gRPC service
-            AuthInitResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .initAuth(grpcRequest);
-            
-            // Convert gRPC response to DTO - check status field
-            boolean success = "SUCCESS".equalsIgnoreCase(grpcResponse.getStatus());
-            if (success) {
-                return new AuthInitResponseDTO(
-                    success,
-                    grpcResponse.getCardHolderName(),
-                    grpcResponse.getAccountNumber(),
-                    grpcResponse.getCardNumber()
-                );
-            } else {
-                throw new AuthenticationException("Card validation failed: " + grpcResponse.getStatus());
-            }
-            
+            return blockingStub.initAuth(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "authentication initialization");
+            handleGrpcException(e);
+            return null; // Never reached
         }
     }
-    
+
     /**
-     * Step 2: Verify PIN and create session
+     * Get account balance.
+     * @param request BalanceRequest with session token and encrypted PIN
+     * @return BalanceResponse with balance amounts
+     * @throws AuthenticationException if session invalid or PIN incorrect
+     * @throws NetworkException if connection fails
      */
-    public PinVerificationResponseDTO verifyPin(PinVerificationRequestDTO request) throws NetworkException, AuthenticationException {
+    public BalanceResponse getBalance(BalanceRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            PinVerificationRequest grpcRequest = PinVerificationRequest.newBuilder()
-                .setAtmId(request.atmId())
-                .setCardNumber(request.cardNumber())
-                .setPin(request.encryptedPin())
-                .setExpiry(request.expiry())
-                .build();
-            
-            // Call gRPC service
-            PinVerificationResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .verifyPin(grpcRequest);
-            
-            // Convert gRPC response to DTO - check status field
-            boolean success = "SUCCESS".equalsIgnoreCase(grpcResponse.getStatus());
-            if (success) {
-                return new PinVerificationResponseDTO(
-                    success,
-                    "PIN verified successfully",
-                    grpcResponse.getSessionToken(),
-                    grpcResponse.getCardHolderName(),
-                    grpcResponse.getAccountId()
-                );
-            } else {
-                throw new AuthenticationException("PIN verification failed: " + grpcResponse.getStatus());
-            }
-            
+            return blockingStub.getBalance(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "PIN verification");
+            handleGrpcException(e);
+            return null;
         }
     }
-    
+
     /**
-     * Step 3: Get account balance
+     * Withdraw cash.
+     * @param request WithdrawRequest with session token, encrypted PIN, and amount
+     * @return WithdrawResponse with transaction status and details
+     * @throws AuthenticationException if session invalid or PIN incorrect
+     * @throws NetworkException if connection fails
      */
-    public BalanceResponseDTO getBalance(BalanceRequestDTO request) throws NetworkException, AuthenticationException {
+    public WithdrawResponse withdraw(WithdrawRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            BalanceRequest grpcRequest = BalanceRequest.newBuilder()
-                .setSessionToken(request.sessionToken())
-                .setAtmId(request.atmId())
-                .build();
-            
-            // Call gRPC service
-            BalanceResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .getBalance(grpcRequest);
-            
-            // Convert gRPC response to DTO
-            return new BalanceResponseDTO(
-                true,
-                "Balance retrieved successfully",
-                BigDecimal.valueOf(grpcResponse.getAvailableBalance()),
-                BigDecimal.valueOf(grpcResponse.getTotalBalance()),
-                grpcResponse.getAccountNumber()
-            );
-            
+            return blockingStub.withdraw(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "balance inquiry");
+            handleGrpcException(e);
+            return null;
         }
     }
-    
+
     /**
-     * Step 4: Withdraw cash
+     * Deposit cash.
+     * @param request DepositRequest with session token, encrypted PIN, and amount
+     * @return DepositResponse with transaction status and details
+     * @throws AuthenticationException if session invalid or PIN incorrect
+     * @throws NetworkException if connection fails
      */
-    public WithdrawResponseDTO withdraw(WithdrawRequestDTO request) throws NetworkException, AuthenticationException {
+    public DepositResponse deposit(DepositRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            WithdrawRequest grpcRequest = WithdrawRequest.newBuilder()
-                .setSessionToken(request.sessionToken())
-                .setAtmId(request.atmId())
-                .setAmount(request.amount().doubleValue())
-                .setIdempotencyKey(request.idempotencyKey())
-                .build();
-            
-            // Call gRPC service
-            WithdrawResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .withdraw(grpcRequest);
-            
-            // Convert gRPC response to DTO
-            if (grpcResponse.getSuccess()) {
-                return new WithdrawResponseDTO(
-                    grpcResponse.getSuccess(),
-                    grpcResponse.getMessage(),
-                    grpcResponse.getTransactionId(),
-                    BigDecimal.valueOf(grpcResponse.getBalance())
-                );
-            } else {
-                throw new AuthenticationException(grpcResponse.getMessage());
-            }
-            
+            return blockingStub.deposit(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "withdrawal");
+            handleGrpcException(e);
+            return null;
         }
     }
-    
+
     /**
-     * Step 5: Deposit cash
+     * Transfer funds to another account.
+     * @param request TransferRequest with session token, encrypted PIN, target account, and amount
+     * @return TransferResponse with transaction status and details
+     * @throws AuthenticationException if session invalid or PIN incorrect
+     * @throws NetworkException if connection fails
      */
-    public DepositResponseDTO deposit(DepositRequestDTO request) throws NetworkException, AuthenticationException {
+    public TransferResponse transfer(TransferRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            DepositRequest grpcRequest = DepositRequest.newBuilder()
-                .setSessionToken(request.sessionToken())
-                .setAtmId(request.atmId())
-                .setAmount(request.amount().doubleValue())
-                .setIdempotencyKey(request.idempotencyKey())
-                .build();
-            
-            // Call gRPC service
-            DepositResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .deposit(grpcRequest);
-            
-            // Convert gRPC response to DTO
-            if (grpcResponse.getSuccess()) {
-                return new DepositResponseDTO(
-                    grpcResponse.getSuccess(),
-                    grpcResponse.getMessage(),
-                    grpcResponse.getTransactionId(),
-                    BigDecimal.valueOf(grpcResponse.getBalance())
-                );
-            } else {
-                throw new AuthenticationException(grpcResponse.getMessage());
-            }
-            
+            return blockingStub.transfer(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "deposit");
+            handleGrpcException(e);
+            return null;
         }
     }
-    
+
     /**
-     * Step 6: Transfer funds
+     * Change PIN.
+     * @param request PinChangeRequest with session token, old PIN, and new PIN
+     * @return PinChangeResponse with operation status
+     * @throws AuthenticationException if session invalid or old PIN incorrect
+     * @throws NetworkException if connection fails
      */
-    public TransferResponseDTO transfer(TransferRequestDTO request) throws NetworkException, AuthenticationException {
+    public PinChangeResponse changePin(PinChangeRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            TransferRequest grpcRequest = TransferRequest.newBuilder()
-                .setSessionToken(request.sessionToken())
-                .setAtmId(request.atmId())
-                .setRecipientAccountNumber(request.recipientAccountNumber())
-                .setRecipientIfsc(request.recipientIfsc())
-                .setAmount(request.amount().doubleValue())
-                .setRemarks(request.remarks())
-                .setIdempotencyKey(request.idempotencyKey())
-                .build();
-            
-            // Call gRPC service
-            TransferResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .transfer(grpcRequest);
-            
-            // Convert gRPC response to DTO
-            if (grpcResponse.getSuccess()) {
-                return new TransferResponseDTO(
-                    grpcResponse.getSuccess(),
-                    grpcResponse.getMessage(),
-                    grpcResponse.getTransactionId(),
-                    BigDecimal.valueOf(grpcResponse.getBalance())
-                );
-            } else {
-                throw new AuthenticationException(grpcResponse.getMessage());
-            }
-            
+            return blockingStub.changePin(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "transfer");
+            handleGrpcException(e);
+            return null;
         }
     }
-    
+
     /**
-     * Step 7: Change PIN
+     * End ATM session.
+     * @param request EndSessionRequest with session token
+     * @return EndSessionResponse confirming session end
+     * @throws NetworkException if connection fails
      */
-    public PinChangeResponseDTO changePin(PinChangeRequestDTO request) throws NetworkException, AuthenticationException {
+    public EndSessionResponse endSession(EndSessionRequest request) throws AuthenticationException, NetworkException {
         try {
-            // Build gRPC request
-            PinChangeRequest grpcRequest = PinChangeRequest.newBuilder()
-                .setSessionToken(request.sessionToken())
-                .setAtmId(request.atmId())
-                .setOldPin(request.oldPin())
-                .setNewPin(request.newPin())
-                .build();
-            
-            // Call gRPC service
-            PinChangeResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .changePin(grpcRequest);
-            
-            // Convert gRPC response to DTO
-            if (grpcResponse.getSuccess()) {
-                return new PinChangeResponseDTO(
-                    grpcResponse.getSuccess(),
-                    grpcResponse.getMessage()
-                );
-            } else {
-                throw new AuthenticationException(grpcResponse.getMessage());
-            }
-            
+            return blockingStub.endSession(request);
         } catch (StatusRuntimeException e) {
-            throw handleGrpcException(e, "PIN change");
+            handleGrpcException(e);
+            return null;
         }
     }
-    
+
     /**
-     * End ATM session
+     * Handle gRPC exceptions and convert to application exceptions.
      */
-    public SessionEndResponseDTO endSession(SessionEndRequestDTO request) throws NetworkException {
-        try {
-            // Build gRPC request
-            SessionEndRequest grpcRequest = SessionEndRequest.newBuilder()
-                .setSessionToken(request.sessionToken())
-                .setAtmId(request.atmId())
-                .build();
-            
-            // Call gRPC service
-            SessionEndResponse grpcResponse = blockingStub
-                .withDeadlineAfter(config.getApiTimeout(), TimeUnit.SECONDS)
-                .endSession(grpcRequest);
-            
-            // Convert gRPC response to DTO - check status field
-            boolean success = "SUCCESS".equalsIgnoreCase(grpcResponse.getStatus());
-            return new SessionEndResponseDTO(
-                success,
-                grpcResponse.getMessage()
-            );
-            
-        } catch (StatusRuntimeException e) {
-            // Don't throw exception on session end errors, just log
-            System.err.println("Error ending session: " + e.getMessage());
-            return new SessionEndResponseDTO(false, "Session end failed");
+    private void handleGrpcException(StatusRuntimeException e) throws AuthenticationException, NetworkException {
+        Status status = e.getStatus();
+        String description = status.getDescription() != null ? status.getDescription() : "Unknown error";
+
+        switch (status.getCode()) {
+            case UNAUTHENTICATED:
+            case PERMISSION_DENIED:
+            case INVALID_ARGUMENT:
+                throw new AuthenticationException(description);
+            case UNAVAILABLE:
+            case DEADLINE_EXCEEDED:
+                throw new NetworkException("Service unavailable: " + description);
+            case INTERNAL:
+                throw new NetworkException("Internal server error: " + description);
+            default:
+                throw new NetworkException("gRPC error: " + description);
         }
     }
-    
+
     /**
-     * Handle gRPC exceptions and convert to application exceptions
+     * Shutdown the gRPC channel.
      */
-    private NetworkException handleGrpcException(StatusRuntimeException e, String operation) {
-        Status.Code code = e.getStatus().getCode();
-        String message = e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "";
-        
-        return switch (code) {
-            case UNAVAILABLE -> new NetworkException("Gateway service unavailable during " + operation, e);
-            case DEADLINE_EXCEEDED -> new NetworkException("Request timeout during " + operation, e);
-            case UNAUTHENTICATED, PERMISSION_DENIED -> 
-                new NetworkException("Authentication failed during " + operation, e);
-            case INVALID_ARGUMENT -> new NetworkException("Invalid request during " + operation + ": " + message, e);
-            default -> new NetworkException("Network error during " + operation + ": " + message, e);
-        };
+    public void shutdown() {
+        if (channel != null && !channel.isShutdown()) {
+            channel.shutdown();
+        }
     }
-    
-    /**
-     * Shutdown the gRPC channel gracefully
-     */
-    public void shutdown() throws InterruptedException {
-        channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
-    }
-    
-    // ============= DTO Classes =============
-    
-    public record AuthInitRequestDTO(String atmId, String cardNumber, String expiryDate, String cvv) {}
-    public record AuthInitResponseDTO(boolean success, String cardHolderName, String accountNumber, String cardNumber) {}
-    
-    public record PinVerificationRequestDTO(String atmId, String cardNumber, String encryptedPin, String expiry) {}
-    public record PinVerificationResponseDTO(boolean success, String message, String sessionToken, String cardHolderName, String accountNumber) {}
-    
-    public record BalanceRequestDTO(String sessionToken, String atmId) {}
-    public record BalanceResponseDTO(boolean success, String message, BigDecimal availableBalance, BigDecimal totalBalance, String accountNumber) {}
-    
-    public record WithdrawRequestDTO(String sessionToken, String atmId, BigDecimal amount, String idempotencyKey) {}
-    public record WithdrawResponseDTO(boolean success, String message, String transactionId, BigDecimal newBalance) {}
-    
-    public record DepositRequestDTO(String sessionToken, String atmId, BigDecimal amount, String idempotencyKey) {}
-    public record DepositResponseDTO(boolean success, String message, String transactionId, BigDecimal newBalance) {}
-    
-    public record TransferRequestDTO(String sessionToken, String atmId, String recipientAccountNumber, String recipientIfsc, BigDecimal amount, String remarks, String idempotencyKey) {}
-    public record TransferResponseDTO(boolean success, String message, String transactionId, BigDecimal newBalance) {}
-    
-    public record PinChangeRequestDTO(String sessionToken, String atmId, String oldPin, String newPin) {}
-    public record PinChangeResponseDTO(boolean success, String message) {}
-    
-    public record SessionEndRequestDTO(String sessionToken, String atmId) {}
-    public record SessionEndResponseDTO(boolean success, String message) {}
 }

@@ -9,30 +9,23 @@ public interface PinChangeResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>bool success = 1;</code>
-   * @return The success.
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  boolean getSuccess();
-
+  int getStatusValue();
   /**
-   * <code>string status = 2;</code>
+   * <code>.atm.TransactionStatus status = 1;</code>
    * @return The status.
    */
-  java.lang.String getStatus();
-  /**
-   * <code>string status = 2;</code>
-   * @return The bytes for status.
-   */
-  com.google.protobuf.ByteString
-      getStatusBytes();
+  com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus();
 
   /**
-   * <code>string message = 3;</code>
+   * <code>string message = 2;</code>
    * @return The message.
    */
   java.lang.String getMessage();
   /**
-   * <code>string message = 3;</code>
+   * <code>string message = 2;</code>
    * @return The bytes for message.
    */
   com.google.protobuf.ByteString

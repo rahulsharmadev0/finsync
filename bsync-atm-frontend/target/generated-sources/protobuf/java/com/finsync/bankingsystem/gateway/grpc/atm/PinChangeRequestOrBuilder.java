@@ -21,38 +21,26 @@ public interface PinChangeRequestOrBuilder extends
       getSessionTokenBytes();
 
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The atmId.
+   * <code>string encrypted_old_pin = 2;</code>
+   * @return The encryptedOldPin.
    */
-  java.lang.String getAtmId();
+  java.lang.String getEncryptedOldPin();
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The bytes for atmId.
+   * <code>string encrypted_old_pin = 2;</code>
+   * @return The bytes for encryptedOldPin.
    */
   com.google.protobuf.ByteString
-      getAtmIdBytes();
+      getEncryptedOldPinBytes();
 
   /**
-   * <code>string old_pin = 3;</code>
-   * @return The oldPin.
+   * <code>string encrypted_new_pin = 3;</code>
+   * @return The encryptedNewPin.
    */
-  java.lang.String getOldPin();
+  java.lang.String getEncryptedNewPin();
   /**
-   * <code>string old_pin = 3;</code>
-   * @return The bytes for oldPin.
+   * <code>string encrypted_new_pin = 3;</code>
+   * @return The bytes for encryptedNewPin.
    */
   com.google.protobuf.ByteString
-      getOldPinBytes();
-
-  /**
-   * <code>string new_pin = 4;</code>
-   * @return The newPin.
-   */
-  java.lang.String getNewPin();
-  /**
-   * <code>string new_pin = 4;</code>
-   * @return The bytes for newPin.
-   */
-  com.google.protobuf.ByteString
-      getNewPinBytes();
+      getEncryptedNewPinBytes();
 }

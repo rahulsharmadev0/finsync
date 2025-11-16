@@ -5,6 +5,11 @@
 package com.finsync.bankingsystem.gateway.grpc.atm;
 
 /**
+ * <pre>
+ * Response returned after validating card details.
+ * Contains session_token, session_expires_at and card/account info.
+ * </pre>
+ *
  * Protobuf type {@code atm.AuthInitResponse}
  */
 public final class AuthInitResponse extends
@@ -17,14 +22,15 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private AuthInitResponse() {
+    sessionToken_ = "";
     cardHolderName_ = "";
-    accountType_ = "";
+    accountType_ = 0;
     accountNumber_ = "";
-    cardNumber_ = "";
+    cardType_ = 0;
+    cardStatus_ = 0;
+    maskedCardNumber_ = "";
     expiryDate_ = "";
-    cardStatus_ = "";
-    cardType_ = "";
-    status_ = "";
+    status_ = 0;
   }
 
   @java.lang.Override
@@ -47,11 +53,50 @@ private static final long serialVersionUID = 0L;
             com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse.class, com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse.Builder.class);
   }
 
-  public static final int CARD_HOLDER_NAME_FIELD_NUMBER = 1;
+  public static final int SESSION_TOKEN_FIELD_NUMBER = 1;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object sessionToken_ = "";
+  /**
+   * <code>string session_token = 1;</code>
+   * @return The sessionToken.
+   */
+  @java.lang.Override
+  public java.lang.String getSessionToken() {
+    java.lang.Object ref = sessionToken_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      sessionToken_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string session_token = 1;</code>
+   * @return The bytes for sessionToken.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getSessionTokenBytes() {
+    java.lang.Object ref = sessionToken_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      sessionToken_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
+  public static final int CARD_HOLDER_NAME_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
   private volatile java.lang.Object cardHolderName_ = "";
   /**
-   * <code>string card_holder_name = 1;</code>
+   * <code>string card_holder_name = 2;</code>
    * @return The cardHolderName.
    */
   @java.lang.Override
@@ -68,7 +113,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string card_holder_name = 1;</code>
+   * <code>string card_holder_name = 2;</code>
    * @return The bytes for cardHolderName.
    */
   @java.lang.Override
@@ -86,50 +131,29 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int ACCOUNT_TYPE_FIELD_NUMBER = 2;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object accountType_ = "";
+  public static final int ACCOUNT_TYPE_FIELD_NUMBER = 3;
+  private int accountType_ = 0;
   /**
-   * <code>string account_type = 2;</code>
+   * <code>.atm.AccountType account_type = 3;</code>
+   * @return The enum numeric value on the wire for accountType.
+   */
+  @java.lang.Override public int getAccountTypeValue() {
+    return accountType_;
+  }
+  /**
+   * <code>.atm.AccountType account_type = 3;</code>
    * @return The accountType.
    */
-  @java.lang.Override
-  public java.lang.String getAccountType() {
-    java.lang.Object ref = accountType_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      accountType_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string account_type = 2;</code>
-   * @return The bytes for accountType.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAccountTypeBytes() {
-    java.lang.Object ref = accountType_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      accountType_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
+  @java.lang.Override public com.finsync.bankingsystem.gateway.grpc.atm.AccountType getAccountType() {
+    com.finsync.bankingsystem.gateway.grpc.atm.AccountType result = com.finsync.bankingsystem.gateway.grpc.atm.AccountType.forNumber(accountType_);
+    return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.AccountType.UNRECOGNIZED : result;
   }
 
-  public static final int ACCOUNT_NUMBER_FIELD_NUMBER = 3;
+  public static final int ACCOUNT_NUMBER_FIELD_NUMBER = 4;
   @SuppressWarnings("serial")
   private volatile java.lang.Object accountNumber_ = "";
   /**
-   * <code>string account_number = 3;</code>
+   * <code>string account_number = 4;</code>
    * @return The accountNumber.
    */
   @java.lang.Override
@@ -146,7 +170,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string account_number = 3;</code>
+   * <code>string account_number = 4;</code>
    * @return The bytes for accountNumber.
    */
   @java.lang.Override
@@ -164,50 +188,86 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CARD_NUMBER_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object cardNumber_ = "";
+  public static final int CARD_TYPE_FIELD_NUMBER = 5;
+  private int cardType_ = 0;
   /**
-   * <code>string card_number = 4;</code>
-   * @return The cardNumber.
+   * <code>.atm.CardType card_type = 5;</code>
+   * @return The enum numeric value on the wire for cardType.
+   */
+  @java.lang.Override public int getCardTypeValue() {
+    return cardType_;
+  }
+  /**
+   * <code>.atm.CardType card_type = 5;</code>
+   * @return The cardType.
+   */
+  @java.lang.Override public com.finsync.bankingsystem.gateway.grpc.atm.CardType getCardType() {
+    com.finsync.bankingsystem.gateway.grpc.atm.CardType result = com.finsync.bankingsystem.gateway.grpc.atm.CardType.forNumber(cardType_);
+    return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.CardType.UNRECOGNIZED : result;
+  }
+
+  public static final int CARD_STATUS_FIELD_NUMBER = 6;
+  private int cardStatus_ = 0;
+  /**
+   * <code>.atm.CardStatus card_status = 6;</code>
+   * @return The enum numeric value on the wire for cardStatus.
+   */
+  @java.lang.Override public int getCardStatusValue() {
+    return cardStatus_;
+  }
+  /**
+   * <code>.atm.CardStatus card_status = 6;</code>
+   * @return The cardStatus.
+   */
+  @java.lang.Override public com.finsync.bankingsystem.gateway.grpc.atm.CardStatus getCardStatus() {
+    com.finsync.bankingsystem.gateway.grpc.atm.CardStatus result = com.finsync.bankingsystem.gateway.grpc.atm.CardStatus.forNumber(cardStatus_);
+    return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.CardStatus.UNRECOGNIZED : result;
+  }
+
+  public static final int MASKED_CARD_NUMBER_FIELD_NUMBER = 7;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object maskedCardNumber_ = "";
+  /**
+   * <code>string masked_card_number = 7;</code>
+   * @return The maskedCardNumber.
    */
   @java.lang.Override
-  public java.lang.String getCardNumber() {
-    java.lang.Object ref = cardNumber_;
+  public java.lang.String getMaskedCardNumber() {
+    java.lang.Object ref = maskedCardNumber_;
     if (ref instanceof java.lang.String) {
       return (java.lang.String) ref;
     } else {
       com.google.protobuf.ByteString bs = 
           (com.google.protobuf.ByteString) ref;
       java.lang.String s = bs.toStringUtf8();
-      cardNumber_ = s;
+      maskedCardNumber_ = s;
       return s;
     }
   }
   /**
-   * <code>string card_number = 4;</code>
-   * @return The bytes for cardNumber.
+   * <code>string masked_card_number = 7;</code>
+   * @return The bytes for maskedCardNumber.
    */
   @java.lang.Override
   public com.google.protobuf.ByteString
-      getCardNumberBytes() {
-    java.lang.Object ref = cardNumber_;
+      getMaskedCardNumberBytes() {
+    java.lang.Object ref = maskedCardNumber_;
     if (ref instanceof java.lang.String) {
       com.google.protobuf.ByteString b = 
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
-      cardNumber_ = b;
+      maskedCardNumber_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
     }
   }
 
-  public static final int EXPIRY_DATE_FIELD_NUMBER = 5;
+  public static final int EXPIRY_DATE_FIELD_NUMBER = 8;
   @SuppressWarnings("serial")
   private volatile java.lang.Object expiryDate_ = "";
   /**
-   * <code>string expiry_date = 5;</code>
+   * <code>string expiry_date = 8;</code>
    * @return The expiryDate.
    */
   @java.lang.Override
@@ -224,7 +284,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string expiry_date = 5;</code>
+   * <code>string expiry_date = 8;</code>
    * @return The bytes for expiryDate.
    */
   @java.lang.Override
@@ -242,121 +302,33 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CARD_STATUS_FIELD_NUMBER = 6;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object cardStatus_ = "";
+  public static final int STATUS_FIELD_NUMBER = 9;
+  private int status_ = 0;
   /**
-   * <code>string card_status = 6;</code>
-   * @return The cardStatus.
+   * <code>.atm.TransactionStatus status = 9;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  @java.lang.Override
-  public java.lang.String getCardStatus() {
-    java.lang.Object ref = cardStatus_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      cardStatus_ = s;
-      return s;
-    }
+  @java.lang.Override public int getStatusValue() {
+    return status_;
   }
   /**
-   * <code>string card_status = 6;</code>
-   * @return The bytes for cardStatus.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCardStatusBytes() {
-    java.lang.Object ref = cardStatus_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      cardStatus_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int CARD_TYPE_FIELD_NUMBER = 7;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object cardType_ = "";
-  /**
-   * <code>string card_type = 7;</code>
-   * @return The cardType.
-   */
-  @java.lang.Override
-  public java.lang.String getCardType() {
-    java.lang.Object ref = cardType_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      cardType_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string card_type = 7;</code>
-   * @return The bytes for cardType.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getCardTypeBytes() {
-    java.lang.Object ref = cardType_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      cardType_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int STATUS_FIELD_NUMBER = 8;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object status_ = "";
-  /**
-   * <code>string status = 8;</code>
+   * <code>.atm.TransactionStatus status = 9;</code>
    * @return The status.
    */
-  @java.lang.Override
-  public java.lang.String getStatus() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      status_ = s;
-      return s;
-    }
+  @java.lang.Override public com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus() {
+    com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus result = com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.forNumber(status_);
+    return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.UNRECOGNIZED : result;
   }
+
+  public static final int SESSION_EXPIRES_AT_FIELD_NUMBER = 10;
+  private long sessionExpiresAt_ = 0L;
   /**
-   * <code>string status = 8;</code>
-   * @return The bytes for status.
+   * <code>int64 session_expires_at = 10;</code>
+   * @return The sessionExpiresAt.
    */
   @java.lang.Override
-  public com.google.protobuf.ByteString
-      getStatusBytes() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      status_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
+  public long getSessionExpiresAt() {
+    return sessionExpiresAt_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -373,29 +345,35 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardHolderName_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 1, cardHolderName_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(sessionToken_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 1, sessionToken_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountType_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, accountType_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardHolderName_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 2, cardHolderName_);
+    }
+    if (accountType_ != com.finsync.bankingsystem.gateway.grpc.atm.AccountType.ACCOUNT_TYPE_UNSPECIFIED.getNumber()) {
+      output.writeEnum(3, accountType_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountNumber_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, accountNumber_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, accountNumber_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardNumber_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, cardNumber_);
+    if (cardType_ != com.finsync.bankingsystem.gateway.grpc.atm.CardType.CARD_TYPE_UNSPECIFIED.getNumber()) {
+      output.writeEnum(5, cardType_);
+    }
+    if (cardStatus_ != com.finsync.bankingsystem.gateway.grpc.atm.CardStatus.CARD_STATUS_UNSPECIFIED.getNumber()) {
+      output.writeEnum(6, cardStatus_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(maskedCardNumber_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 7, maskedCardNumber_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(expiryDate_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 5, expiryDate_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 8, expiryDate_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardStatus_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 6, cardStatus_);
+    if (status_ != com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED.getNumber()) {
+      output.writeEnum(9, status_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardType_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 7, cardType_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(status_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 8, status_);
+    if (sessionExpiresAt_ != 0L) {
+      output.writeInt64(10, sessionExpiresAt_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -406,29 +384,40 @@ private static final long serialVersionUID = 0L;
     if (size != -1) return size;
 
     size = 0;
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardHolderName_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, cardHolderName_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(sessionToken_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(1, sessionToken_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountType_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, accountType_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardHolderName_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, cardHolderName_);
+    }
+    if (accountType_ != com.finsync.bankingsystem.gateway.grpc.atm.AccountType.ACCOUNT_TYPE_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(3, accountType_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountNumber_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, accountNumber_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, accountNumber_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardNumber_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, cardNumber_);
+    if (cardType_ != com.finsync.bankingsystem.gateway.grpc.atm.CardType.CARD_TYPE_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(5, cardType_);
+    }
+    if (cardStatus_ != com.finsync.bankingsystem.gateway.grpc.atm.CardStatus.CARD_STATUS_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(6, cardStatus_);
+    }
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(maskedCardNumber_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(7, maskedCardNumber_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(expiryDate_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(5, expiryDate_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(8, expiryDate_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardStatus_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(6, cardStatus_);
+    if (status_ != com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(9, status_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cardType_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(7, cardType_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(status_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(8, status_);
+    if (sessionExpiresAt_ != 0L) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(10, sessionExpiresAt_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -445,22 +434,22 @@ private static final long serialVersionUID = 0L;
     }
     com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse other = (com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse) obj;
 
+    if (!getSessionToken()
+        .equals(other.getSessionToken())) return false;
     if (!getCardHolderName()
         .equals(other.getCardHolderName())) return false;
-    if (!getAccountType()
-        .equals(other.getAccountType())) return false;
+    if (accountType_ != other.accountType_) return false;
     if (!getAccountNumber()
         .equals(other.getAccountNumber())) return false;
-    if (!getCardNumber()
-        .equals(other.getCardNumber())) return false;
+    if (cardType_ != other.cardType_) return false;
+    if (cardStatus_ != other.cardStatus_) return false;
+    if (!getMaskedCardNumber()
+        .equals(other.getMaskedCardNumber())) return false;
     if (!getExpiryDate()
         .equals(other.getExpiryDate())) return false;
-    if (!getCardStatus()
-        .equals(other.getCardStatus())) return false;
-    if (!getCardType()
-        .equals(other.getCardType())) return false;
-    if (!getStatus()
-        .equals(other.getStatus())) return false;
+    if (status_ != other.status_) return false;
+    if (getSessionExpiresAt()
+        != other.getSessionExpiresAt()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -472,22 +461,27 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
+    hash = (37 * hash) + SESSION_TOKEN_FIELD_NUMBER;
+    hash = (53 * hash) + getSessionToken().hashCode();
     hash = (37 * hash) + CARD_HOLDER_NAME_FIELD_NUMBER;
     hash = (53 * hash) + getCardHolderName().hashCode();
     hash = (37 * hash) + ACCOUNT_TYPE_FIELD_NUMBER;
-    hash = (53 * hash) + getAccountType().hashCode();
+    hash = (53 * hash) + accountType_;
     hash = (37 * hash) + ACCOUNT_NUMBER_FIELD_NUMBER;
     hash = (53 * hash) + getAccountNumber().hashCode();
-    hash = (37 * hash) + CARD_NUMBER_FIELD_NUMBER;
-    hash = (53 * hash) + getCardNumber().hashCode();
+    hash = (37 * hash) + CARD_TYPE_FIELD_NUMBER;
+    hash = (53 * hash) + cardType_;
+    hash = (37 * hash) + CARD_STATUS_FIELD_NUMBER;
+    hash = (53 * hash) + cardStatus_;
+    hash = (37 * hash) + MASKED_CARD_NUMBER_FIELD_NUMBER;
+    hash = (53 * hash) + getMaskedCardNumber().hashCode();
     hash = (37 * hash) + EXPIRY_DATE_FIELD_NUMBER;
     hash = (53 * hash) + getExpiryDate().hashCode();
-    hash = (37 * hash) + CARD_STATUS_FIELD_NUMBER;
-    hash = (53 * hash) + getCardStatus().hashCode();
-    hash = (37 * hash) + CARD_TYPE_FIELD_NUMBER;
-    hash = (53 * hash) + getCardType().hashCode();
     hash = (37 * hash) + STATUS_FIELD_NUMBER;
-    hash = (53 * hash) + getStatus().hashCode();
+    hash = (53 * hash) + status_;
+    hash = (37 * hash) + SESSION_EXPIRES_AT_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+        getSessionExpiresAt());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -586,6 +580,11 @@ private static final long serialVersionUID = 0L;
     return builder;
   }
   /**
+   * <pre>
+   * Response returned after validating card details.
+   * Contains session_token, session_expires_at and card/account info.
+   * </pre>
+   *
    * Protobuf type {@code atm.AuthInitResponse}
    */
   public static final class Builder extends
@@ -619,14 +618,16 @@ private static final long serialVersionUID = 0L;
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
+      sessionToken_ = "";
       cardHolderName_ = "";
-      accountType_ = "";
+      accountType_ = 0;
       accountNumber_ = "";
-      cardNumber_ = "";
+      cardType_ = 0;
+      cardStatus_ = 0;
+      maskedCardNumber_ = "";
       expiryDate_ = "";
-      cardStatus_ = "";
-      cardType_ = "";
-      status_ = "";
+      status_ = 0;
+      sessionExpiresAt_ = 0L;
       return this;
     }
 
@@ -661,28 +662,34 @@ private static final long serialVersionUID = 0L;
     private void buildPartial0(com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.cardHolderName_ = cardHolderName_;
+        result.sessionToken_ = sessionToken_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.accountType_ = accountType_;
+        result.cardHolderName_ = cardHolderName_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.accountNumber_ = accountNumber_;
+        result.accountType_ = accountType_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.cardNumber_ = cardNumber_;
+        result.accountNumber_ = accountNumber_;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.expiryDate_ = expiryDate_;
+        result.cardType_ = cardType_;
       }
       if (((from_bitField0_ & 0x00000020) != 0)) {
         result.cardStatus_ = cardStatus_;
       }
       if (((from_bitField0_ & 0x00000040) != 0)) {
-        result.cardType_ = cardType_;
+        result.maskedCardNumber_ = maskedCardNumber_;
       }
       if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.expiryDate_ = expiryDate_;
+      }
+      if (((from_bitField0_ & 0x00000100) != 0)) {
         result.status_ = status_;
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.sessionExpiresAt_ = sessionExpiresAt_;
       }
     }
 
@@ -730,45 +737,45 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse other) {
       if (other == com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse.getDefaultInstance()) return this;
-      if (!other.getCardHolderName().isEmpty()) {
-        cardHolderName_ = other.cardHolderName_;
+      if (!other.getSessionToken().isEmpty()) {
+        sessionToken_ = other.sessionToken_;
         bitField0_ |= 0x00000001;
         onChanged();
       }
-      if (!other.getAccountType().isEmpty()) {
-        accountType_ = other.accountType_;
+      if (!other.getCardHolderName().isEmpty()) {
+        cardHolderName_ = other.cardHolderName_;
         bitField0_ |= 0x00000002;
         onChanged();
       }
+      if (other.accountType_ != 0) {
+        setAccountTypeValue(other.getAccountTypeValue());
+      }
       if (!other.getAccountNumber().isEmpty()) {
         accountNumber_ = other.accountNumber_;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000008;
         onChanged();
       }
-      if (!other.getCardNumber().isEmpty()) {
-        cardNumber_ = other.cardNumber_;
-        bitField0_ |= 0x00000008;
+      if (other.cardType_ != 0) {
+        setCardTypeValue(other.getCardTypeValue());
+      }
+      if (other.cardStatus_ != 0) {
+        setCardStatusValue(other.getCardStatusValue());
+      }
+      if (!other.getMaskedCardNumber().isEmpty()) {
+        maskedCardNumber_ = other.maskedCardNumber_;
+        bitField0_ |= 0x00000040;
         onChanged();
       }
       if (!other.getExpiryDate().isEmpty()) {
         expiryDate_ = other.expiryDate_;
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
-      if (!other.getCardStatus().isEmpty()) {
-        cardStatus_ = other.cardStatus_;
-        bitField0_ |= 0x00000020;
-        onChanged();
-      }
-      if (!other.getCardType().isEmpty()) {
-        cardType_ = other.cardType_;
-        bitField0_ |= 0x00000040;
-        onChanged();
-      }
-      if (!other.getStatus().isEmpty()) {
-        status_ = other.status_;
         bitField0_ |= 0x00000080;
         onChanged();
+      }
+      if (other.status_ != 0) {
+        setStatusValue(other.getStatusValue());
+      }
+      if (other.getSessionExpiresAt() != 0L) {
+        setSessionExpiresAt(other.getSessionExpiresAt());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -797,45 +804,55 @@ private static final long serialVersionUID = 0L;
               done = true;
               break;
             case 10: {
-              cardHolderName_ = input.readStringRequireUtf8();
+              sessionToken_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000001;
               break;
             } // case 10
             case 18: {
-              accountType_ = input.readStringRequireUtf8();
+              cardHolderName_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 26: {
-              accountNumber_ = input.readStringRequireUtf8();
+            case 24: {
+              accountType_ = input.readEnum();
               bitField0_ |= 0x00000004;
               break;
-            } // case 26
+            } // case 24
             case 34: {
-              cardNumber_ = input.readStringRequireUtf8();
+              accountNumber_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              expiryDate_ = input.readStringRequireUtf8();
+            case 40: {
+              cardType_ = input.readEnum();
               bitField0_ |= 0x00000010;
               break;
-            } // case 42
-            case 50: {
-              cardStatus_ = input.readStringRequireUtf8();
+            } // case 40
+            case 48: {
+              cardStatus_ = input.readEnum();
               bitField0_ |= 0x00000020;
               break;
-            } // case 50
+            } // case 48
             case 58: {
-              cardType_ = input.readStringRequireUtf8();
+              maskedCardNumber_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000040;
               break;
             } // case 58
             case 66: {
-              status_ = input.readStringRequireUtf8();
+              expiryDate_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000080;
               break;
             } // case 66
+            case 72: {
+              status_ = input.readEnum();
+              bitField0_ |= 0x00000100;
+              break;
+            } // case 72
+            case 80: {
+              sessionExpiresAt_ = input.readInt64();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -853,9 +870,81 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
+    private java.lang.Object sessionToken_ = "";
+    /**
+     * <code>string session_token = 1;</code>
+     * @return The sessionToken.
+     */
+    public java.lang.String getSessionToken() {
+      java.lang.Object ref = sessionToken_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        sessionToken_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string session_token = 1;</code>
+     * @return The bytes for sessionToken.
+     */
+    public com.google.protobuf.ByteString
+        getSessionTokenBytes() {
+      java.lang.Object ref = sessionToken_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        sessionToken_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string session_token = 1;</code>
+     * @param value The sessionToken to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionToken(
+        java.lang.String value) {
+      if (value == null) { throw new NullPointerException(); }
+      sessionToken_ = value;
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string session_token = 1;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSessionToken() {
+      sessionToken_ = getDefaultInstance().getSessionToken();
+      bitField0_ = (bitField0_ & ~0x00000001);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string session_token = 1;</code>
+     * @param value The bytes for sessionToken to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionTokenBytes(
+        com.google.protobuf.ByteString value) {
+      if (value == null) { throw new NullPointerException(); }
+      checkByteStringIsUtf8(value);
+      sessionToken_ = value;
+      bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+
     private java.lang.Object cardHolderName_ = "";
     /**
-     * <code>string card_holder_name = 1;</code>
+     * <code>string card_holder_name = 2;</code>
      * @return The cardHolderName.
      */
     public java.lang.String getCardHolderName() {
@@ -871,7 +960,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string card_holder_name = 1;</code>
+     * <code>string card_holder_name = 2;</code>
      * @return The bytes for cardHolderName.
      */
     public com.google.protobuf.ByteString
@@ -888,7 +977,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string card_holder_name = 1;</code>
+     * <code>string card_holder_name = 2;</code>
      * @param value The cardHolderName to set.
      * @return This builder for chaining.
      */
@@ -896,22 +985,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       cardHolderName_ = value;
-      bitField0_ |= 0x00000001;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
     /**
-     * <code>string card_holder_name = 1;</code>
+     * <code>string card_holder_name = 2;</code>
      * @return This builder for chaining.
      */
     public Builder clearCardHolderName() {
       cardHolderName_ = getDefaultInstance().getCardHolderName();
-      bitField0_ = (bitField0_ & ~0x00000001);
+      bitField0_ = (bitField0_ & ~0x00000002);
       onChanged();
       return this;
     }
     /**
-     * <code>string card_holder_name = 1;</code>
+     * <code>string card_holder_name = 2;</code>
      * @param value The bytes for cardHolderName to set.
      * @return This builder for chaining.
      */
@@ -920,86 +1009,67 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       cardHolderName_ = value;
-      bitField0_ |= 0x00000001;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
 
-    private java.lang.Object accountType_ = "";
+    private int accountType_ = 0;
     /**
-     * <code>string account_type = 2;</code>
+     * <code>.atm.AccountType account_type = 3;</code>
+     * @return The enum numeric value on the wire for accountType.
+     */
+    @java.lang.Override public int getAccountTypeValue() {
+      return accountType_;
+    }
+    /**
+     * <code>.atm.AccountType account_type = 3;</code>
+     * @param value The enum numeric value on the wire for accountType to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAccountTypeValue(int value) {
+      accountType_ = value;
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.AccountType account_type = 3;</code>
      * @return The accountType.
      */
-    public java.lang.String getAccountType() {
-      java.lang.Object ref = accountType_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        accountType_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
+    @java.lang.Override
+    public com.finsync.bankingsystem.gateway.grpc.atm.AccountType getAccountType() {
+      com.finsync.bankingsystem.gateway.grpc.atm.AccountType result = com.finsync.bankingsystem.gateway.grpc.atm.AccountType.forNumber(accountType_);
+      return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.AccountType.UNRECOGNIZED : result;
     }
     /**
-     * <code>string account_type = 2;</code>
-     * @return The bytes for accountType.
-     */
-    public com.google.protobuf.ByteString
-        getAccountTypeBytes() {
-      java.lang.Object ref = accountType_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        accountType_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string account_type = 2;</code>
+     * <code>.atm.AccountType account_type = 3;</code>
      * @param value The accountType to set.
      * @return This builder for chaining.
      */
-    public Builder setAccountType(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      accountType_ = value;
-      bitField0_ |= 0x00000002;
+    public Builder setAccountType(com.finsync.bankingsystem.gateway.grpc.atm.AccountType value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000004;
+      accountType_ = value.getNumber();
       onChanged();
       return this;
     }
     /**
-     * <code>string account_type = 2;</code>
+     * <code>.atm.AccountType account_type = 3;</code>
      * @return This builder for chaining.
      */
     public Builder clearAccountType() {
-      accountType_ = getDefaultInstance().getAccountType();
-      bitField0_ = (bitField0_ & ~0x00000002);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string account_type = 2;</code>
-     * @param value The bytes for accountType to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAccountTypeBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      accountType_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ = (bitField0_ & ~0x00000004);
+      accountType_ = 0;
       onChanged();
       return this;
     }
 
     private java.lang.Object accountNumber_ = "";
     /**
-     * <code>string account_number = 3;</code>
+     * <code>string account_number = 4;</code>
      * @return The accountNumber.
      */
     public java.lang.String getAccountNumber() {
@@ -1015,7 +1085,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string account_number = 3;</code>
+     * <code>string account_number = 4;</code>
      * @return The bytes for accountNumber.
      */
     public com.google.protobuf.ByteString
@@ -1032,7 +1102,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string account_number = 3;</code>
+     * <code>string account_number = 4;</code>
      * @param value The accountNumber to set.
      * @return This builder for chaining.
      */
@@ -1040,22 +1110,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       accountNumber_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
     /**
-     * <code>string account_number = 3;</code>
+     * <code>string account_number = 4;</code>
      * @return This builder for chaining.
      */
     public Builder clearAccountNumber() {
       accountNumber_ = getDefaultInstance().getAccountNumber();
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
     /**
-     * <code>string account_number = 3;</code>
+     * <code>string account_number = 4;</code>
      * @param value The bytes for accountNumber to set.
      * @return This builder for chaining.
      */
@@ -1064,86 +1134,192 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       accountNumber_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
 
-    private java.lang.Object cardNumber_ = "";
+    private int cardType_ = 0;
     /**
-     * <code>string card_number = 4;</code>
-     * @return The cardNumber.
+     * <code>.atm.CardType card_type = 5;</code>
+     * @return The enum numeric value on the wire for cardType.
      */
-    public java.lang.String getCardNumber() {
-      java.lang.Object ref = cardNumber_;
+    @java.lang.Override public int getCardTypeValue() {
+      return cardType_;
+    }
+    /**
+     * <code>.atm.CardType card_type = 5;</code>
+     * @param value The enum numeric value on the wire for cardType to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCardTypeValue(int value) {
+      cardType_ = value;
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.CardType card_type = 5;</code>
+     * @return The cardType.
+     */
+    @java.lang.Override
+    public com.finsync.bankingsystem.gateway.grpc.atm.CardType getCardType() {
+      com.finsync.bankingsystem.gateway.grpc.atm.CardType result = com.finsync.bankingsystem.gateway.grpc.atm.CardType.forNumber(cardType_);
+      return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.CardType.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.atm.CardType card_type = 5;</code>
+     * @param value The cardType to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCardType(com.finsync.bankingsystem.gateway.grpc.atm.CardType value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000010;
+      cardType_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.CardType card_type = 5;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCardType() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      cardType_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int cardStatus_ = 0;
+    /**
+     * <code>.atm.CardStatus card_status = 6;</code>
+     * @return The enum numeric value on the wire for cardStatus.
+     */
+    @java.lang.Override public int getCardStatusValue() {
+      return cardStatus_;
+    }
+    /**
+     * <code>.atm.CardStatus card_status = 6;</code>
+     * @param value The enum numeric value on the wire for cardStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCardStatusValue(int value) {
+      cardStatus_ = value;
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.CardStatus card_status = 6;</code>
+     * @return The cardStatus.
+     */
+    @java.lang.Override
+    public com.finsync.bankingsystem.gateway.grpc.atm.CardStatus getCardStatus() {
+      com.finsync.bankingsystem.gateway.grpc.atm.CardStatus result = com.finsync.bankingsystem.gateway.grpc.atm.CardStatus.forNumber(cardStatus_);
+      return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.CardStatus.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.atm.CardStatus card_status = 6;</code>
+     * @param value The cardStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCardStatus(com.finsync.bankingsystem.gateway.grpc.atm.CardStatus value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000020;
+      cardStatus_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.CardStatus card_status = 6;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCardStatus() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      cardStatus_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object maskedCardNumber_ = "";
+    /**
+     * <code>string masked_card_number = 7;</code>
+     * @return The maskedCardNumber.
+     */
+    public java.lang.String getMaskedCardNumber() {
+      java.lang.Object ref = maskedCardNumber_;
       if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
             (com.google.protobuf.ByteString) ref;
         java.lang.String s = bs.toStringUtf8();
-        cardNumber_ = s;
+        maskedCardNumber_ = s;
         return s;
       } else {
         return (java.lang.String) ref;
       }
     }
     /**
-     * <code>string card_number = 4;</code>
-     * @return The bytes for cardNumber.
+     * <code>string masked_card_number = 7;</code>
+     * @return The bytes for maskedCardNumber.
      */
     public com.google.protobuf.ByteString
-        getCardNumberBytes() {
-      java.lang.Object ref = cardNumber_;
+        getMaskedCardNumberBytes() {
+      java.lang.Object ref = maskedCardNumber_;
       if (ref instanceof String) {
         com.google.protobuf.ByteString b = 
             com.google.protobuf.ByteString.copyFromUtf8(
                 (java.lang.String) ref);
-        cardNumber_ = b;
+        maskedCardNumber_ = b;
         return b;
       } else {
         return (com.google.protobuf.ByteString) ref;
       }
     }
     /**
-     * <code>string card_number = 4;</code>
-     * @param value The cardNumber to set.
+     * <code>string masked_card_number = 7;</code>
+     * @param value The maskedCardNumber to set.
      * @return This builder for chaining.
      */
-    public Builder setCardNumber(
+    public Builder setMaskedCardNumber(
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
-      cardNumber_ = value;
-      bitField0_ |= 0x00000008;
+      maskedCardNumber_ = value;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
     /**
-     * <code>string card_number = 4;</code>
+     * <code>string masked_card_number = 7;</code>
      * @return This builder for chaining.
      */
-    public Builder clearCardNumber() {
-      cardNumber_ = getDefaultInstance().getCardNumber();
-      bitField0_ = (bitField0_ & ~0x00000008);
+    public Builder clearMaskedCardNumber() {
+      maskedCardNumber_ = getDefaultInstance().getMaskedCardNumber();
+      bitField0_ = (bitField0_ & ~0x00000040);
       onChanged();
       return this;
     }
     /**
-     * <code>string card_number = 4;</code>
-     * @param value The bytes for cardNumber to set.
+     * <code>string masked_card_number = 7;</code>
+     * @param value The bytes for maskedCardNumber to set.
      * @return This builder for chaining.
      */
-    public Builder setCardNumberBytes(
+    public Builder setMaskedCardNumberBytes(
         com.google.protobuf.ByteString value) {
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
-      cardNumber_ = value;
-      bitField0_ |= 0x00000008;
+      maskedCardNumber_ = value;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
 
     private java.lang.Object expiryDate_ = "";
     /**
-     * <code>string expiry_date = 5;</code>
+     * <code>string expiry_date = 8;</code>
      * @return The expiryDate.
      */
     public java.lang.String getExpiryDate() {
@@ -1159,7 +1335,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string expiry_date = 5;</code>
+     * <code>string expiry_date = 8;</code>
      * @return The bytes for expiryDate.
      */
     public com.google.protobuf.ByteString
@@ -1176,7 +1352,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string expiry_date = 5;</code>
+     * <code>string expiry_date = 8;</code>
      * @param value The expiryDate to set.
      * @return This builder for chaining.
      */
@@ -1184,22 +1360,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       expiryDate_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
     /**
-     * <code>string expiry_date = 5;</code>
+     * <code>string expiry_date = 8;</code>
      * @return This builder for chaining.
      */
     public Builder clearExpiryDate() {
       expiryDate_ = getDefaultInstance().getExpiryDate();
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000080);
       onChanged();
       return this;
     }
     /**
-     * <code>string expiry_date = 5;</code>
+     * <code>string expiry_date = 8;</code>
      * @param value The bytes for expiryDate to set.
      * @return This builder for chaining.
      */
@@ -1208,223 +1384,92 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       expiryDate_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
 
-    private java.lang.Object cardStatus_ = "";
+    private int status_ = 0;
     /**
-     * <code>string card_status = 6;</code>
-     * @return The cardStatus.
+     * <code>.atm.TransactionStatus status = 9;</code>
+     * @return The enum numeric value on the wire for status.
      */
-    public java.lang.String getCardStatus() {
-      java.lang.Object ref = cardStatus_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        cardStatus_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
+    @java.lang.Override public int getStatusValue() {
+      return status_;
     }
     /**
-     * <code>string card_status = 6;</code>
-     * @return The bytes for cardStatus.
-     */
-    public com.google.protobuf.ByteString
-        getCardStatusBytes() {
-      java.lang.Object ref = cardStatus_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        cardStatus_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string card_status = 6;</code>
-     * @param value The cardStatus to set.
+     * <code>.atm.TransactionStatus status = 9;</code>
+     * @param value The enum numeric value on the wire for status to set.
      * @return This builder for chaining.
      */
-    public Builder setCardStatus(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      cardStatus_ = value;
-      bitField0_ |= 0x00000020;
+    public Builder setStatusValue(int value) {
+      status_ = value;
+      bitField0_ |= 0x00000100;
       onChanged();
       return this;
     }
     /**
-     * <code>string card_status = 6;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCardStatus() {
-      cardStatus_ = getDefaultInstance().getCardStatus();
-      bitField0_ = (bitField0_ & ~0x00000020);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string card_status = 6;</code>
-     * @param value The bytes for cardStatus to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCardStatusBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      cardStatus_ = value;
-      bitField0_ |= 0x00000020;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object cardType_ = "";
-    /**
-     * <code>string card_type = 7;</code>
-     * @return The cardType.
-     */
-    public java.lang.String getCardType() {
-      java.lang.Object ref = cardType_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        cardType_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string card_type = 7;</code>
-     * @return The bytes for cardType.
-     */
-    public com.google.protobuf.ByteString
-        getCardTypeBytes() {
-      java.lang.Object ref = cardType_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        cardType_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string card_type = 7;</code>
-     * @param value The cardType to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCardType(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      cardType_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string card_type = 7;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCardType() {
-      cardType_ = getDefaultInstance().getCardType();
-      bitField0_ = (bitField0_ & ~0x00000040);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string card_type = 7;</code>
-     * @param value The bytes for cardType to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCardTypeBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      cardType_ = value;
-      bitField0_ |= 0x00000040;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object status_ = "";
-    /**
-     * <code>string status = 8;</code>
+     * <code>.atm.TransactionStatus status = 9;</code>
      * @return The status.
      */
-    public java.lang.String getStatus() {
-      java.lang.Object ref = status_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        status_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
+    @java.lang.Override
+    public com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus() {
+      com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus result = com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.forNumber(status_);
+      return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.UNRECOGNIZED : result;
     }
     /**
-     * <code>string status = 8;</code>
-     * @return The bytes for status.
-     */
-    public com.google.protobuf.ByteString
-        getStatusBytes() {
-      java.lang.Object ref = status_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        status_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string status = 8;</code>
+     * <code>.atm.TransactionStatus status = 9;</code>
      * @param value The status to set.
      * @return This builder for chaining.
      */
-    public Builder setStatus(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      status_ = value;
-      bitField0_ |= 0x00000080;
+    public Builder setStatus(com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000100;
+      status_ = value.getNumber();
       onChanged();
       return this;
     }
     /**
-     * <code>string status = 8;</code>
+     * <code>.atm.TransactionStatus status = 9;</code>
      * @return This builder for chaining.
      */
     public Builder clearStatus() {
-      status_ = getDefaultInstance().getStatus();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000100);
+      status_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private long sessionExpiresAt_ ;
+    /**
+     * <code>int64 session_expires_at = 10;</code>
+     * @return The sessionExpiresAt.
+     */
+    @java.lang.Override
+    public long getSessionExpiresAt() {
+      return sessionExpiresAt_;
+    }
+    /**
+     * <code>int64 session_expires_at = 10;</code>
+     * @param value The sessionExpiresAt to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionExpiresAt(long value) {
+
+      sessionExpiresAt_ = value;
+      bitField0_ |= 0x00000200;
       onChanged();
       return this;
     }
     /**
-     * <code>string status = 8;</code>
-     * @param value The bytes for status to set.
+     * <code>int64 session_expires_at = 10;</code>
      * @return This builder for chaining.
      */
-    public Builder setStatusBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      status_ = value;
-      bitField0_ |= 0x00000080;
+    public Builder clearSessionExpiresAt() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      sessionExpiresAt_ = 0L;
       onChanged();
       return this;
     }

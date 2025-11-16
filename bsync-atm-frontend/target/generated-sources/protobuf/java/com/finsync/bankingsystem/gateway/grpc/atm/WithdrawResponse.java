@@ -17,9 +17,8 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private WithdrawResponse() {
+    status_ = 0;
     transactionId_ = "";
-    status_ = "";
-    message_ = "";
     accountNumber_ = "";
   }
 
@@ -43,15 +42,23 @@ private static final long serialVersionUID = 0L;
             com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse.class, com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse.Builder.class);
   }
 
-  public static final int SUCCESS_FIELD_NUMBER = 1;
-  private boolean success_ = false;
+  private int bitField0_;
+  public static final int STATUS_FIELD_NUMBER = 1;
+  private int status_ = 0;
   /**
-   * <code>bool success = 1;</code>
-   * @return The success.
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  @java.lang.Override
-  public boolean getSuccess() {
-    return success_;
+  @java.lang.Override public int getStatusValue() {
+    return status_;
+  }
+  /**
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The status.
+   */
+  @java.lang.Override public com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus() {
+    com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus result = com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.forNumber(status_);
+    return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.UNRECOGNIZED : result;
   }
 
   public static final int TRANSACTION_ID_FIELD_NUMBER = 2;
@@ -93,99 +100,10 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int STATUS_FIELD_NUMBER = 3;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object status_ = "";
-  /**
-   * <code>string status = 3;</code>
-   * @return The status.
-   */
-  @java.lang.Override
-  public java.lang.String getStatus() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      status_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string status = 3;</code>
-   * @return The bytes for status.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getStatusBytes() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      status_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int MESSAGE_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object message_ = "";
-  /**
-   * <code>string message = 4;</code>
-   * @return The message.
-   */
-  @java.lang.Override
-  public java.lang.String getMessage() {
-    java.lang.Object ref = message_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      message_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string message = 4;</code>
-   * @return The bytes for message.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getMessageBytes() {
-    java.lang.Object ref = message_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      message_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int BALANCE_FIELD_NUMBER = 5;
-  private double balance_ = 0D;
-  /**
-   * <code>double balance = 5;</code>
-   * @return The balance.
-   */
-  @java.lang.Override
-  public double getBalance() {
-    return balance_;
-  }
-
-  public static final int TIMESTAMP_FIELD_NUMBER = 6;
+  public static final int TIMESTAMP_FIELD_NUMBER = 3;
   private long timestamp_ = 0L;
   /**
-   * <code>int64 timestamp = 6;</code>
+   * <code>int64 timestamp = 3;</code>
    * @return The timestamp.
    */
   @java.lang.Override
@@ -193,11 +111,37 @@ private static final long serialVersionUID = 0L;
     return timestamp_;
   }
 
-  public static final int ACCOUNT_NUMBER_FIELD_NUMBER = 7;
+  public static final int BALANCE_FIELD_NUMBER = 4;
+  private com.finsync.bankingsystem.gateway.grpc.atm.Amount balance_;
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   * @return Whether the balance field is set.
+   */
+  @java.lang.Override
+  public boolean hasBalance() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   * @return The balance.
+   */
+  @java.lang.Override
+  public com.finsync.bankingsystem.gateway.grpc.atm.Amount getBalance() {
+    return balance_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : balance_;
+  }
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   */
+  @java.lang.Override
+  public com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getBalanceOrBuilder() {
+    return balance_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : balance_;
+  }
+
+  public static final int ACCOUNT_NUMBER_FIELD_NUMBER = 5;
   @SuppressWarnings("serial")
   private volatile java.lang.Object accountNumber_ = "";
   /**
-   * <code>string account_number = 7;</code>
+   * <code>string account_number = 5;</code>
    * @return The accountNumber.
    */
   @java.lang.Override
@@ -214,7 +158,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string account_number = 7;</code>
+   * <code>string account_number = 5;</code>
    * @return The bytes for accountNumber.
    */
   @java.lang.Override
@@ -232,15 +176,30 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int AMOUNT_FIELD_NUMBER = 8;
-  private double amount_ = 0D;
+  public static final int WITHDRAWN_AMOUNT_FIELD_NUMBER = 6;
+  private com.finsync.bankingsystem.gateway.grpc.atm.Amount withdrawnAmount_;
   /**
-   * <code>double amount = 8;</code>
-   * @return The amount.
+   * <code>.atm.Amount withdrawn_amount = 6;</code>
+   * @return Whether the withdrawnAmount field is set.
    */
   @java.lang.Override
-  public double getAmount() {
-    return amount_;
+  public boolean hasWithdrawnAmount() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.atm.Amount withdrawn_amount = 6;</code>
+   * @return The withdrawnAmount.
+   */
+  @java.lang.Override
+  public com.finsync.bankingsystem.gateway.grpc.atm.Amount getWithdrawnAmount() {
+    return withdrawnAmount_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : withdrawnAmount_;
+  }
+  /**
+   * <code>.atm.Amount withdrawn_amount = 6;</code>
+   */
+  @java.lang.Override
+  public com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getWithdrawnAmountOrBuilder() {
+    return withdrawnAmount_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : withdrawnAmount_;
   }
 
   private byte memoizedIsInitialized = -1;
@@ -257,29 +216,23 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (success_ != false) {
-      output.writeBool(1, success_);
+    if (status_ != com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED.getNumber()) {
+      output.writeEnum(1, status_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(transactionId_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 2, transactionId_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(status_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 3, status_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, message_);
-    }
-    if (java.lang.Double.doubleToRawLongBits(balance_) != 0) {
-      output.writeDouble(5, balance_);
-    }
     if (timestamp_ != 0L) {
-      output.writeInt64(6, timestamp_);
+      output.writeInt64(3, timestamp_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeMessage(4, getBalance());
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountNumber_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 7, accountNumber_);
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 5, accountNumber_);
     }
-    if (java.lang.Double.doubleToRawLongBits(amount_) != 0) {
-      output.writeDouble(8, amount_);
+    if (((bitField0_ & 0x00000002) != 0)) {
+      output.writeMessage(6, getWithdrawnAmount());
     }
     getUnknownFields().writeTo(output);
   }
@@ -290,33 +243,27 @@ private static final long serialVersionUID = 0L;
     if (size != -1) return size;
 
     size = 0;
-    if (success_ != false) {
+    if (status_ != com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(1, success_);
+        .computeEnumSize(1, status_);
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(transactionId_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(2, transactionId_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(status_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, status_);
-    }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(message_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, message_);
-    }
-    if (java.lang.Double.doubleToRawLongBits(balance_) != 0) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeDoubleSize(5, balance_);
-    }
     if (timestamp_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(6, timestamp_);
+        .computeInt64Size(3, timestamp_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(4, getBalance());
     }
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(accountNumber_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(7, accountNumber_);
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(5, accountNumber_);
     }
-    if (java.lang.Double.doubleToRawLongBits(amount_) != 0) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.CodedOutputStream
-        .computeDoubleSize(8, amount_);
+        .computeMessageSize(6, getWithdrawnAmount());
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -333,24 +280,23 @@ private static final long serialVersionUID = 0L;
     }
     com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse other = (com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse) obj;
 
-    if (getSuccess()
-        != other.getSuccess()) return false;
+    if (status_ != other.status_) return false;
     if (!getTransactionId()
         .equals(other.getTransactionId())) return false;
-    if (!getStatus()
-        .equals(other.getStatus())) return false;
-    if (!getMessage()
-        .equals(other.getMessage())) return false;
-    if (java.lang.Double.doubleToLongBits(getBalance())
-        != java.lang.Double.doubleToLongBits(
-            other.getBalance())) return false;
     if (getTimestamp()
         != other.getTimestamp()) return false;
+    if (hasBalance() != other.hasBalance()) return false;
+    if (hasBalance()) {
+      if (!getBalance()
+          .equals(other.getBalance())) return false;
+    }
     if (!getAccountNumber()
         .equals(other.getAccountNumber())) return false;
-    if (java.lang.Double.doubleToLongBits(getAmount())
-        != java.lang.Double.doubleToLongBits(
-            other.getAmount())) return false;
+    if (hasWithdrawnAmount() != other.hasWithdrawnAmount()) return false;
+    if (hasWithdrawnAmount()) {
+      if (!getWithdrawnAmount()
+          .equals(other.getWithdrawnAmount())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -362,26 +308,23 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    hash = (37 * hash) + SUCCESS_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getSuccess());
+    hash = (37 * hash) + STATUS_FIELD_NUMBER;
+    hash = (53 * hash) + status_;
     hash = (37 * hash) + TRANSACTION_ID_FIELD_NUMBER;
     hash = (53 * hash) + getTransactionId().hashCode();
-    hash = (37 * hash) + STATUS_FIELD_NUMBER;
-    hash = (53 * hash) + getStatus().hashCode();
-    hash = (37 * hash) + MESSAGE_FIELD_NUMBER;
-    hash = (53 * hash) + getMessage().hashCode();
-    hash = (37 * hash) + BALANCE_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        java.lang.Double.doubleToLongBits(getBalance()));
     hash = (37 * hash) + TIMESTAMP_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getTimestamp());
+    if (hasBalance()) {
+      hash = (37 * hash) + BALANCE_FIELD_NUMBER;
+      hash = (53 * hash) + getBalance().hashCode();
+    }
     hash = (37 * hash) + ACCOUNT_NUMBER_FIELD_NUMBER;
     hash = (53 * hash) + getAccountNumber().hashCode();
-    hash = (37 * hash) + AMOUNT_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        java.lang.Double.doubleToLongBits(getAmount()));
+    if (hasWithdrawnAmount()) {
+      hash = (37 * hash) + WITHDRAWN_AMOUNT_FIELD_NUMBER;
+      hash = (53 * hash) + getWithdrawnAmount().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -501,26 +444,39 @@ private static final long serialVersionUID = 0L;
 
     // Construct using com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessageV3.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessageV3
+              .alwaysUseFieldBuilders) {
+        getBalanceFieldBuilder();
+        getWithdrawnAmountFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      success_ = false;
+      status_ = 0;
       transactionId_ = "";
-      status_ = "";
-      message_ = "";
-      balance_ = 0D;
       timestamp_ = 0L;
+      balance_ = null;
+      if (balanceBuilder_ != null) {
+        balanceBuilder_.dispose();
+        balanceBuilder_ = null;
+      }
       accountNumber_ = "";
-      amount_ = 0D;
+      withdrawnAmount_ = null;
+      if (withdrawnAmountBuilder_ != null) {
+        withdrawnAmountBuilder_.dispose();
+        withdrawnAmountBuilder_ = null;
+      }
       return this;
     }
 
@@ -555,29 +511,31 @@ private static final long serialVersionUID = 0L;
     private void buildPartial0(com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.success_ = success_;
+        result.status_ = status_;
       }
       if (((from_bitField0_ & 0x00000002) != 0)) {
         result.transactionId_ = transactionId_;
       }
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.status_ = status_;
-      }
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.message_ = message_;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.balance_ = balance_;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.timestamp_ = timestamp_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        result.balance_ = balanceBuilder_ == null
+            ? balance_
+            : balanceBuilder_.build();
+        to_bitField0_ |= 0x00000001;
+      }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.accountNumber_ = accountNumber_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
-        result.amount_ = amount_;
+      if (((from_bitField0_ & 0x00000020) != 0)) {
+        result.withdrawnAmount_ = withdrawnAmountBuilder_ == null
+            ? withdrawnAmount_
+            : withdrawnAmountBuilder_.build();
+        to_bitField0_ |= 0x00000002;
       }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -624,37 +582,27 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse other) {
       if (other == com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse.getDefaultInstance()) return this;
-      if (other.getSuccess() != false) {
-        setSuccess(other.getSuccess());
+      if (other.status_ != 0) {
+        setStatusValue(other.getStatusValue());
       }
       if (!other.getTransactionId().isEmpty()) {
         transactionId_ = other.transactionId_;
         bitField0_ |= 0x00000002;
         onChanged();
       }
-      if (!other.getStatus().isEmpty()) {
-        status_ = other.status_;
-        bitField0_ |= 0x00000004;
-        onChanged();
-      }
-      if (!other.getMessage().isEmpty()) {
-        message_ = other.message_;
-        bitField0_ |= 0x00000008;
-        onChanged();
-      }
-      if (other.getBalance() != 0D) {
-        setBalance(other.getBalance());
-      }
       if (other.getTimestamp() != 0L) {
         setTimestamp(other.getTimestamp());
       }
+      if (other.hasBalance()) {
+        mergeBalance(other.getBalance());
+      }
       if (!other.getAccountNumber().isEmpty()) {
         accountNumber_ = other.accountNumber_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
-      if (other.getAmount() != 0D) {
-        setAmount(other.getAmount());
+      if (other.hasWithdrawnAmount()) {
+        mergeWithdrawnAmount(other.getWithdrawnAmount());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -683,7 +631,7 @@ private static final long serialVersionUID = 0L;
               done = true;
               break;
             case 8: {
-              success_ = input.readBool();
+              status_ = input.readEnum();
               bitField0_ |= 0x00000001;
               break;
             } // case 8
@@ -692,36 +640,30 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 18
-            case 26: {
-              status_ = input.readStringRequireUtf8();
+            case 24: {
+              timestamp_ = input.readInt64();
               bitField0_ |= 0x00000004;
               break;
-            } // case 26
+            } // case 24
             case 34: {
-              message_ = input.readStringRequireUtf8();
+              input.readMessage(
+                  getBalanceFieldBuilder().getBuilder(),
+                  extensionRegistry);
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 41: {
-              balance_ = input.readDouble();
+            case 42: {
+              accountNumber_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000010;
               break;
-            } // case 41
-            case 48: {
-              timestamp_ = input.readInt64();
+            } // case 42
+            case 50: {
+              input.readMessage(
+                  getWithdrawnAmountFieldBuilder().getBuilder(),
+                  extensionRegistry);
               bitField0_ |= 0x00000020;
               break;
-            } // case 48
-            case 58: {
-              accountNumber_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
-              break;
-            } // case 58
-            case 65: {
-              amount_ = input.readDouble();
-              bitField0_ |= 0x00000080;
-              break;
-            } // case 65
+            } // case 50
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -739,34 +681,55 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
-    private boolean success_ ;
+    private int status_ = 0;
     /**
-     * <code>bool success = 1;</code>
-     * @return The success.
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @return The enum numeric value on the wire for status.
      */
-    @java.lang.Override
-    public boolean getSuccess() {
-      return success_;
+    @java.lang.Override public int getStatusValue() {
+      return status_;
     }
     /**
-     * <code>bool success = 1;</code>
-     * @param value The success to set.
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @param value The enum numeric value on the wire for status to set.
      * @return This builder for chaining.
      */
-    public Builder setSuccess(boolean value) {
-
-      success_ = value;
+    public Builder setStatusValue(int value) {
+      status_ = value;
       bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
     /**
-     * <code>bool success = 1;</code>
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @return The status.
+     */
+    @java.lang.Override
+    public com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus() {
+      com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus result = com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.forNumber(status_);
+      return result == null ? com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @param value The status to set.
      * @return This builder for chaining.
      */
-    public Builder clearSuccess() {
+    public Builder setStatus(com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus value) {
+      if (value == null) {
+        throw new NullPointerException();
+      }
+      bitField0_ |= 0x00000001;
+      status_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.TransactionStatus status = 1;</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStatus() {
       bitField0_ = (bitField0_ & ~0x00000001);
-      success_ = false;
+      status_ = 0;
       onChanged();
       return this;
     }
@@ -843,185 +806,9 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object status_ = "";
-    /**
-     * <code>string status = 3;</code>
-     * @return The status.
-     */
-    public java.lang.String getStatus() {
-      java.lang.Object ref = status_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        status_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string status = 3;</code>
-     * @return The bytes for status.
-     */
-    public com.google.protobuf.ByteString
-        getStatusBytes() {
-      java.lang.Object ref = status_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        status_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string status = 3;</code>
-     * @param value The status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatus(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      status_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string status = 3;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStatus() {
-      status_ = getDefaultInstance().getStatus();
-      bitField0_ = (bitField0_ & ~0x00000004);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string status = 3;</code>
-     * @param value The bytes for status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatusBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      status_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object message_ = "";
-    /**
-     * <code>string message = 4;</code>
-     * @return The message.
-     */
-    public java.lang.String getMessage() {
-      java.lang.Object ref = message_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        message_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string message = 4;</code>
-     * @return The bytes for message.
-     */
-    public com.google.protobuf.ByteString
-        getMessageBytes() {
-      java.lang.Object ref = message_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        message_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string message = 4;</code>
-     * @param value The message to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMessage(
-        java.lang.String value) {
-      if (value == null) { throw new NullPointerException(); }
-      message_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string message = 4;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMessage() {
-      message_ = getDefaultInstance().getMessage();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string message = 4;</code>
-     * @param value The bytes for message to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMessageBytes(
-        com.google.protobuf.ByteString value) {
-      if (value == null) { throw new NullPointerException(); }
-      checkByteStringIsUtf8(value);
-      message_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
-    private double balance_ ;
-    /**
-     * <code>double balance = 5;</code>
-     * @return The balance.
-     */
-    @java.lang.Override
-    public double getBalance() {
-      return balance_;
-    }
-    /**
-     * <code>double balance = 5;</code>
-     * @param value The balance to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBalance(double value) {
-
-      balance_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>double balance = 5;</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBalance() {
-      bitField0_ = (bitField0_ & ~0x00000010);
-      balance_ = 0D;
-      onChanged();
-      return this;
-    }
-
     private long timestamp_ ;
     /**
-     * <code>int64 timestamp = 6;</code>
+     * <code>int64 timestamp = 3;</code>
      * @return The timestamp.
      */
     @java.lang.Override
@@ -1029,31 +816,152 @@ private static final long serialVersionUID = 0L;
       return timestamp_;
     }
     /**
-     * <code>int64 timestamp = 6;</code>
+     * <code>int64 timestamp = 3;</code>
      * @param value The timestamp to set.
      * @return This builder for chaining.
      */
     public Builder setTimestamp(long value) {
 
       timestamp_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
     /**
-     * <code>int64 timestamp = 6;</code>
+     * <code>int64 timestamp = 3;</code>
      * @return This builder for chaining.
      */
     public Builder clearTimestamp() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000004);
       timestamp_ = 0L;
       onChanged();
       return this;
     }
 
+    private com.finsync.bankingsystem.gateway.grpc.atm.Amount balance_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder> balanceBuilder_;
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     * @return Whether the balance field is set.
+     */
+    public boolean hasBalance() {
+      return ((bitField0_ & 0x00000008) != 0);
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     * @return The balance.
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.Amount getBalance() {
+      if (balanceBuilder_ == null) {
+        return balance_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : balance_;
+      } else {
+        return balanceBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    public Builder setBalance(com.finsync.bankingsystem.gateway.grpc.atm.Amount value) {
+      if (balanceBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        balance_ = value;
+      } else {
+        balanceBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    public Builder setBalance(
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder builderForValue) {
+      if (balanceBuilder_ == null) {
+        balance_ = builderForValue.build();
+      } else {
+        balanceBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    public Builder mergeBalance(com.finsync.bankingsystem.gateway.grpc.atm.Amount value) {
+      if (balanceBuilder_ == null) {
+        if (((bitField0_ & 0x00000008) != 0) &&
+          balance_ != null &&
+          balance_ != com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance()) {
+          getBalanceBuilder().mergeFrom(value);
+        } else {
+          balance_ = value;
+        }
+      } else {
+        balanceBuilder_.mergeFrom(value);
+      }
+      if (balance_ != null) {
+        bitField0_ |= 0x00000008;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    public Builder clearBalance() {
+      bitField0_ = (bitField0_ & ~0x00000008);
+      balance_ = null;
+      if (balanceBuilder_ != null) {
+        balanceBuilder_.dispose();
+        balanceBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder getBalanceBuilder() {
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return getBalanceFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getBalanceOrBuilder() {
+      if (balanceBuilder_ != null) {
+        return balanceBuilder_.getMessageOrBuilder();
+      } else {
+        return balance_ == null ?
+            com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : balance_;
+      }
+    }
+    /**
+     * <code>.atm.Amount balance = 4;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder> 
+        getBalanceFieldBuilder() {
+      if (balanceBuilder_ == null) {
+        balanceBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder>(
+                getBalance(),
+                getParentForChildren(),
+                isClean());
+        balance_ = null;
+      }
+      return balanceBuilder_;
+    }
+
     private java.lang.Object accountNumber_ = "";
     /**
-     * <code>string account_number = 7;</code>
+     * <code>string account_number = 5;</code>
      * @return The accountNumber.
      */
     public java.lang.String getAccountNumber() {
@@ -1069,7 +977,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string account_number = 7;</code>
+     * <code>string account_number = 5;</code>
      * @return The bytes for accountNumber.
      */
     public com.google.protobuf.ByteString
@@ -1086,7 +994,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string account_number = 7;</code>
+     * <code>string account_number = 5;</code>
      * @param value The accountNumber to set.
      * @return This builder for chaining.
      */
@@ -1094,22 +1002,22 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
       accountNumber_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
-     * <code>string account_number = 7;</code>
+     * <code>string account_number = 5;</code>
      * @return This builder for chaining.
      */
     public Builder clearAccountNumber() {
       accountNumber_ = getDefaultInstance().getAccountNumber();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
     /**
-     * <code>string account_number = 7;</code>
+     * <code>string account_number = 5;</code>
      * @param value The bytes for accountNumber to set.
      * @return This builder for chaining.
      */
@@ -1118,41 +1026,130 @@ private static final long serialVersionUID = 0L;
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
       accountNumber_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
 
-    private double amount_ ;
+    private com.finsync.bankingsystem.gateway.grpc.atm.Amount withdrawnAmount_;
+    private com.google.protobuf.SingleFieldBuilderV3<
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder> withdrawnAmountBuilder_;
     /**
-     * <code>double amount = 8;</code>
-     * @return The amount.
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     * @return Whether the withdrawnAmount field is set.
      */
-    @java.lang.Override
-    public double getAmount() {
-      return amount_;
+    public boolean hasWithdrawnAmount() {
+      return ((bitField0_ & 0x00000020) != 0);
     }
     /**
-     * <code>double amount = 8;</code>
-     * @param value The amount to set.
-     * @return This builder for chaining.
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     * @return The withdrawnAmount.
      */
-    public Builder setAmount(double value) {
-
-      amount_ = value;
-      bitField0_ |= 0x00000080;
+    public com.finsync.bankingsystem.gateway.grpc.atm.Amount getWithdrawnAmount() {
+      if (withdrawnAmountBuilder_ == null) {
+        return withdrawnAmount_ == null ? com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : withdrawnAmount_;
+      } else {
+        return withdrawnAmountBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     */
+    public Builder setWithdrawnAmount(com.finsync.bankingsystem.gateway.grpc.atm.Amount value) {
+      if (withdrawnAmountBuilder_ == null) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+        withdrawnAmount_ = value;
+      } else {
+        withdrawnAmountBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
     /**
-     * <code>double amount = 8;</code>
-     * @return This builder for chaining.
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
      */
-    public Builder clearAmount() {
-      bitField0_ = (bitField0_ & ~0x00000080);
-      amount_ = 0D;
+    public Builder setWithdrawnAmount(
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder builderForValue) {
+      if (withdrawnAmountBuilder_ == null) {
+        withdrawnAmount_ = builderForValue.build();
+      } else {
+        withdrawnAmountBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
+    }
+    /**
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     */
+    public Builder mergeWithdrawnAmount(com.finsync.bankingsystem.gateway.grpc.atm.Amount value) {
+      if (withdrawnAmountBuilder_ == null) {
+        if (((bitField0_ & 0x00000020) != 0) &&
+          withdrawnAmount_ != null &&
+          withdrawnAmount_ != com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance()) {
+          getWithdrawnAmountBuilder().mergeFrom(value);
+        } else {
+          withdrawnAmount_ = value;
+        }
+      } else {
+        withdrawnAmountBuilder_.mergeFrom(value);
+      }
+      if (withdrawnAmount_ != null) {
+        bitField0_ |= 0x00000020;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     */
+    public Builder clearWithdrawnAmount() {
+      bitField0_ = (bitField0_ & ~0x00000020);
+      withdrawnAmount_ = null;
+      if (withdrawnAmountBuilder_ != null) {
+        withdrawnAmountBuilder_.dispose();
+        withdrawnAmountBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder getWithdrawnAmountBuilder() {
+      bitField0_ |= 0x00000020;
+      onChanged();
+      return getWithdrawnAmountFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getWithdrawnAmountOrBuilder() {
+      if (withdrawnAmountBuilder_ != null) {
+        return withdrawnAmountBuilder_.getMessageOrBuilder();
+      } else {
+        return withdrawnAmount_ == null ?
+            com.finsync.bankingsystem.gateway.grpc.atm.Amount.getDefaultInstance() : withdrawnAmount_;
+      }
+    }
+    /**
+     * <code>.atm.Amount withdrawn_amount = 6;</code>
+     */
+    private com.google.protobuf.SingleFieldBuilderV3<
+        com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder> 
+        getWithdrawnAmountFieldBuilder() {
+      if (withdrawnAmountBuilder_ == null) {
+        withdrawnAmountBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+            com.finsync.bankingsystem.gateway.grpc.atm.Amount, com.finsync.bankingsystem.gateway.grpc.atm.Amount.Builder, com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder>(
+                getWithdrawnAmount(),
+                getParentForChildren(),
+                isClean());
+        withdrawnAmount_ = null;
+      }
+      return withdrawnAmountBuilder_;
     }
     @java.lang.Override
     public final Builder setUnknownFields(
