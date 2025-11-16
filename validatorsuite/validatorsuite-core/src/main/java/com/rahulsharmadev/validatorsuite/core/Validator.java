@@ -41,20 +41,23 @@ package com.rahulsharmadev.validatorsuite.core;
  * 
  * <p><b>Example - Atomic Validator (GOOD)</b>:</p>
  * <pre>{@code
- * // ✅ Single responsibility: Check only if not empty
- * Validator<String> notEmpty = value -> 
+ * // ✅ NEW CONCISE API - Recommended! (1 line per validator)
+ * Validator<String> notEmpty = value -> ValidationResult.of(
+ *     value != null && !value.isEmpty(),
+ *     "value", "EMPTY", "Value cannot be empty"
+ * );
+ * 
+ * Validator<String> minLength8 = value -> ValidationResult.of(
+ *     value != null && value.length() >= 8,
+ *     "value", "MIN_LENGTH", "Must be at least 8 characters"
+ * );
+ * 
+ * // ✅ ALTERNATIVE - Traditional verbose style (5 lines per validator)
+ * Validator<String> notEmptyVerbose = value -> 
  *     value != null && !value.isEmpty() 
  *         ? ValidationResult.success() 
  *         : ValidationResult.failure(
  *             new ValidationError("value", "EMPTY", "Value cannot be empty")
- *         );
- * 
- * // ✅ Single responsibility: Check only minimum length
- * Validator<String> minLength8 = value -> 
- *     value != null && value.length() >= 8 
- *         ? ValidationResult.success() 
- *         : ValidationResult.failure(
- *             new ValidationError("value", "MIN_LENGTH", "Must be at least 8 characters")
  *         );
  * }</pre>
  * 

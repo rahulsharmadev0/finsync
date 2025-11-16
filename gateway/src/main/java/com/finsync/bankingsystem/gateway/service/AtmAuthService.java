@@ -60,9 +60,14 @@ public class AtmAuthService {
             throw new RuntimeException("Card has expired");
         }
         
-        // TODO: Validate CVV via HSM in production
-        // For now, basic validation
-        if (request.getCvv() == null || request.getCvv().length() != 3) {
+        // Validate CVV hash via direct comparison
+        if (request.getCvvHash() == null || request.getCvvHash().isEmpty()) {
+            throw new RuntimeException("Invalid CVV hash");
+        }
+        
+        if (!card.getCvvHash().equals(request.getCvvHash())) {
+            log.warn("CVV hash validation failed for card: ***{}", 
+                card.getCardNumber().substring(Math.max(0, card.getCardNumber().length() - 4)));
             throw new RuntimeException("Invalid CVV");
         }
         

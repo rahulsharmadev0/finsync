@@ -38,7 +38,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             CardValidationResponse response = cardValidationService.validateCard(
                 request.getCardNumber(),
                 request.getExpiryDate(),
-                request.getCvv(),
+                request.getCvvHash(),
                 request.getAtmId(),
                 request.getRequestId()
             );

@@ -65,6 +65,7 @@ CREATE TABLE cards (
     failed_pin_attempts INT,
     vault_pin_ref VARCHAR(255),
     hsm_pin VARCHAR(255),
+    cvv_hash VARCHAR(64) NOT NULL,
     risk_score INT,
     network VARCHAR(20),
     activated_at TIMESTAMP,

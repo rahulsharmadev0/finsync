@@ -124,6 +124,9 @@ public class Card implements Persistable<String> {
     @Column("hsm_pin")
     private String encryptedPin; // Hardware Security Module PIN reference
 
+    @Column("cvv_hash")
+    private String cvvHash; // SHA-256 hash of CVV for validation
+
     @Column("risk_score")
     private Integer riskScore;
 
