@@ -21,32 +21,41 @@ public interface WithdrawRequestOrBuilder extends
       getSessionTokenBytes();
 
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The atmId.
+   * <code>.atm.Amount amount = 2;</code>
+   * @return Whether the amount field is set.
    */
-  java.lang.String getAtmId();
+  boolean hasAmount();
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The bytes for atmId.
-   */
-  com.google.protobuf.ByteString
-      getAtmIdBytes();
-
-  /**
-   * <code>double amount = 3;</code>
+   * <code>.atm.Amount amount = 2;</code>
    * @return The amount.
    */
-  double getAmount();
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getAmount();
+  /**
+   * <code>.atm.Amount amount = 2;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getAmountOrBuilder();
 
   /**
-   * <code>string idempotency_key = 4;</code>
+   * <code>string idempotency_key = 3;</code>
    * @return The idempotencyKey.
    */
   java.lang.String getIdempotencyKey();
   /**
-   * <code>string idempotency_key = 4;</code>
+   * <code>string idempotency_key = 3;</code>
    * @return The bytes for idempotencyKey.
    */
   com.google.protobuf.ByteString
       getIdempotencyKeyBytes();
+
+  /**
+   * <code>string encrypted_pin = 4;</code>
+   * @return The encryptedPin.
+   */
+  java.lang.String getEncryptedPin();
+  /**
+   * <code>string encrypted_pin = 4;</code>
+   * @return The bytes for encryptedPin.
+   */
+  com.google.protobuf.ByteString
+      getEncryptedPinBytes();
 }

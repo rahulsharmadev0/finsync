@@ -9,17 +9,14 @@ import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
-import com.finsync.bsync_atm.logic.config.AtmConfig;
-import com.finsync.bsync_atm.logic.exception.AuthenticationException;
-import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.PinVerificationRequestDTO;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.PinVerificationResponseDTO;
+import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 
 /**
- * PIN/OTP verification page composer - handles PIN verification with gateway
+ * PIN verification page composer.
+ * In the new proto design, InitAuth already returns a session token,
+ * so this page simply captures and stores the PIN for future operations.
  */
 public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 
@@ -37,8 +34,8 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 		
 		// Check if card verification was completed
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		if (sessionManager.getGrpcCardInfo() == null) {
-			// No card info, redirect back to card entry
+		if (sessionManager.getAuthResponse() == null || !sessionManager.isAuthenticated()) {
+			// No auth response or session token, redirect back to card entry
 			Messagebox.show("Please verify your card first", "Error", Messagebox.OK, Messagebox.ERROR,
 				evt -> Executions.sendRedirect("virtual-card-login.zul"));
 		}
@@ -76,64 +73,31 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 			return;
 		}
 		
-		// Show loading message
-		Messagebox.show("Verifying PIN...", "Please Wait", Messagebox.OK, Messagebox.INFORMATION);
-		
-		// Get stored card details
+		// In new proto design: session token is already available from InitAuth.
+		// We just encrypt and store the PIN for use in subsequent operations.
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		String cardNumber = sessionManager.getCardNumber();
-		String expiry = sessionManager.getCardExpiry();
 		
 		try {
-			AtmConfig config = AtmConfig.getInstance();
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
+			// Encrypt PIN for storage (will be used in all transaction requests)
+			String encryptedPin = PinEncryptionService.encryptPin(pin);
+			sessionManager.setEncryptedPin(encryptedPin);
 			
-			// Create PIN verification request
-			PinVerificationRequestDTO pinRequest = new PinVerificationRequestDTO(
-				config.getAtmId(),
-				cardNumber,
-				pin, // encrypted PIN
-				expiry
-			);
+			// Clear sensitive data from UI
+			otpBox.setValue("");
 			
-			// Call Gateway gRPC API to verify PIN
-			PinVerificationResponseDTO pinResponse = client.verifyPin(pinRequest);
-			
-			// Store session token
-			sessionManager.setSessionToken(pinResponse.sessionToken());
-			
-			// PIN verified successfully - redirect to welcome page
+			// PIN stored successfully - redirect to main menu
+			String cardHolderName = sessionManager.getAuthResponse().getCardHolderName();
 			Messagebox.show(
-				"PIN verified successfully!\nWelcome " + pinResponse.cardHolderName(),
+				"Welcome " + cardHolderName + "!",
 				"Success",
 				Messagebox.OK,
 				Messagebox.INFORMATION,
 				evt -> {
-					// Clear sensitive data
-					otpBox.setValue("");
-					// Navigate to welcome page
-					Executions.sendRedirect("welcome.zul");
+					// Navigate to main menu
+					Executions.sendRedirect("main-menu.zul");
 				}
 			);
 			
-		} catch (AuthenticationException e) {
-			// Authentication failed - invalid PIN
-			Messagebox.show(
-				"Invalid PIN: " + e.getMessage(),
-				"Authentication Failed",
-				Messagebox.OK,
-				Messagebox.ERROR
-			);
-			// Clear PIN field for retry
-			otpBox.setValue("");
-		} catch (NetworkException e) {
-			// Network error
-			Messagebox.show(
-				"Network error: " + e.getMessage() + "\nPlease try again.",
-				"Network Error",
-				Messagebox.OK,
-				Messagebox.ERROR
-			);
 		} catch (Exception e) {
 			// Unexpected error
 			Messagebox.show(
@@ -145,5 +109,11 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 			e.printStackTrace();
 		}
 	}
+	
+	@Listen("onClick = #backBtn")
+	public void onBack(Event event) {
+		// Clear session and go back to card entry
+		AtmSessionManager.getInstance().clearSession();
+		Executions.sendRedirect("virtual-card-login.zul");
+	}
 }
-

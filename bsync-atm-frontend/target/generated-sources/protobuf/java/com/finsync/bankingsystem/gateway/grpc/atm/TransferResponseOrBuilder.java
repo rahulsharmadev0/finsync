@@ -9,10 +9,15 @@ public interface TransferResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>bool success = 1;</code>
-   * @return The success.
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  boolean getSuccess();
+  int getStatusValue();
+  /**
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The status.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus();
 
   /**
    * <code>string transaction_id = 2;</code>
@@ -27,68 +32,62 @@ public interface TransferResponseOrBuilder extends
       getTransactionIdBytes();
 
   /**
-   * <code>string status = 3;</code>
-   * @return The status.
-   */
-  java.lang.String getStatus();
-  /**
-   * <code>string status = 3;</code>
-   * @return The bytes for status.
-   */
-  com.google.protobuf.ByteString
-      getStatusBytes();
-
-  /**
-   * <code>string message = 4;</code>
-   * @return The message.
-   */
-  java.lang.String getMessage();
-  /**
-   * <code>string message = 4;</code>
-   * @return The bytes for message.
-   */
-  com.google.protobuf.ByteString
-      getMessageBytes();
-
-  /**
-   * <code>double balance = 5;</code>
-   * @return The balance.
-   */
-  double getBalance();
-
-  /**
-   * <code>int64 timestamp = 6;</code>
+   * <code>int64 timestamp = 3;</code>
    * @return The timestamp.
    */
   long getTimestamp();
 
   /**
-   * <code>string sender_account = 7;</code>
+   * <code>.atm.Amount balance = 4;</code>
+   * @return Whether the balance field is set.
+   */
+  boolean hasBalance();
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   * @return The balance.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getBalance();
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getBalanceOrBuilder();
+
+  /**
+   * <code>string sender_account = 5;</code>
    * @return The senderAccount.
    */
   java.lang.String getSenderAccount();
   /**
-   * <code>string sender_account = 7;</code>
+   * <code>string sender_account = 5;</code>
    * @return The bytes for senderAccount.
    */
   com.google.protobuf.ByteString
       getSenderAccountBytes();
 
   /**
-   * <code>string recipient_account = 8;</code>
+   * <code>string recipient_account = 6;</code>
    * @return The recipientAccount.
    */
   java.lang.String getRecipientAccount();
   /**
-   * <code>string recipient_account = 8;</code>
+   * <code>string recipient_account = 6;</code>
    * @return The bytes for recipientAccount.
    */
   com.google.protobuf.ByteString
       getRecipientAccountBytes();
 
   /**
-   * <code>double amount = 9;</code>
-   * @return The amount.
+   * <code>.atm.Amount transferred_amount = 7;</code>
+   * @return Whether the transferredAmount field is set.
    */
-  double getAmount();
+  boolean hasTransferredAmount();
+  /**
+   * <code>.atm.Amount transferred_amount = 7;</code>
+   * @return The transferredAmount.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getTransferredAmount();
+  /**
+   * <code>.atm.Amount transferred_amount = 7;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getTransferredAmountOrBuilder();
 }

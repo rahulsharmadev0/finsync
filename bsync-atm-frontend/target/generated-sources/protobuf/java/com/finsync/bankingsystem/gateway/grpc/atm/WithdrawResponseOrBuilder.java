@@ -9,10 +9,15 @@ public interface WithdrawResponseOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>bool success = 1;</code>
-   * @return The success.
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The enum numeric value on the wire for status.
    */
-  boolean getSuccess();
+  int getStatusValue();
+  /**
+   * <code>.atm.TransactionStatus status = 1;</code>
+   * @return The status.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus getStatus();
 
   /**
    * <code>string transaction_id = 2;</code>
@@ -27,56 +32,50 @@ public interface WithdrawResponseOrBuilder extends
       getTransactionIdBytes();
 
   /**
-   * <code>string status = 3;</code>
-   * @return The status.
-   */
-  java.lang.String getStatus();
-  /**
-   * <code>string status = 3;</code>
-   * @return The bytes for status.
-   */
-  com.google.protobuf.ByteString
-      getStatusBytes();
-
-  /**
-   * <code>string message = 4;</code>
-   * @return The message.
-   */
-  java.lang.String getMessage();
-  /**
-   * <code>string message = 4;</code>
-   * @return The bytes for message.
-   */
-  com.google.protobuf.ByteString
-      getMessageBytes();
-
-  /**
-   * <code>double balance = 5;</code>
-   * @return The balance.
-   */
-  double getBalance();
-
-  /**
-   * <code>int64 timestamp = 6;</code>
+   * <code>int64 timestamp = 3;</code>
    * @return The timestamp.
    */
   long getTimestamp();
 
   /**
-   * <code>string account_number = 7;</code>
+   * <code>.atm.Amount balance = 4;</code>
+   * @return Whether the balance field is set.
+   */
+  boolean hasBalance();
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   * @return The balance.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getBalance();
+  /**
+   * <code>.atm.Amount balance = 4;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getBalanceOrBuilder();
+
+  /**
+   * <code>string account_number = 5;</code>
    * @return The accountNumber.
    */
   java.lang.String getAccountNumber();
   /**
-   * <code>string account_number = 7;</code>
+   * <code>string account_number = 5;</code>
    * @return The bytes for accountNumber.
    */
   com.google.protobuf.ByteString
       getAccountNumberBytes();
 
   /**
-   * <code>double amount = 8;</code>
-   * @return The amount.
+   * <code>.atm.Amount withdrawn_amount = 6;</code>
+   * @return Whether the withdrawnAmount field is set.
    */
-  double getAmount();
+  boolean hasWithdrawnAmount();
+  /**
+   * <code>.atm.Amount withdrawn_amount = 6;</code>
+   * @return The withdrawnAmount.
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getWithdrawnAmount();
+  /**
+   * <code>.atm.Amount withdrawn_amount = 6;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getWithdrawnAmountOrBuilder();
 }

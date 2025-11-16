@@ -2,7 +2,6 @@ package com.finsync.bsync_atm.ui.pages;
 
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
-import org.zkoss.zk.ui.HtmlMacroComponent;
 import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
@@ -15,9 +14,9 @@ import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitRequestDTO;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitResponseDTO;
 import com.finsync.bsync_atm.ui.macros.Numpad;
+import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
 
 /**
  * Virtual Card Login page — composer explicitly sets numpad's target via
@@ -136,27 +135,27 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
 			AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 
-			// Create auth init request
-			AuthInitRequestDTO authRequest = new AuthInitRequestDTO(
-				config.getAtmId(),
-				cleanCardNumber,
-				cleanExpiry,
-				cleanCvv
-			);
+			// Create auth init request using proto builder
+			AuthInitRequest authRequest = AuthInitRequest.newBuilder()
+				.setAtmId(config.getAtmId())
+				.setCardNumber(cleanCardNumber)
+				.setExpiry(cleanExpiry)
+				.setCvv(cleanCvv)
+				.build();
 
 			// Call Gateway gRPC API
-			AuthInitResponseDTO authResponse = client.initAuth(authRequest);
+			AuthInitResponse authResponse = client.initAuth(authRequest);
 
-			// Store card info in session for next step
-			sessionManager.setGrpcCardInfo(authResponse);
+			// Store card info and auth response in session
+			sessionManager.setAuthResponse(authResponse);
 			sessionManager.setCardDetails(cleanCardNumber, cleanExpiry, cleanCvv);
 
-			// Check if card is valid (gRPC returns success boolean)
-			if (authResponse.success()) {
+			// Check if session token was provided (means card is valid)
+			if (!authResponse.getSessionToken().isEmpty()) {
 				// Card verified successfully - redirect to PIN entry
 				Messagebox.show(
-					"Card verified successfully!\nCardholder: " + authResponse.cardHolderName() + 
-					"\nAccount: " + authResponse.accountNumber(),
+					"Card verified successfully!\nCardholder: " + authResponse.getCardHolderName() + 
+					"\nAccount: " + authResponse.getAccountNumber(),
 					"Success",
 					Messagebox.OK,
 					Messagebox.INFORMATION,

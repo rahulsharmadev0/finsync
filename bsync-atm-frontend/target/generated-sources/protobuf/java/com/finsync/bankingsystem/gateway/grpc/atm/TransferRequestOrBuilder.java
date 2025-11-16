@@ -21,68 +21,77 @@ public interface TransferRequestOrBuilder extends
       getSessionTokenBytes();
 
   /**
-   * <code>string atm_id = 2;</code>
-   * @return The atmId.
-   */
-  java.lang.String getAtmId();
-  /**
-   * <code>string atm_id = 2;</code>
-   * @return The bytes for atmId.
-   */
-  com.google.protobuf.ByteString
-      getAtmIdBytes();
-
-  /**
-   * <code>string recipient_account_number = 3;</code>
+   * <code>string recipient_account_number = 2;</code>
    * @return The recipientAccountNumber.
    */
   java.lang.String getRecipientAccountNumber();
   /**
-   * <code>string recipient_account_number = 3;</code>
+   * <code>string recipient_account_number = 2;</code>
    * @return The bytes for recipientAccountNumber.
    */
   com.google.protobuf.ByteString
       getRecipientAccountNumberBytes();
 
   /**
-   * <code>string recipient_ifsc = 4;</code>
+   * <code>string recipient_ifsc = 3;</code>
    * @return The recipientIfsc.
    */
   java.lang.String getRecipientIfsc();
   /**
-   * <code>string recipient_ifsc = 4;</code>
+   * <code>string recipient_ifsc = 3;</code>
    * @return The bytes for recipientIfsc.
    */
   com.google.protobuf.ByteString
       getRecipientIfscBytes();
 
   /**
-   * <code>double amount = 5;</code>
+   * <code>.atm.Amount amount = 4;</code>
+   * @return Whether the amount field is set.
+   */
+  boolean hasAmount();
+  /**
+   * <code>.atm.Amount amount = 4;</code>
    * @return The amount.
    */
-  double getAmount();
+  com.finsync.bankingsystem.gateway.grpc.atm.Amount getAmount();
+  /**
+   * <code>.atm.Amount amount = 4;</code>
+   */
+  com.finsync.bankingsystem.gateway.grpc.atm.AmountOrBuilder getAmountOrBuilder();
 
   /**
-   * <code>string remarks = 6;</code>
+   * <code>string remarks = 5;</code>
    * @return The remarks.
    */
   java.lang.String getRemarks();
   /**
-   * <code>string remarks = 6;</code>
+   * <code>string remarks = 5;</code>
    * @return The bytes for remarks.
    */
   com.google.protobuf.ByteString
       getRemarksBytes();
 
   /**
-   * <code>string idempotency_key = 7;</code>
+   * <code>string idempotency_key = 6;</code>
    * @return The idempotencyKey.
    */
   java.lang.String getIdempotencyKey();
   /**
-   * <code>string idempotency_key = 7;</code>
+   * <code>string idempotency_key = 6;</code>
    * @return The bytes for idempotencyKey.
    */
   com.google.protobuf.ByteString
       getIdempotencyKeyBytes();
+
+  /**
+   * <code>string encrypted_pin = 7;</code>
+   * @return The encryptedPin.
+   */
+  java.lang.String getEncryptedPin();
+  /**
+   * <code>string encrypted_pin = 7;</code>
+   * @return The bytes for encryptedPin.
+   */
+  com.google.protobuf.ByteString
+      getEncryptedPinBytes();
 }

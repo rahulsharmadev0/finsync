@@ -1,21 +1,22 @@
 package com.finsync.bsync_atm.logic.service;
 
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitResponseDTO;
+import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
 
 /**
  * Session manager for ATM authentication state.
  * Stores authentication context during the ATM session.
- * Uses gRPC DTOs for all communication.
+ * Uses proto classes directly.
  */
 public class AtmSessionManager {
     
     private static AtmSessionManager instance;
     
-    private AuthInitResponseDTO grpcCardInfo; // gRPC DTO
-    private String sessionToken;
+    private AuthInitResponse authResponse; // Store full auth response from proto
     private String cardNumber;
     private String cardExpiry;
     private String cardCvv;
+    private String encryptedPin; // Encrypted PIN for transaction operations
+    private Object lastTransactionResponse; // Store last transaction response for receipt
     
     private AtmSessionManager() {
         // Private constructor for singleton
@@ -29,35 +30,28 @@ public class AtmSessionManager {
     }
     
     /**
-     * Store card validation response
+     * Store auth init response
      */
-    public void setGrpcCardInfo(AuthInitResponseDTO grpcCardInfo) {
-        this.grpcCardInfo = grpcCardInfo;
+    public void setAuthResponse(AuthInitResponse authResponse) {
+        this.authResponse = authResponse;
     }
     
     /**
-     * Get stored card info
+     * Get stored auth response
      */
-    public AuthInitResponseDTO getGrpcCardInfo() {
-        return grpcCardInfo;
+    public AuthInitResponse getAuthResponse() {
+        return authResponse;
     }
     
     /**
-     * Store session token after PIN verification
-     */
-    public void setSessionToken(String sessionToken) {
-        this.sessionToken = sessionToken;
-    }
-    
-    /**
-     * Get current session token
+     * Get session token from auth response
      */
     public String getSessionToken() {
-        return sessionToken;
+        return authResponse != null ? authResponse.getSessionToken() : null;
     }
     
     /**
-     * Store card details temporarily
+     * Store card details temporarily (for initial auth)
      */
     public void setCardDetails(String cardNumber, String expiry, String cvv) {
         this.cardNumber = cardNumber;
@@ -78,20 +72,50 @@ public class AtmSessionManager {
     }
     
     /**
+     * Store encrypted PIN for use in transaction operations
+     */
+    public void setEncryptedPin(String encryptedPin) {
+        this.encryptedPin = encryptedPin;
+    }
+    
+    /**
+     * Get encrypted PIN for transaction operations
+     */
+    public String getEncryptedPin() {
+        return encryptedPin;
+    }
+    
+    /**
+     * Store last transaction response for receipt display
+     */
+    public void setLastTransaction(Object transactionResponse) {
+        this.lastTransactionResponse = transactionResponse;
+    }
+    
+    /**
+     * Get last transaction response
+     */
+    public Object getLastTransaction() {
+        return lastTransactionResponse;
+    }
+    
+    /**
      * Check if user is authenticated
      */
     public boolean isAuthenticated() {
-        return sessionToken != null && !sessionToken.isEmpty();
+        return authResponse != null && authResponse.getSessionToken() != null && 
+               !authResponse.getSessionToken().isEmpty();
     }
     
     /**
      * Clear session data
      */
     public void clearSession() {
-        grpcCardInfo = null;
-        sessionToken = null;
+        authResponse = null;
         cardNumber = null;
         cardExpiry = null;
         cardCvv = null;
+        encryptedPin = null;
+        lastTransactionResponse = null;
     }
 }

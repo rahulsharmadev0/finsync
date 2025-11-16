@@ -3,9 +3,6 @@ package com.finsync.bankingsystem.gateway.grpc.atm;
 import static io.grpc.MethodDescriptor.generateFullMethodName;
 
 /**
- * <pre>
- * ATM Service - Gateway acts as server for ATM clients
- * </pre>
  */
 @javax.annotation.Generated(
     value = "by gRPC proto compiler (version 1.62.2)",
@@ -47,68 +44,6 @@ public final class AtmServiceGrpc {
       }
     }
     return getInitAuthMethod;
-  }
-
-  private static volatile io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest,
-      com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse> getVerifyPinMethod;
-
-  @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "VerifyPin",
-      requestType = com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest.class,
-      responseType = com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse.class,
-      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest,
-      com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse> getVerifyPinMethod() {
-    io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest, com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse> getVerifyPinMethod;
-    if ((getVerifyPinMethod = AtmServiceGrpc.getVerifyPinMethod) == null) {
-      synchronized (AtmServiceGrpc.class) {
-        if ((getVerifyPinMethod = AtmServiceGrpc.getVerifyPinMethod) == null) {
-          AtmServiceGrpc.getVerifyPinMethod = getVerifyPinMethod =
-              io.grpc.MethodDescriptor.<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest, com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse>newBuilder()
-              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "VerifyPin"))
-              .setSampledToLocalTracing(true)
-              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest.getDefaultInstance()))
-              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse.getDefaultInstance()))
-              .setSchemaDescriptor(new AtmServiceMethodDescriptorSupplier("VerifyPin"))
-              .build();
-        }
-      }
-    }
-    return getVerifyPinMethod;
-  }
-
-  private static volatile io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest,
-      com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse> getEndSessionMethod;
-
-  @io.grpc.stub.annotations.RpcMethod(
-      fullMethodName = SERVICE_NAME + '/' + "EndSession",
-      requestType = com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest.class,
-      responseType = com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse.class,
-      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
-  public static io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest,
-      com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse> getEndSessionMethod() {
-    io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest, com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse> getEndSessionMethod;
-    if ((getEndSessionMethod = AtmServiceGrpc.getEndSessionMethod) == null) {
-      synchronized (AtmServiceGrpc.class) {
-        if ((getEndSessionMethod = AtmServiceGrpc.getEndSessionMethod) == null) {
-          AtmServiceGrpc.getEndSessionMethod = getEndSessionMethod =
-              io.grpc.MethodDescriptor.<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest, com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse>newBuilder()
-              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
-              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "EndSession"))
-              .setSampledToLocalTracing(true)
-              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest.getDefaultInstance()))
-              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
-                  com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse.getDefaultInstance()))
-              .setSchemaDescriptor(new AtmServiceMethodDescriptorSupplier("EndSession"))
-              .build();
-        }
-      }
-    }
-    return getEndSessionMethod;
   }
 
   private static volatile io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest,
@@ -266,6 +201,37 @@ public final class AtmServiceGrpc {
     return getChangePinMethod;
   }
 
+  private static volatile io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest,
+      com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse> getEndSessionMethod;
+
+  @io.grpc.stub.annotations.RpcMethod(
+      fullMethodName = SERVICE_NAME + '/' + "EndSession",
+      requestType = com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest.class,
+      responseType = com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse.class,
+      methodType = io.grpc.MethodDescriptor.MethodType.UNARY)
+  public static io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest,
+      com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse> getEndSessionMethod() {
+    io.grpc.MethodDescriptor<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest, com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse> getEndSessionMethod;
+    if ((getEndSessionMethod = AtmServiceGrpc.getEndSessionMethod) == null) {
+      synchronized (AtmServiceGrpc.class) {
+        if ((getEndSessionMethod = AtmServiceGrpc.getEndSessionMethod) == null) {
+          AtmServiceGrpc.getEndSessionMethod = getEndSessionMethod =
+              io.grpc.MethodDescriptor.<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest, com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse>newBuilder()
+              .setType(io.grpc.MethodDescriptor.MethodType.UNARY)
+              .setFullMethodName(generateFullMethodName(SERVICE_NAME, "EndSession"))
+              .setSampledToLocalTracing(true)
+              .setRequestMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest.getDefaultInstance()))
+              .setResponseMarshaller(io.grpc.protobuf.ProtoUtils.marshaller(
+                  com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse.getDefaultInstance()))
+              .setSchemaDescriptor(new AtmServiceMethodDescriptorSupplier("EndSession"))
+              .build();
+        }
+      }
+    }
+    return getEndSessionMethod;
+  }
+
   /**
    * Creates a new async stub that supports all call types for the service
    */
@@ -311,16 +277,10 @@ public final class AtmServiceGrpc {
   }
 
   /**
-   * <pre>
-   * ATM Service - Gateway acts as server for ATM clients
-   * </pre>
    */
   public interface AsyncService {
 
     /**
-     * <pre>
-     * Authentication
-     * </pre>
      */
     default void initAuth(com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest request,
         io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse> responseObserver) {
@@ -328,23 +288,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     */
-    default void verifyPin(com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest request,
-        io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getVerifyPinMethod(), responseObserver);
-    }
-
-    /**
-     */
-    default void endSession(com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest request,
-        io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse> responseObserver) {
-      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getEndSessionMethod(), responseObserver);
-    }
-
-    /**
-     * <pre>
-     * Transactions
-     * </pre>
      */
     default void withdraw(com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest request,
         io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse> responseObserver) {
@@ -378,13 +321,17 @@ public final class AtmServiceGrpc {
         io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse> responseObserver) {
       io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getChangePinMethod(), responseObserver);
     }
+
+    /**
+     */
+    default void endSession(com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest request,
+        io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse> responseObserver) {
+      io.grpc.stub.ServerCalls.asyncUnimplementedUnaryCall(getEndSessionMethod(), responseObserver);
+    }
   }
 
   /**
    * Base class for the server implementation of the service AtmService.
-   * <pre>
-   * ATM Service - Gateway acts as server for ATM clients
-   * </pre>
    */
   public static abstract class AtmServiceImplBase
       implements io.grpc.BindableService, AsyncService {
@@ -396,9 +343,6 @@ public final class AtmServiceGrpc {
 
   /**
    * A stub to allow clients to do asynchronous rpc calls to service AtmService.
-   * <pre>
-   * ATM Service - Gateway acts as server for ATM clients
-   * </pre>
    */
   public static final class AtmServiceStub
       extends io.grpc.stub.AbstractAsyncStub<AtmServiceStub> {
@@ -414,9 +358,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     * <pre>
-     * Authentication
-     * </pre>
      */
     public void initAuth(com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest request,
         io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse> responseObserver) {
@@ -425,25 +366,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     */
-    public void verifyPin(com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest request,
-        io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse> responseObserver) {
-      io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getVerifyPinMethod(), getCallOptions()), request, responseObserver);
-    }
-
-    /**
-     */
-    public void endSession(com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest request,
-        io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse> responseObserver) {
-      io.grpc.stub.ClientCalls.asyncUnaryCall(
-          getChannel().newCall(getEndSessionMethod(), getCallOptions()), request, responseObserver);
-    }
-
-    /**
-     * <pre>
-     * Transactions
-     * </pre>
      */
     public void withdraw(com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest request,
         io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse> responseObserver) {
@@ -482,13 +404,18 @@ public final class AtmServiceGrpc {
       io.grpc.stub.ClientCalls.asyncUnaryCall(
           getChannel().newCall(getChangePinMethod(), getCallOptions()), request, responseObserver);
     }
+
+    /**
+     */
+    public void endSession(com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest request,
+        io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse> responseObserver) {
+      io.grpc.stub.ClientCalls.asyncUnaryCall(
+          getChannel().newCall(getEndSessionMethod(), getCallOptions()), request, responseObserver);
+    }
   }
 
   /**
    * A stub to allow clients to do synchronous rpc calls to service AtmService.
-   * <pre>
-   * ATM Service - Gateway acts as server for ATM clients
-   * </pre>
    */
   public static final class AtmServiceBlockingStub
       extends io.grpc.stub.AbstractBlockingStub<AtmServiceBlockingStub> {
@@ -504,9 +431,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     * <pre>
-     * Authentication
-     * </pre>
      */
     public com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse initAuth(com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
@@ -514,23 +438,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     */
-    public com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse verifyPin(com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest request) {
-      return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getVerifyPinMethod(), getCallOptions(), request);
-    }
-
-    /**
-     */
-    public com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse endSession(com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest request) {
-      return io.grpc.stub.ClientCalls.blockingUnaryCall(
-          getChannel(), getEndSessionMethod(), getCallOptions(), request);
-    }
-
-    /**
-     * <pre>
-     * Transactions
-     * </pre>
      */
     public com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse withdraw(com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest request) {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
@@ -564,13 +471,17 @@ public final class AtmServiceGrpc {
       return io.grpc.stub.ClientCalls.blockingUnaryCall(
           getChannel(), getChangePinMethod(), getCallOptions(), request);
     }
+
+    /**
+     */
+    public com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse endSession(com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest request) {
+      return io.grpc.stub.ClientCalls.blockingUnaryCall(
+          getChannel(), getEndSessionMethod(), getCallOptions(), request);
+    }
   }
 
   /**
    * A stub to allow clients to do ListenableFuture-style rpc calls to service AtmService.
-   * <pre>
-   * ATM Service - Gateway acts as server for ATM clients
-   * </pre>
    */
   public static final class AtmServiceFutureStub
       extends io.grpc.stub.AbstractFutureStub<AtmServiceFutureStub> {
@@ -586,9 +497,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     * <pre>
-     * Authentication
-     * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse> initAuth(
         com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest request) {
@@ -597,25 +505,6 @@ public final class AtmServiceGrpc {
     }
 
     /**
-     */
-    public com.google.common.util.concurrent.ListenableFuture<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse> verifyPin(
-        com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest request) {
-      return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getVerifyPinMethod(), getCallOptions()), request);
-    }
-
-    /**
-     */
-    public com.google.common.util.concurrent.ListenableFuture<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse> endSession(
-        com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest request) {
-      return io.grpc.stub.ClientCalls.futureUnaryCall(
-          getChannel().newCall(getEndSessionMethod(), getCallOptions()), request);
-    }
-
-    /**
-     * <pre>
-     * Transactions
-     * </pre>
      */
     public com.google.common.util.concurrent.ListenableFuture<com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse> withdraw(
         com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest request) {
@@ -654,16 +543,23 @@ public final class AtmServiceGrpc {
       return io.grpc.stub.ClientCalls.futureUnaryCall(
           getChannel().newCall(getChangePinMethod(), getCallOptions()), request);
     }
+
+    /**
+     */
+    public com.google.common.util.concurrent.ListenableFuture<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse> endSession(
+        com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest request) {
+      return io.grpc.stub.ClientCalls.futureUnaryCall(
+          getChannel().newCall(getEndSessionMethod(), getCallOptions()), request);
+    }
   }
 
   private static final int METHODID_INIT_AUTH = 0;
-  private static final int METHODID_VERIFY_PIN = 1;
-  private static final int METHODID_END_SESSION = 2;
-  private static final int METHODID_WITHDRAW = 3;
-  private static final int METHODID_DEPOSIT = 4;
-  private static final int METHODID_TRANSFER = 5;
-  private static final int METHODID_GET_BALANCE = 6;
-  private static final int METHODID_CHANGE_PIN = 7;
+  private static final int METHODID_WITHDRAW = 1;
+  private static final int METHODID_DEPOSIT = 2;
+  private static final int METHODID_TRANSFER = 3;
+  private static final int METHODID_GET_BALANCE = 4;
+  private static final int METHODID_CHANGE_PIN = 5;
+  private static final int METHODID_END_SESSION = 6;
 
   private static final class MethodHandlers<Req, Resp> implements
       io.grpc.stub.ServerCalls.UnaryMethod<Req, Resp>,
@@ -686,14 +582,6 @@ public final class AtmServiceGrpc {
           serviceImpl.initAuth((com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest) request,
               (io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse>) responseObserver);
           break;
-        case METHODID_VERIFY_PIN:
-          serviceImpl.verifyPin((com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest) request,
-              (io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse>) responseObserver);
-          break;
-        case METHODID_END_SESSION:
-          serviceImpl.endSession((com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest) request,
-              (io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse>) responseObserver);
-          break;
         case METHODID_WITHDRAW:
           serviceImpl.withdraw((com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest) request,
               (io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse>) responseObserver);
@@ -713,6 +601,10 @@ public final class AtmServiceGrpc {
         case METHODID_CHANGE_PIN:
           serviceImpl.changePin((com.finsync.bankingsystem.gateway.grpc.atm.PinChangeRequest) request,
               (io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse>) responseObserver);
+          break;
+        case METHODID_END_SESSION:
+          serviceImpl.endSession((com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest) request,
+              (io.grpc.stub.StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse>) responseObserver);
           break;
         default:
           throw new AssertionError();
@@ -739,20 +631,6 @@ public final class AtmServiceGrpc {
               com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest,
               com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse>(
                 service, METHODID_INIT_AUTH)))
-        .addMethod(
-          getVerifyPinMethod(),
-          io.grpc.stub.ServerCalls.asyncUnaryCall(
-            new MethodHandlers<
-              com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationRequest,
-              com.finsync.bankingsystem.gateway.grpc.atm.PinVerificationResponse>(
-                service, METHODID_VERIFY_PIN)))
-        .addMethod(
-          getEndSessionMethod(),
-          io.grpc.stub.ServerCalls.asyncUnaryCall(
-            new MethodHandlers<
-              com.finsync.bankingsystem.gateway.grpc.atm.SessionEndRequest,
-              com.finsync.bankingsystem.gateway.grpc.atm.SessionEndResponse>(
-                service, METHODID_END_SESSION)))
         .addMethod(
           getWithdrawMethod(),
           io.grpc.stub.ServerCalls.asyncUnaryCall(
@@ -788,6 +666,13 @@ public final class AtmServiceGrpc {
               com.finsync.bankingsystem.gateway.grpc.atm.PinChangeRequest,
               com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse>(
                 service, METHODID_CHANGE_PIN)))
+        .addMethod(
+          getEndSessionMethod(),
+          io.grpc.stub.ServerCalls.asyncUnaryCall(
+            new MethodHandlers<
+              com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest,
+              com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse>(
+                service, METHODID_END_SESSION)))
         .build();
   }
 
@@ -837,13 +722,12 @@ public final class AtmServiceGrpc {
           serviceDescriptor = result = io.grpc.ServiceDescriptor.newBuilder(SERVICE_NAME)
               .setSchemaDescriptor(new AtmServiceFileDescriptorSupplier())
               .addMethod(getInitAuthMethod())
-              .addMethod(getVerifyPinMethod())
-              .addMethod(getEndSessionMethod())
               .addMethod(getWithdrawMethod())
               .addMethod(getDepositMethod())
               .addMethod(getTransferMethod())
               .addMethod(getGetBalanceMethod())
               .addMethod(getChangePinMethod())
+              .addMethod(getEndSessionMethod())
               .build();
         }
       }

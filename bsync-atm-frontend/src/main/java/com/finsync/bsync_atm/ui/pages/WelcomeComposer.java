@@ -7,10 +7,11 @@ import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Label;
 
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient.AuthInitResponseDTO;
+import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
 
 /**
- * Welcome page composer - displays user information after successful authentication
+ * Welcome page (Main Menu) composer - displays user information after successful authentication.
+ * This serves as the main menu where user can choose transaction type.
  */
 public class WelcomeComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
@@ -37,23 +38,22 @@ public class WelcomeComposer extends SelectorComposer<Component> {
 			return;
 		}
 		
-		// Get user information from session
-		AuthInitResponseDTO cardInfo = sessionManager.getGrpcCardInfo();
+		// Get user information from auth response
+		AuthInitResponse authResponse = sessionManager.getAuthResponse();
 		
-		if (cardInfo != null) {
+		if (authResponse != null) {
 			// Update UI with user information
 			if (welcomeLabel != null) {
-				welcomeLabel.setValue("Welcome, " + cardInfo.cardHolderName());
+				welcomeLabel.setValue("Welcome, " + authResponse.getCardHolderName());
 			}
 			
 			if (accountNumberLabel != null) {
-				accountNumberLabel.setValue("Account: " + cardInfo.accountNumber());
+				accountNumberLabel.setValue("Account: " + authResponse.getAccountNumber());
 			}
 			
 			if (ifscCodeLabel != null) {
-				ifscCodeLabel.setValue("Card: " + cardInfo.cardNumber());
+				ifscCodeLabel.setValue("Card: " + authResponse.getMaskedCardNumber());
 			}
 		}
 	}
 }
-
