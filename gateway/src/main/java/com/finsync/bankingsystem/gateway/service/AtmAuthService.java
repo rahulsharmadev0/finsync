@@ -32,9 +32,11 @@ public class AtmAuthService {
     private static final int SESSION_TIMEOUT_SECONDS = 180; // 3 minutes
     
     /**
-     * Initialize ATM authentication by validating card details.
+     * Initialize ATM authentication by validating card details AND creating session.
+     * NEW FLOW: This now combines the old initAuth + verifyPin logic.
+     * Session is created immediately upon successful card validation.
      */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = false)
     public AuthInitResponse initAuth(AuthInitRequest request, String certSerial) {
         log.info("Auth init request: atmId={}, cardNumber=***{}", 
             request.getAtmId(), 
@@ -58,6 +60,12 @@ public class AtmAuthService {
             throw new RuntimeException("Card has expired");
         }
         
+        // TODO: Validate CVV via HSM in production
+        // For now, basic validation
+        if (request.getCvv() == null || request.getCvv().length() != 3) {
+            throw new RuntimeException("Invalid CVV");
+        }
+        
         // Get account details
         Account account = accountRepository.findById(card.getAccountId())
             .orElseThrow(() -> new RuntimeException("Account not found"));
@@ -70,16 +78,38 @@ public class AtmAuthService {
         Customer customer = customerRepository.findById(account.getCustomerId())
             .orElseThrow(() -> new RuntimeException("Customer not found"));
         
-        // Build masked response
+        // NEW: Create session immediately (no separate VerifyPin step)
+        String sessionId = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expiresAt = now.plusSeconds(SESSION_TIMEOUT_SECONDS);
+        
+        AtmSession session = AtmSession.builder()
+            .sessionId(sessionId)
+            .atmId(request.getAtmId())
+            .cardNumber(card.getCardNumber())
+            .cardExpiryDate(card.getExpiryAt().format(DateTimeFormatter.ofPattern("MM/yyyy")))
+            .createdAt(now)
+            .lastAccessTime(now)
+            .expiresAt(expiresAt)
+            .build();
+        
+        sessionRepository.save(session);
+        
+        log.info("Session created in InitAuth: sessionId={}, atmId={}, accountId={}", 
+            sessionId, request.getAtmId(), account.getAccountId());
+        
+        // Build response with session token
         return AuthInitResponse.builder()
+            .sessionToken(sessionId)
+            .sessionExpiresAt(expiresAt.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
             .cardHolderName(maskName(customer.getFirstName(), customer.getLastName()))
             .accountType(account.getAccountType().name())
             .accountNumber(account.getAccountNumber())
-            .cardNumber(maskCardNumber(card.getCardNumber()))
-            .expiryDate(card.getExpiryAt().format(DateTimeFormatter.ofPattern("MM/dd/yyyy")))
+            .maskedCardNumber(maskCardNumber(card.getCardNumber()))
+            .expiryDate(card.getExpiryAt().format(DateTimeFormatter.ofPattern("MM/yyyy")))
             .cardStatus(card.getCardStatus().name())
             .cardType(card.getCardType().name())
-            .status("PENDING_PIN")
+            .status("APPROVED")
             .build();
     }
     
@@ -177,15 +207,59 @@ public class AtmAuthService {
     }
     
     /**
-     * End ATM session.
+     * Validate session with PIN for transaction operations.
+     * NEW FLOW: All transactions require PIN validation, not just at session creation.
      */
-    public void endSession(String sessionToken, String atmId) {
+    public AtmSession validateSessionWithPin(String sessionToken, String atmId, String encryptedPin) {
+        // First validate the session
+        AtmSession session = validateSession(sessionToken, atmId);
+        
+        // Get card from session
+        Card card = cardRepository.findByCardNumberAndCardStatus(session.getCardNumber(), Card.CardStatus.ACTIVE)
+            .orElseThrow(() -> new RuntimeException("Card not found or not active"));
+        
+        // Validate PIN
+        if (!validatePin(card, encryptedPin)) {
+            // Increment failed attempts
+            card.setFailedPinAttempts((card.getFailedPinAttempts() == null ? 0 : card.getFailedPinAttempts()) + 1);
+            
+            if (card.getFailedPinAttempts() >= 3) {
+                card.setCardStatus(Card.CardStatus.BLOCKED);
+                card.setBlockedAt(LocalDateTime.now());
+                log.warn("Card blocked due to too many failed PIN attempts: cardNumber=***{}", 
+                    card.getCardNumber().substring(Math.max(0, card.getCardNumber().length() - 4)));
+                
+                // Invalidate session
+                sessionRepository.delete(sessionToken);
+            }
+            
+            card.markPersisted();
+            cardRepository.save(card);
+            throw new RuntimeException("Invalid PIN");
+        }
+        
+        // Reset failed attempts on success
+        card.setFailedPinAttempts(0);
+        card.setLastUsedAt(LocalDateTime.now());
+        card.markPersisted();
+        cardRepository.save(card);
+        
+        return session;
+    }
+    
+    /**
+     * End ATM session.
+     * NEW FLOW: No longer requires atmId parameter - retrieved from session.
+     */
+    public void endSession(String sessionToken) {
         AtmSession session = sessionRepository.findBySessionId(sessionToken)
             .orElse(null);
         
-        if (session != null && session.getAtmId().equals(atmId)) {
+        if (session != null) {
             sessionRepository.delete(sessionToken);
-            log.info("Session ended: sessionId={}, atmId={}", sessionToken, atmId);
+            log.info("Session ended: sessionId={}, atmId={}", sessionToken, session.getAtmId());
+        } else {
+            log.warn("Attempted to end non-existent or expired session: sessionId={}", sessionToken);
         }
     }
     

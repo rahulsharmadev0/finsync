@@ -13,8 +13,9 @@ services:
       # map to 3307 on host to avoid conflicts with local MySQL
       - '3307:3306'
     volumes:
-      - mysql_data:/var/lib/mysql
-      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      # Remove persistent volume to always use fresh schema on restart
+      # - mysql_data:/var/lib/mysql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
@@ -27,14 +28,16 @@ services:
     restart: unless-stopped
     ports:
       - '6379:6379'
-    volumes:
-      - redis_data:/data
+    # Remove persistent volume - Redis will start fresh
+    # volumes:
+    #   - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-volumes:
-  mysql_data:
-  redis_data:
+# Volumes removed - MySQL will use fresh schema on every startup
+# volumes:
+#   mysql_data:
+#   redis_data:

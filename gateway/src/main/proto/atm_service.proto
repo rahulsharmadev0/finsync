@@ -6,25 +6,86 @@ option java_outer_classname = "AtmServiceProto";
 
 package atm;
 
-// ATM Service - Gateway acts as server for ATM clients
-service AtmService {
-  // Authentication
-  rpc InitAuth(AuthInitRequest) returns (AuthInitResponse);
-  rpc VerifyPin(PinVerificationRequest) returns (PinVerificationResponse);
-  rpc EndSession(SessionEndRequest) returns (SessionEndResponse);
-  
-  // Transactions
-  rpc Withdraw(WithdrawRequest) returns (WithdrawResponse);
-  rpc Deposit(DepositRequest) returns (DepositResponse);
-  rpc Transfer(TransferRequest) returns (TransferResponse);
-  rpc GetBalance(BalanceRequest) returns (BalanceResponse);
-  rpc ChangePin(PinChangeRequest) returns (PinChangeResponse);
+// ============================================================================
+// ENUMS (Don't Change it)
+// ============================================================================
+enum CardType {
+  CARD_TYPE_UNSPECIFIED = 0;
+  CREDIT = 1;
+  DEBIT = 2;
+}
+
+enum CardStatus {
+  CARD_STATUS_UNSPECIFIED = 0;
+  ACTIVE = 1;
+  SUSPENDED = 2;
+  CLOSED = 3;
+  EXPIRED = 4;
+  BLOCKED = 5;
+  PENDING_ACTIVATION = 6;
+}
+
+enum AccountType {
+  ACCOUNT_TYPE_UNSPECIFIED = 0;
+  SAVINGS = 1;
+  CURRENT = 2;
+  SALARY = 3;
+}
+
+enum TransactionStatus {
+  TRANSACTION_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  APPROVED = 2;
+  DECLINED = 3;
+  FAILED = 4;
+  REVERSED = 5;
+  FLAGGED = 6;
 }
 
 // ============================================================================
-// Authentication Messages
+// COMMON MESSAGES
 // ============================================================================
 
+message Amount {
+  double value = 1;
+  string currency = 2; // INR default
+}
+
+
+// ============================================================================
+// SERVICE
+// ============================================================================
+//
+// ------ ATM → Gateway gRPC Request–Response Flow ------
+// 1) Customer inserts card → ATM calls InitAuth()
+// 2) ATM receives session_token → used in all next calls
+// 3) Customer chooses action (withdraw, deposit, transfer, balance)
+// 4) ATM calls that specific RPC with session_token + PIN
+// 5) Bank responds with SUCCESS or FAILED status
+// 6) ATM prints slip and returns card
+// 7) ATM calls EndSession() to close the session.
+//
+// ============================================================================
+
+
+service AtmService {
+  rpc InitAuth (AuthInitRequest) returns (AuthInitResponse);
+
+  rpc Withdraw (WithdrawRequest) returns (WithdrawResponse);
+  rpc Deposit (DepositRequest) returns (DepositResponse);
+  rpc Transfer (TransferRequest) returns (TransferResponse);
+  rpc GetBalance (BalanceRequest) returns (BalanceResponse);
+  rpc ChangePin (PinChangeRequest) returns (PinChangeResponse);
+
+  rpc EndSession (EndSessionRequest) returns (EndSessionResponse);
+}
+
+// ============================================================================
+// AUTH
+// ============================================================================
+
+// Request sent when customer inserts card. Gateway validates the card.
+// If valid → Gateway returns session_token.
 message AuthInitRequest {
   string atm_id = 1;
   string card_number = 2;
@@ -32,127 +93,137 @@ message AuthInitRequest {
   string cvv = 4;
 }
 
+// Response returned after validating card details.
+// Contains session_token, session_expires_at and card/account info.
 message AuthInitResponse {
-  string card_holder_name = 1;
-  string account_type = 2;
-  string account_number = 3;
-  string card_number = 4;
-  string expiry_date = 5;
-  string card_status = 6;
-  string card_type = 7;
-  string status = 8;
-}
-
-message PinVerificationRequest {
-  string atm_id = 1;
-  string card_number = 2;
-  string pin = 3;
-  string expiry = 4;
-}
-
-message PinVerificationResponse {
   string session_token = 1;
-  string account_id = 2;
-  string card_holder_name = 3;
-  string status = 4;
-  int64 expires_at = 5;
-}
 
-message SessionEndRequest {
-  string session_token = 1;
-  string atm_id = 2;
-}
+  string card_holder_name = 2;
+  AccountType account_type = 3;
+  string account_number = 4;
 
-message SessionEndResponse {
-  string status = 1;
-  string message = 2;
+  CardType card_type = 5;
+  CardStatus card_status = 6;
+
+  string masked_card_number = 7;
+  string expiry_date = 8;
+
+  TransactionStatus status = 9;
+  int64 session_expires_at = 10;
 }
 
 // ============================================================================
-// Transaction Messages
+// WITHDRAW
 // ============================================================================
 
 message WithdrawRequest {
   string session_token = 1;
-  string atm_id = 2;
-  double amount = 3;
-  string idempotency_key = 4;
+  Amount amount = 2;
+  string idempotency_key = 3;
+  string encrypted_pin = 4;
 }
 
 message WithdrawResponse {
-  bool success = 1;
+  TransactionStatus status = 1;
+
   string transaction_id = 2;
-  string status = 3;
-  string message = 4;
-  double balance = 5;
-  int64 timestamp = 6;
-  string account_number = 7;
-  double amount = 8;
+  int64 timestamp = 3;
+
+  Amount balance = 4;
+  string account_number = 5;
+  Amount withdrawn_amount = 6;
 }
+
+// ============================================================================
+// DEPOSIT
+// ============================================================================
 
 message DepositRequest {
   string session_token = 1;
-  string atm_id = 2;
-  double amount = 3;
-  string idempotency_key = 4;
+  Amount amount = 2;
+  string idempotency_key = 3;
+  string encrypted_pin = 4;
 }
 
 message DepositResponse {
-  bool success = 1;
+  TransactionStatus status = 1;
+
   string transaction_id = 2;
-  string status = 3;
-  string message = 4;
-  double balance = 5;
-  int64 timestamp = 6;
-  string account_number = 7;
-  double amount = 8;
+  int64 timestamp = 3;
+
+  Amount balance = 4;
+  string account_number = 5;
+  Amount deposit_amount = 6;
 }
+
+// ============================================================================
+// TRANSFER
+// ============================================================================
 
 message TransferRequest {
   string session_token = 1;
-  string atm_id = 2;
-  string recipient_account_number = 3;
-  string recipient_ifsc = 4;
-  double amount = 5;
-  string remarks = 6;
-  string idempotency_key = 7;
+  string recipient_account_number = 2;
+  string recipient_ifsc = 3;
+  Amount amount = 4;
+  string remarks = 5;
+  string idempotency_key = 6;
+  string encrypted_pin = 7;
 }
 
 message TransferResponse {
-  bool success = 1;
+  TransactionStatus status = 1;
+
   string transaction_id = 2;
-  string status = 3;
-  string message = 4;
-  double balance = 5;
-  int64 timestamp = 6;
-  string sender_account = 7;
-  string recipient_account = 8;
-  double amount = 9;
+  int64 timestamp = 3;
+
+  Amount balance = 4;
+  string sender_account = 5;
+  string recipient_account = 6;
+  Amount transferred_amount = 7;
 }
+
+// ============================================================================
+// BALANCE
+// ============================================================================
 
 message BalanceRequest {
   string session_token = 1;
-  string atm_id = 2;
+  string encrypted_pin = 2;
 }
 
 message BalanceResponse {
-  double available_balance = 1;
-  double total_balance = 2;
-  double hold_amount = 3;
-  string account_type = 4;
+  Amount available_balance = 1;
+  Amount total_balance = 2;
+  Amount hold_amount = 3;
+
+  AccountType account_type = 4;
   string account_number = 5;
-  string currency = 6;
 }
+
+// ============================================================================
+// PIN CHANGE
+// ============================================================================
 
 message PinChangeRequest {
   string session_token = 1;
-  string atm_id = 2;
-  string old_pin = 3;
-  string new_pin = 4;
+  string encrypted_old_pin = 2;
+  string encrypted_new_pin = 3;
 }
 
 message PinChangeResponse {
-  bool success = 1;
-  string status = 2;
-  string message = 3;
+  TransactionStatus status = 1;
+  string message = 2;
+}
+
+// ============================================================================
+// END SESSION
+// ============================================================================
+
+message EndSessionRequest {
+  string session_token = 1;
+}
+
+message EndSessionResponse {
+  TransactionStatus status = 1;
+  string message = 2;
 }

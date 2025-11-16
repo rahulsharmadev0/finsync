@@ -24,19 +24,31 @@ public class AuthInitDto {
     /**
      * Response DTO for ATM authentication initialization.
      * Returns masked card and account information.
+     * NEW FLOW: Now includes session_token and expiry timestamp
      */
     @Data
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
     public static class AuthInitResponse {
+        // NEW: Session management fields
+        private String sessionToken;           // Session token for subsequent operations
+        private Long sessionExpiresAt;         // Unix timestamp (milliseconds)
+        
+        // Card holder information
         private String cardHolderName;
-        private String accountType;
+        
+        // Account information
+        private String accountType;            // SAVINGS, CURRENT, etc.
         private String accountNumber;
-        private String cardNumber; // Masked
-        private String expiryDate;
-        private String cardStatus;
-        private String cardType;
-        private String status;
+        
+        // Card information
+        private String cardType;               // CREDIT, DEBIT
+        private String cardStatus;             // ACTIVE, BLOCKED, etc.
+        private String maskedCardNumber;       // e.g., "411111******1111"
+        private String expiryDate;             // MM/yyyy format
+        
+        // Status
+        private String status;                 // APPROVED, DECLINED, etc.
     }
 }

@@ -57,14 +57,19 @@ public class AtmTransactionService {
 
     /**
      * Process cash withdrawal with idempotency.
+     * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
     public WithdrawResponse withdraw(WithdrawRequest request, String idempotencyKey) {
         log.info("Withdraw request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
 
-        // Validate session
-        AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
+        // Validate session WITH PIN (NEW: PIN validated on every transaction)
+        AtmSession session = atmAuthService.validateSessionWithPin(
+            request.getSessionToken(), 
+            request.getAtmId(),
+            request.getEncryptedPin()
+        );
 
         // Validate ATM
         Atm atm = atmRepository.findById(request.getAtmId())
@@ -319,6 +324,7 @@ public class AtmTransactionService {
 
     /**
      * Process cash deposit with idempotency.
+     * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
     public DepositResponse deposit(com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest request,
@@ -326,8 +332,12 @@ public class AtmTransactionService {
         log.info("Deposit request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
 
-        // Validate session
-        AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
+        // Validate session WITH PIN (NEW: PIN validated on every transaction)
+        AtmSession session = atmAuthService.validateSessionWithPin(
+            request.getSessionToken(), 
+            request.getAtmId(),
+            request.getEncryptedPin()
+        );
 
         // Validate ATM
         Atm atm = atmRepository.findById(request.getAtmId())
@@ -567,6 +577,7 @@ public class AtmTransactionService {
 
     /**
      * Process fund transfer with idempotency.
+     * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
     public TransferResponse transfer(TransferRequest request, String idempotencyKey) {
@@ -574,8 +585,12 @@ public class AtmTransactionService {
                 request.getSessionToken(), request.getAtmId(), request.getRecipientAccountNumber(),
                 request.getAmount(), idempotencyKey);
 
-        // Validate session
-        AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
+        // Validate session WITH PIN (NEW: PIN validated on every transaction)
+        AtmSession session = atmAuthService.validateSessionWithPin(
+            request.getSessionToken(), 
+            request.getAtmId(),
+            request.getEncryptedPin()
+        );
 
         // Step 1: Try to create DB placeholder first (DB is source of truth)
         IdempotencyRecord transferPlaceholder = IdempotencyRecord.builder()
@@ -1024,13 +1039,14 @@ public class AtmTransactionService {
 
     /**
      * Get account balance.
+     * NEW FLOW: Requires PIN validation for balance inquiry (enhanced security).
      */
     @Transactional(readOnly = true)
-    public BalanceResponse getBalance(String sessionToken, String atmId) {
+    public BalanceResponse getBalance(String sessionToken, String atmId, String encryptedPin) {
         log.info("Balance inquiry request: sessionToken={}, atmId={}", sessionToken, atmId);
 
-        // Validate session
-        AtmSession session = atmAuthService.validateSession(sessionToken, atmId);
+        // Validate session WITH PIN (NEW: PIN required for balance inquiry)
+        AtmSession session = atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin);
 
         // Get account
         Account account = accountRepository.findById(resolveAccountId(session))
@@ -1172,6 +1188,7 @@ public class AtmTransactionService {
     //TODO: work on this method for Internal & External Card, External Card requires route to Card Network
     /**
      * Change ATM PIN for authenticated user.
+     * NEW FLOW: Validates current PIN and uses encrypted PINs.
      * 
      * Business Rules:
      * - User must have active ATM session
@@ -1187,11 +1204,13 @@ public class AtmTransactionService {
     public PinChangeResponse changePIN(PinChangeRequest request) {
         log.info("PIN change request: sessionToken={}, atmId={}",
                 request.getSessionToken(), request.getAtmId());
-        // Validate session
-        AtmSession session = atmAuthService.validateSession(request.getSessionToken(), request.getAtmId());
-
-        cardRepository.findByCardNumber(session.getCardNumber())
-                .orElseThrow(() -> new RuntimeException("Card not found!"));
+        
+        // Validate session WITH old PIN (verifies old PIN is correct)
+        AtmSession session = atmAuthService.validateSessionWithPin(
+            request.getSessionToken(), 
+            request.getAtmId(),
+            request.getEncryptedOldPin()
+        );
 
         // Validate ATM supports PIN change
         Atm atm = atmRepository.findById(request.getAtmId())
@@ -1205,8 +1224,8 @@ public class AtmTransactionService {
         // Get card number from session
         String cardNumber = session.getCardNumber();
 
-        // Delegate to CardService for PIN change logic
-        cardService.changePin(cardNumber, request.getOldPin(), request.getNewPin());
+        // Delegate to CardService for PIN change logic (using encrypted PINs)
+        cardService.changePin(cardNumber, request.getEncryptedOldPin(), request.getEncryptedNewPin());
 
         log.info("PIN changed successfully for card: XXXX-XXXX-XXXX-{}",
                 cardNumber.substring(cardNumber.length() - 4));

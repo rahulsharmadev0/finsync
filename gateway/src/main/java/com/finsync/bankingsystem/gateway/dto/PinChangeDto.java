@@ -9,6 +9,7 @@ public class PinChangeDto {
 
     /**
      * Request DTO for PIN change.
+     * NEW FLOW: Uses encrypted PINs instead of plain text
      */
     @Data
     @Builder
@@ -17,8 +18,8 @@ public class PinChangeDto {
     public static class PinChangeRequest {
         private String sessionToken;
         private String atmId;
-        private String oldPin;
-        private String newPin;
+        private String encryptedOldPin;  // Changed from oldPin to encryptedOldPin
+        private String encryptedNewPin;  // Changed from newPin to encryptedNewPin
     }
 
     /**
