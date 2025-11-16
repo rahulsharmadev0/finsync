@@ -90,7 +90,7 @@ message AuthInitRequest {
   string atm_id = 1;
   string card_number = 2;
   string expiry = 3;
-  string cvv = 4;
+  string cvv_hash = 4; // SHA-256 hash of CVV for secure validation
 }
 
 // Response returned after validating card details.

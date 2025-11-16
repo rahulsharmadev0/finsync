@@ -101,20 +101,15 @@ Validator<String> emailFormat = value -> {
     String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
     boolean matches = value != null && value.matches(emailRegex);
     
-    return matches
-        ? ValidationResult.success()
-        : ValidationResult.failure(
-            new ValidationError("email", "INVALID_FORMAT", "Invalid email format")
+    return ValidationResult.of(
+        matches, 
+        new ValidationError("email", "INVALID_FORMAT", "Invalid email format")
         );
 };
 
 // Numeric validator
-Validator<Integer> positiveInteger = value ->
-    value != null && value > 0
-        ? ValidationResult.success()
-        : ValidationResult.failure(
-            new ValidationError("value", "NOT_POSITIVE", "Must be positive")
-        );
+Validator<Integer> positiveInteger = value -> ValidationResult.of(
+        value != null && value > 0, "value", "NOT_POSITIVE", "Must be positive");
 ```
 
 **Example - Composing Validators:**
@@ -443,6 +438,36 @@ result.validateOrThrow(r ->
     new BusinessException("Validation failed: " + r.getAllErrorMessages())
 );
 ```
+
+**Concise Factory Methods**
+
+To simplify validator implementations and reduce boilerplate, the following concise factory methods were added to `ValidationResult`:
+
+- `public static ValidationResult of(boolean condition, ValidationError error)`
+    - Returns `ValidationResult.success()` when `condition` is true, otherwise returns `ValidationResult.failure(error)`.
+- `public static ValidationResult of(boolean condition, String field, String errorCode, String message)`
+    - Convenience overload that constructs a `ValidationError` from the provided fields when `condition` is false.
+
+These methods make inline validator lambdas much shorter and easier to read. Examples:
+
+```java
+// Using ValidationResult.of with explicit ValidationError
+Validator<String> notEmpty = value -> ValidationResult.of(
+        value != null && !value.isEmpty(),
+        new ValidationError("value", "EMPTY", "Value cannot be empty")
+);
+
+// Using the ultra-concise overload that builds the ValidationError for you
+Validator<String> notEmptyShort = value -> ValidationResult.of(
+        value != null && !value.isEmpty(),
+        "value", "EMPTY", "Value cannot be empty"
+);
+
+// Both produce identical ValidationResult behavior
+```
+
+These additions reduce validator boilerplate and slightly improve memory behavior by returning a shared singleton `ValidationResult.success()` for the success path.
+
 
 ---
 

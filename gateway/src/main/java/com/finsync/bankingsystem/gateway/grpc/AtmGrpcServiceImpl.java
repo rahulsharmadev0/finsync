@@ -54,7 +54,7 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
                     .atmId(request.getAtmId())
                     .cardNumber(request.getCardNumber())
                     .expiry(request.getExpiry())
-                    .cvv(request.getCvv())
+                    .cvvHash(request.getCvvHash())
                     .build();
             
             // Call service logic - NEW: now creates session immediately

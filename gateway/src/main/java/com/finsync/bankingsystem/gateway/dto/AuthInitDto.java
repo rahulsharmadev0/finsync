@@ -18,7 +18,7 @@ public class AuthInitDto {
         private String atmId;
         private String cardNumber;
         private String expiry;
-        private String cvv;
+        private String cvvHash; // SHA-256 hash of CVV
     }
 
     /**

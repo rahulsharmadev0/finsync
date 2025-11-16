@@ -26,6 +26,7 @@ public class Card {
     private String cardType; // VISA, MASTERCARD, RUPAY
     private String expiryDate;
     private String cvv;
+    private String cvvHash; // SHA-256 hash for validation
     private String issuerBankId;
     private String issuerBankName;
     private String accountNumber;

@@ -6,6 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import net.devh.boot.grpc.client.inject.GrpcClient;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -39,10 +42,13 @@ public class CardNetworkClient {
                 requestId, atmId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
 
         try {
+            // Hash CVV before sending to card network for enhanced security
+            String cvvHash = hashCvv(cvv);
+            
             CardValidationRequest request = CardValidationRequest.newBuilder()
                     .setCardNumber(cardNumber)
                     .setExpiryDate(expiryDate)
-                    .setCvv(cvv)
+                    .setCvvHash(cvvHash)
                     .setAtmId(atmId)
                     .setRequestId(requestId)
                     .setTimestamp(Instant.now().toEpochMilli())
@@ -315,6 +321,33 @@ public class CardNetworkClient {
      */
     private String generateRequestId() {
         return "REQ-" + UUID.randomUUID().toString();
+    }
+    
+    /**
+     * Hash CVV using SHA-256 for secure transmission.
+     * 
+     * @param cvv CVV to hash
+     * @return SHA-256 hash as hex string
+     */
+    private String hashCvv(String cvv) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(cvv.getBytes(StandardCharsets.UTF_8));
+            
+            // Convert byte array to hex string
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) {
+                    hexString.append('0');
+                }
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (NoSuchAlgorithmException e) {
+            log.error("SHA-256 algorithm not available", e);
+            throw new CardNetworkException("CVV hashing failed: " + e.getMessage(), e);
+        }
     }
 
     /**

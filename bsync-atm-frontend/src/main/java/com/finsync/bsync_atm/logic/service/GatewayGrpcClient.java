@@ -10,6 +10,9 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -50,12 +53,15 @@ public class GatewayGrpcClient {
      */
     public AuthInitResponseDTO initAuth(AuthInitRequestDTO request) throws NetworkException, AuthenticationException {
         try {
+            // Hash CVV before sending for security
+            String cvvHash = hashCvv(request.cvv());
+            
             // Build gRPC request
             AuthInitRequest grpcRequest = AuthInitRequest.newBuilder()
                 .setAtmId(request.atmId())
                 .setCardNumber(request.cardNumber())
                 .setExpiry(request.expiryDate())
-                .setCvv(request.cvv())
+                .setCvvHash(cvvHash)
                 .build();
             
             // Call gRPC service
@@ -334,6 +340,32 @@ public class GatewayGrpcClient {
             case INVALID_ARGUMENT -> new NetworkException("Invalid request during " + operation + ": " + message, e);
             default -> new NetworkException("Network error during " + operation + ": " + message, e);
         };
+    }
+    
+    /**
+     * Hash CVV using SHA-256 for secure transmission.
+     * 
+     * @param cvv CVV to hash
+     * @return SHA-256 hash as hex string
+     */
+    private String hashCvv(String cvv) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(cvv.getBytes(StandardCharsets.UTF_8));
+            
+            // Convert byte array to hex string
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) {
+                    hexString.append('0');
+                }
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 algorithm not available", e);
+        }
     }
     
     /**
