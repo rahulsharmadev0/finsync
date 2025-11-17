@@ -2,10 +2,12 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequest;
 import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequest;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
+import com.rahulsharmadev.validatorsuite.core.ValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -80,6 +82,13 @@ public class CustomerService {
             customer.setState(request.getAddress().getState());
             customer.setCountry(request.getAddress().getCountry());
             customer.setPostalCode(request.getAddress().getPostalCode());
+        }
+        
+        // 7.5. Validate customer model
+        ValidationResult validationResult = DataModelValidator.validateCustomer(customer);
+        if (!validationResult.isValid()) {
+            throw new BusinessException(CustomerException.INVALID_CUSTOMER_DATA, 
+                validationResult.toString());
         }
         
         // 8. Save to database
@@ -200,6 +209,13 @@ public class CustomerService {
         if (!updated) {
             log.warn("No fields to update for customer: {}", customerId);
             return customer;
+        }
+        
+        // 3.5. Validate customer model
+        ValidationResult validationResult = DataModelValidator.validateCustomer(customer);
+        if (!validationResult.isValid()) {
+            throw new BusinessException(CustomerException.INVALID_CUSTOMER_DATA, 
+                validationResult.toString());
         }
         
         // 4. Save updated customer

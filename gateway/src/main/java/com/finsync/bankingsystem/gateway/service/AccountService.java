@@ -4,12 +4,14 @@ import com.finsync.bankingsystem.gateway.domain.model.Account;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequest;
 import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequest;
 import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequest;
 import com.finsync.bankingsystem.gateway.exception.AccountException;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
+import com.rahulsharmadev.validatorsuite.core.ValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -71,6 +73,13 @@ public class AccountService {
                 .currency(request.getCurrency() != null ? request.getCurrency() : "INR")
                 .openedAt(LocalDateTime.now())
                 .build();
+        
+        // 5.5. Validate account model
+        ValidationResult validationResult = DataModelValidator.validateAccount(account);
+        if (!validationResult.isValid()) {
+            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA, 
+                validationResult.toString());
+        }
         
         // 6. Save to database
         Account savedAccount = accountRepository.save(account);
@@ -142,6 +151,13 @@ public class AccountService {
         if (!updated) {
             log.warn("No fields to update for account: {}", accountId);
             return account;
+        }
+        
+        // 3.5. Validate account model
+        ValidationResult validationResult = DataModelValidator.validateAccount(account);
+        if (!validationResult.isValid()) {
+            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA, 
+                validationResult.toString());
         }
         
         // 4. Save updated account

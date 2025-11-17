@@ -2,6 +2,8 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.User;
 import com.finsync.bankingsystem.gateway.domain.repository.UserRepository;
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
+import com.rahulsharmadev.validatorsuite.core.ValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -66,6 +68,12 @@ public class UserService {
         user.setLastName(lastName);
         user.setRole(role != null ? role : "CUSTOMER"); // Default role
         user.setPasswordChangedAt(LocalDateTime.now());
+        
+        // Validate user model
+        ValidationResult validationResult = DataModelValidator.validateUser(user);
+        if (!validationResult.isValid()) {
+            throw new IllegalArgumentException("User validation failed: " + validationResult.toString());
+        }
         
         user = userRepository.save(user);
         log.info("User registered successfully: {}", username);

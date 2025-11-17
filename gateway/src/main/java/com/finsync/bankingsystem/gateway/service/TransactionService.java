@@ -2,11 +2,13 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponse;
 import com.finsync.bankingsystem.gateway.exception.TransactionException;
 
+import com.rahulsharmadev.validatorsuite.core.ValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 

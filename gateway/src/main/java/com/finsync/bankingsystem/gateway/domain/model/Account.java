@@ -11,6 +11,8 @@ import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

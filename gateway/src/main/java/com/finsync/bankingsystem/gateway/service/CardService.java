@@ -11,6 +11,7 @@ import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom;
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.card.CardResponse;
 import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequest;
 import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
@@ -20,6 +21,7 @@ import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CardException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
 
+import com.rahulsharmadev.validatorsuite.core.ValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -160,6 +162,13 @@ public class CardService {
                 .expiryAt(LocalDate.now().plusYears(CARD_VALIDITY_YEARS))
                 .createdAt(LocalDateTime.now())
                 .build();
+        
+        // Validate card model
+        ValidationResult validationResult = DataModelValidator.validateCard(card);
+        if (!validationResult.isValid()) {
+            throw new BusinessException(CardException.CARD_ISSUANCE_FAILED, 
+                validationResult.toString());
+        }
         
         // Save card
         try {

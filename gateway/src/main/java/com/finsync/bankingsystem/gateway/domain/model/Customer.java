@@ -19,7 +19,8 @@ import lombok.NoArgsConstructor;
 /**
  * Customer entity mapped to the `customer` table.
  * 
- * Represents a bank customer with personal, contact, address, and KYC information.
+ * Represents a bank customer with personal, contact, address, and KYC
+ * information.
  * 
  * Fields:
  * - customerId: Primary key (UUID).
@@ -30,14 +31,16 @@ import lombok.NoArgsConstructor;
  * - email: Unique email address.
  * - phone: Unique phone number.
  * - address, city, state, postalCode, country: Address details.
- * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED, INCOMPLETE).
+ * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED,
+ * INCOMPLETE).
  * - kycApprovedDate: KYC approval timestamp.
  * - kycDocumentType: Document type used (AADHAAR, PAN, PASSPORT, etc.).
  * - kycDocumentNumber: Document number (sensitive - encrypted in production).
  * - customerStatus: Account status (ACTIVE, INACTIVE, SUSPENDED, CLOSED).
  * - createdAt, updatedAt: Audit timestamps.
  * 
- * Uses Spring Data JDBC with nested static enums (Gender, KycStatus, CustomerStatus).
+ * Uses Spring Data JDBC with nested static enums (Gender, KycStatus,
+ * CustomerStatus).
  */
 @Data
 @Builder
@@ -50,7 +53,7 @@ public class Customer implements Persistable<String> {
 	@Id
 	@Column("customer_id")
 	private String customerId;
-	
+
 	@Builder.Default
 	@Transient
 	private boolean isNew = true;
@@ -132,19 +135,20 @@ public class Customer implements Persistable<String> {
 	public static enum CustomerStatus {
 		ACTIVE, INACTIVE, SUSPENDED, CLOSED
 	}
-	
+
 	// Implement Persistable interface to control insert vs update
 	@Override
 	public String getId() {
 		return customerId;
 	}
-	
+
 	@Override
 	public boolean isNew() {
 		return isNew || createdAt == null;
 	}
 
-	public void markPersisted() {
+        public void markPersisted() {
 		this.isNew = false;
 	}
+
 }
