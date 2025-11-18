@@ -1,6 +1,10 @@
 package com.finsync.bankingsystem.gateway.dto.customer;
 
+import java.time.LocalDate;
+
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.finsync.bankingsystem.gateway.domain.model.Customer.Gender;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,10 +31,10 @@ import lombok.NoArgsConstructor;
 public class CreateCustomerRequest {
     private String firstName;
     private String lastName;
-    private String dateOfBirth;
-    private String gender;
+    private Gender gender;
     private String email;
     private String phone;
+    private LocalDate dateOfBirth;
     private AddressDetails address;
     private KycDocuments kycDocuments;
 

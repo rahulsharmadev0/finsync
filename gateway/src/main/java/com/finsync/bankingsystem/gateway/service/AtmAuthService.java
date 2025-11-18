@@ -2,6 +2,7 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
+import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.AuthInitDto.*;
 import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.*;
 
@@ -41,6 +42,9 @@ public class AtmAuthService {
         log.info("Auth init request: atmId={}, cardNumber=***{}", 
             request.getAtmId(), 
             request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+        
+        // Validate request using ValidationResult pattern
+        DataModelValidator.validateAuthInitRequest(request).validateOrThrow();
         
         // Validate ATM exists and is online
         atmRepository.findByAtmIdAndAtmStatus(request.getAtmId(), Atm.AtmStatus.ONLINE)

@@ -414,7 +414,7 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     }
     
     /**
-     * Map exception to appropriate gRPC Status.
+     * Map exception to appropriate gRPC Status with enhanced validation error handling.
      */
     private Status mapExceptionToGrpcStatus(Exception e) {
         String message = e.getMessage();
@@ -423,20 +423,39 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             return Status.INTERNAL.withDescription("Internal server error").withCause(e);
         }
         
-        if (message.contains("SESSION_EXPIRED") || message.contains("Invalid PIN")) {
+        // Handle validation errors from ValidatorSuite
+        if (e instanceof com.rahulsharmadev.validatorsuite.core.ValidationException) {
+            return Status.INVALID_ARGUMENT
+                .withDescription("Validation failed: " + message)
+                .withCause(e);
+        }
+        
+        // Handle authentication/authorization errors
+        if (message.contains("SESSION_EXPIRED") || message.contains("Invalid PIN") || 
+            message.contains("INCORRECT") || message.contains("blocked")) {
             return Status.UNAUTHENTICATED.withDescription(message).withCause(e);
         }
         
+        // Handle resource not found errors
         if (message.contains("not found") || message.contains("Not found")) {
             return Status.NOT_FOUND.withDescription(message).withCause(e);
         }
         
-        if (message.contains("Insufficient") || message.contains("not enabled")) {
+        // Handle business rule violations
+        if (message.contains("Insufficient") || message.contains("not enabled") || 
+            message.contains("not active") || message.contains("not allowed")) {
             return Status.FAILED_PRECONDITION.withDescription(message).withCause(e);
         }
         
+        // Handle idempotency conflicts
         if (message.contains("REQUEST_IN_PROGRESS")) {
             return Status.ALREADY_EXISTS.withDescription(message).withCause(e);
+        }
+        
+        // Handle invalid format/data errors
+        if (message.contains("INVALID") || message.contains("Invalid") || 
+            message.contains("REQUIRED") || message.contains("format")) {
+            return Status.INVALID_ARGUMENT.withDescription(message).withCause(e);
         }
         
         return Status.INTERNAL.withDescription(message).withCause(e);

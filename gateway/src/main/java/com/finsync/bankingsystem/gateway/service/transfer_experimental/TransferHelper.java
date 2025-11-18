@@ -1,7 +1,6 @@
 package com.finsync.bankingsystem.gateway.service.transfer_experimental;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyJdbcRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

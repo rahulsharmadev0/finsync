@@ -76,7 +76,8 @@ public class CardService {
     public CardResponse issueCard(IssueCardRequest request) {
         log.info("Issuing new {} card for account: {}", request.getCardType(), request.getAccountId());
         
-        // Validate request
+        // Validate request using ValidationResult pattern
+        DataModelValidator.validateIssueCardRequest(request).validateOrThrow();
         validateIssueCardRequest(request);
         
         // Fetch account and validate
