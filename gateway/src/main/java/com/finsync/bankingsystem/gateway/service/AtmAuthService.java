@@ -2,14 +2,15 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.AuthInitDto.*;
 import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.*;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -21,6 +22,7 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class AtmAuthService {
     
@@ -38,13 +40,10 @@ public class AtmAuthService {
      * Session is created immediately upon successful card validation.
      */
     @Transactional(readOnly = false)
-    public AuthInitResponse initAuth(AuthInitRequest request, String certSerial) {
+    public AuthInitResponse initAuth(@Valid AuthInitRequest request, String certSerial) {
         log.info("Auth init request: atmId={}, cardNumber=***{}", 
             request.getAtmId(), 
             request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
-        
-        // Validate request using ValidationResult pattern
-        DataModelValidator.validateAuthInitRequest(request).validateOrThrow();
         
         // Validate ATM exists and is online
         atmRepository.findByAtmIdAndAtmStatus(request.getAtmId(), Atm.AtmStatus.ONLINE)

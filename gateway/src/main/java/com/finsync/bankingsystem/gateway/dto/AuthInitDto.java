@@ -1,5 +1,9 @@
 package com.finsync.bankingsystem.gateway.dto;
 
+import com.finsync.bankingsystem.gateway.validation.ValidAtmId;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,9 +19,21 @@ public class AuthInitDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class AuthInitRequest {
+        
+        @NotBlank(message = "ATM ID is required")
+        @ValidAtmId
         private String atmId;
+        
+        @NotBlank(message = "Card number is required")
+        @Pattern(regexp = "^[0-9]{13,19}$", message = "Invalid card number format")
         private String cardNumber;
+        
+        @NotBlank(message = "Expiry date is required")
+        @Pattern(regexp = "^(0[1-9]|1[0-2])/[0-9]{4}$", message = "Expiry must be in MM/yyyy format")
         private String expiry;
+        
+        @NotBlank(message = "CVV hash is required")
+        @Size(min = 64, max = 64, message = "CVV hash must be exactly 64 characters (SHA-256)")
         private String cvvHash; // SHA-256 hash of CVV
     }
 

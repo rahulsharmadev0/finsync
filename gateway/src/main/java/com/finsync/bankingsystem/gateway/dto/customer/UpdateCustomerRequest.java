@@ -1,6 +1,9 @@
 package com.finsync.bankingsystem.gateway.dto.customer;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,10 +31,18 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UpdateCustomerRequest {
+    @Email(message = "Invalid email format")
     private String email;
+    
+    @Pattern(regexp = "^\\d{10}$", message = "Phone must be 10 digits")
     private String phone;
+    
+    @Valid
     private AddressDetails address;
+    
+    @Pattern(regexp = "^(ACTIVE|SUSPENDED|CLOSED)$", message = "Invalid customer status")
     private String customerStatus;
+    
     private String statusChangeReason;
 
     @Data

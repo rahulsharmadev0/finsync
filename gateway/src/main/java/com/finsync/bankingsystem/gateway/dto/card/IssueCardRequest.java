@@ -6,6 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import com.finsync.bankingsystem.gateway.domain.model.Card.CardType;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 /**
  * Request DTO for issuing a new card.
@@ -33,12 +37,16 @@ import com.finsync.bankingsystem.gateway.domain.model.Card.CardType;
 @AllArgsConstructor
 public class IssueCardRequest {
     
+    @NotBlank(message = "Account ID is required")
     private String accountId;
     
+    @NotNull(message = "Card type is required")
     private CardType cardType;
     
+    @Pattern(regexp = "^(VISA|MASTERCARD|RUPAY|AMEX)$", message = "Invalid card network", flags = Pattern.Flag.CASE_INSENSITIVE)
     private String network;
     
+    @DecimalMin(value = "0.01", message = "Credit limit must be positive for credit cards")
     private String creditLimit;
     
     @Builder.Default

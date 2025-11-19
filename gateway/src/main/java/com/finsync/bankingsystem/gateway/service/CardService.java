@@ -9,9 +9,7 @@ import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
-import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom;
-import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.card.CardResponse;
 import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequest;
 import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
@@ -21,13 +19,14 @@ import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CardException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
 
-import com.rahulsharmadev.validatorsuite.core.ValidationResult;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -45,6 +44,7 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class CardService {
     
@@ -73,11 +73,9 @@ public class CardService {
      * @throws BusinessException if validation fails
      */
     @Transactional
-    public CardResponse issueCard(IssueCardRequest request) {
+    public CardResponse issueCard(@Valid IssueCardRequest request) {
         log.info("Issuing new {} card for account: {}", request.getCardType(), request.getAccountId());
         
-        // Validate request using ValidationResult pattern
-        DataModelValidator.validateIssueCardRequest(request).validateOrThrow();
         validateIssueCardRequest(request);
         
         // Fetch account and validate
@@ -163,13 +161,6 @@ public class CardService {
                 .expiryAt(LocalDate.now().plusYears(CARD_VALIDITY_YEARS))
                 .createdAt(LocalDateTime.now())
                 .build();
-        
-        // Validate card model
-        ValidationResult validationResult = DataModelValidator.validateCard(card);
-        if (!validationResult.isValid()) {
-            throw new BusinessException(CardException.CARD_ISSUANCE_FAILED, 
-                validationResult.toString());
-        }
         
         // Save card
         try {

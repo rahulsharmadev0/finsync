@@ -5,17 +5,18 @@ import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord.IdempotencyRecordStatus;
 import com.finsync.bankingsystem.gateway.domain.model.Transaction.ChannelType;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.BalanceResponse;
 import com.finsync.bankingsystem.gateway.dto.DepositDto.*;
 import com.finsync.bankingsystem.gateway.dto.PinChangeDto.*;
 import com.finsync.bankingsystem.gateway.dto.TransferDto.*;
 import com.finsync.bankingsystem.gateway.dto.WithdrawDto.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -39,6 +40,7 @@ import java.util.Optional;
 
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class AtmTransactionService {
 
@@ -61,12 +63,9 @@ public class AtmTransactionService {
      * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
-    public WithdrawResponse withdraw(WithdrawRequest request, String idempotencyKey) {
+    public WithdrawResponse withdraw(@Valid WithdrawRequest request, String idempotencyKey) {
         log.info("Withdraw request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
-
-        // Validate request using ValidationResult pattern
-        DataModelValidator.validateWithdrawRequest(request).validateOrThrow();
 
         // Validate session WITH PIN (NEW: PIN validated on every transaction)
         AtmSession session = atmAuthService.validateSessionWithPin(
@@ -331,13 +330,10 @@ public class AtmTransactionService {
      * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
-    public DepositResponse deposit(com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest request,
+    public DepositResponse deposit(@Valid com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest request,
             String idempotencyKey) {
         log.info("Deposit request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
-
-        // Validate request using ValidationResult pattern
-        DataModelValidator.validateDepositRequest(request).validateOrThrow();
 
         // Validate session WITH PIN (NEW: PIN validated on every transaction)
         AtmSession session = atmAuthService.validateSessionWithPin(
@@ -587,13 +583,10 @@ public class AtmTransactionService {
      * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
-    public TransferResponse transfer(TransferRequest request, String idempotencyKey) {
+    public TransferResponse transfer(@Valid TransferRequest request, String idempotencyKey) {
         log.info("Transfer request: sessionToken={}, atmId={}, toAccount={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getRecipientAccountNumber(),
                 request.getAmount(), idempotencyKey);
-
-        // Validate request using ValidationResult pattern
-        DataModelValidator.validateTransferRequest(request).validateOrThrow();
 
         // Validate session WITH PIN (NEW: PIN validated on every transaction)
         AtmSession session = atmAuthService.validateSessionWithPin(
@@ -1211,12 +1204,9 @@ public class AtmTransactionService {
      * @return PIN change response
      */
     @Transactional
-    public PinChangeResponse changePIN(PinChangeRequest request) {
+    public PinChangeResponse changePIN(@Valid PinChangeRequest request) {
         log.info("PIN change request: sessionToken={}, atmId={}",
                 request.getSessionToken(), request.getAtmId());
-        
-        // Validate request using ValidationResult pattern
-        DataModelValidator.validatePinChangeRequest(request).validateOrThrow();
         
         // Validate session WITH old PIN (verifies old PIN is correct)
         AtmSession session = atmAuthService.validateSessionWithPin(

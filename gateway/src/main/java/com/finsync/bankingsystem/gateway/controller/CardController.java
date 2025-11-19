@@ -9,6 +9,7 @@ import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
 import com.finsync.bankingsystem.gateway.service.CardService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -43,7 +44,7 @@ public class CardController {
      */
     @PostMapping
     public ResponseEntity<SuccessResponse<CardResponse>> issueCard(
-            @RequestBody IssueCardRequest request) {
+            @Valid @RequestBody IssueCardRequest request) {
 
         log.info("Received card issuance request for account: {}", request.getAccountId());
 

@@ -1,5 +1,10 @@
 package com.finsync.bankingsystem.gateway.dto;
 
+import com.finsync.bankingsystem.gateway.validation.ValidAtmId;
+import com.finsync.bankingsystem.gateway.validation.ValidTransactionAmount;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -17,9 +22,20 @@ public class DepositDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class DepositRequest {
+        
+        @NotBlank(message = "Session token is required")
+        @Pattern(regexp = "^[A-Za-z0-9_-]{20,50}$", message = "Invalid session token format")
         private String sessionToken;
+        
+        @NotBlank(message = "ATM ID is required")
+        @ValidAtmId
         private String atmId;
+        
+        @ValidTransactionAmount(min = 100.0, max = 200000.0, message = "Deposit amount must be between ₹100 and ₹2,00,000")
         private BigDecimal amount;
+        
+        @NotBlank(message = "Encrypted PIN is required")
+        @Size(min = 64, max = 256, message = "Encrypted PIN must be between 64-256 characters")
         private String encryptedPin;
     }
 

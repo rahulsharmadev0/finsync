@@ -10,6 +10,7 @@ import com.finsync.bankingsystem.gateway.dto.customer.CustomerResponse;
 import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequest;
 import com.finsync.bankingsystem.gateway.service.AccountService;
 import com.finsync.bankingsystem.gateway.service.CustomerService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -43,7 +44,7 @@ public class CustomerController {
      */
     @PostMapping
     public ResponseEntity<SuccessResponse<CustomerResponse>> createCustomer(
-            @RequestBody CreateCustomerRequest request,
+            @Valid @RequestBody CreateCustomerRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -99,7 +100,7 @@ public class CustomerController {
     @PutMapping("/{customerId}")
     public ResponseEntity<SuccessResponse<CustomerResponse>> updateCustomer(
             @PathVariable String customerId,
-            @RequestBody UpdateCustomerRequest request,
+            @Valid @RequestBody UpdateCustomerRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();

@@ -3,17 +3,24 @@ package com.finsync.bankingsystem.gateway.grpc;
 import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmSessionRepository;
 import com.finsync.bankingsystem.gateway.grpc.atm.*;
+import com.finsync.bankingsystem.gateway.mapper.AtmGrpcMapper;
 import com.finsync.bankingsystem.gateway.service.AtmAuthService;
 import com.finsync.bankingsystem.gateway.service.AtmTransactionService;
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.devh.boot.grpc.server.service.GrpcService;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * gRPC Service Implementation for ATM operations.
  * NEW FLOW: Implements single-step authentication with PIN validation per transaction.
+ * UPDATED: Now uses MapStruct for DTO mapping and Bean Validation for validation.
  * 
  * Flow:
  * 1. InitAuth - Validates card and creates session immediately
@@ -32,6 +39,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     private final AtmAuthService authService;
     private final AtmTransactionService transactionService;
     private final AtmSessionRepository sessionRepository;
+    private final AtmGrpcMapper mapper;  // MapStruct mapper injected
+    private final Validator validator;   // Bean Validation validator
     
     // ============================================================================
     // Authentication Operations
@@ -48,32 +57,17 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
                 request.getAtmId(),
                 maskCardNumber(request.getCardNumber()));
             
-            // Convert gRPC request to DTO
-            com.finsync.bankingsystem.gateway.dto.AuthInitDto.AuthInitRequest dtoRequest =
-                com.finsync.bankingsystem.gateway.dto.AuthInitDto.AuthInitRequest.builder()
-                    .atmId(request.getAtmId())
-                    .cardNumber(request.getCardNumber())
-                    .expiry(request.getExpiry())
-                    .cvvHash(request.getCvvHash())
-                    .build();
+            // Convert gRPC request to DTO using MapStruct
+            var dtoRequest = mapper.toDto(request);
+            
+            // Validate DTO
+            validateDto(dtoRequest);
             
             // Call service logic - NEW: now creates session immediately
-            com.finsync.bankingsystem.gateway.dto.AuthInitDto.AuthInitResponse dtoResponse =
-                authService.initAuth(dtoRequest, null);
+            var dtoResponse = authService.initAuth(dtoRequest, null);
             
-            // Convert DTO response to gRPC response with NEW fields
-            AuthInitResponse response = AuthInitResponse.newBuilder()
-                .setSessionToken(dtoResponse.getSessionToken())
-                .setSessionExpiresAt(dtoResponse.getSessionExpiresAt())
-                .setCardHolderName(dtoResponse.getCardHolderName())
-                .setAccountType(mapAccountType(dtoResponse.getAccountType()))
-                .setAccountNumber(dtoResponse.getAccountNumber())
-                .setCardType(mapCardType(dtoResponse.getCardType()))
-                .setCardStatus(mapCardStatus(dtoResponse.getCardStatus()))
-                .setMaskedCardNumber(dtoResponse.getMaskedCardNumber())
-                .setExpiryDate(dtoResponse.getExpiryDate())
-                .setStatus(mapTransactionStatus(dtoResponse.getStatus()))
-                .build();
+            // Convert DTO response to gRPC response using MapStruct
+            AuthInitResponse response = mapper.toGrpc(dtoResponse);
             
             log.info("InitAuth successful: sessionToken={}, expiresAt={}", 
                 dtoResponse.getSessionToken(), dtoResponse.getSessionExpiresAt());
@@ -134,34 +128,17 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Extract atmId from session
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO
-            com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequest dtoRequest =
-                com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequest.builder()
-                    .sessionToken(request.getSessionToken())
-                    .atmId(atmId)
-                    .amount(java.math.BigDecimal.valueOf(request.getAmount().getValue()))
-                    .encryptedPin(request.getEncryptedPin())
-                    .build();
+            // Convert gRPC request to DTO using MapStruct
+            var dtoRequest = mapper.toWithdrawDto(request, atmId);
+            
+            // Validate DTO
+            validateDto(dtoRequest);
             
             // Call service logic
-            com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponse dtoResponse =
-                transactionService.withdraw(dtoRequest, request.getIdempotencyKey());
+            var dtoResponse = transactionService.withdraw(dtoRequest, request.getIdempotencyKey());
             
-            // Convert DTO response to gRPC response
-            WithdrawResponse response = WithdrawResponse.newBuilder()
-                .setStatus(mapTransactionStatus(dtoResponse.getStatus()))
-                .setTransactionId(dtoResponse.getTransactionId())
-                .setTimestamp(System.currentTimeMillis())
-                .setBalance(Amount.newBuilder()
-                    .setValue(dtoResponse.getBalanceAfter().doubleValue())
-                    .setCurrency("INR")
-                    .build())
-                .setAccountNumber("") // Retrieved from session internally
-                .setWithdrawnAmount(Amount.newBuilder()
-                    .setValue(dtoResponse.getAmount().doubleValue())
-                    .setCurrency("INR")
-                    .build())
-                .build();
+            // Convert DTO response to gRPC response using MapStruct
+            WithdrawResponse response = mapper.toWithdrawGrpc(dtoResponse);
             
             log.info("Withdraw successful: txnId={}, amount={}", 
                 dtoResponse.getTransactionId(), dtoResponse.getAmount());
@@ -188,34 +165,17 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO
-            com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest dtoRequest =
-                com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest.builder()
-                    .sessionToken(request.getSessionToken())
-                    .atmId(atmId)
-                    .amount(java.math.BigDecimal.valueOf(request.getAmount().getValue()))
-                    .encryptedPin(request.getEncryptedPin())
-                    .build();
+            // Convert gRPC request to DTO using MapStruct
+            var dtoRequest = mapper.toDepositDto(request, atmId);
+            
+            // Validate DTO
+            validateDto(dtoRequest);
             
             // Call service logic
-            com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponse dtoResponse =
-                transactionService.deposit(dtoRequest, request.getIdempotencyKey());
+            var dtoResponse = transactionService.deposit(dtoRequest, request.getIdempotencyKey());
             
-            // Convert DTO response to gRPC response
-            DepositResponse response = DepositResponse.newBuilder()
-                .setStatus(mapTransactionStatus(dtoResponse.getStatus()))
-                .setTransactionId(dtoResponse.getTransactionId())
-                .setTimestamp(System.currentTimeMillis())
-                .setBalance(Amount.newBuilder()
-                    .setValue(dtoResponse.getBalanceAfter().doubleValue())
-                    .setCurrency("INR")
-                    .build())
-                .setAccountNumber("") // Retrieved from session internally
-                .setDepositAmount(Amount.newBuilder()
-                    .setValue(dtoResponse.getAmount().doubleValue())
-                    .setCurrency("INR")
-                    .build())
-                .build();
+            // Convert DTO response to gRPC response using MapStruct
+            DepositResponse response = mapper.toDepositGrpc(dtoResponse);
             
             log.info("Deposit successful: txnId={}, amount={}", 
                 dtoResponse.getTransactionId(), dtoResponse.getAmount());
@@ -243,39 +203,17 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO
-            com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequest dtoRequest =
-                com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequest.builder()
-                    .sessionToken(request.getSessionToken())
-                    .atmId(atmId)
-                    .recipientAccountNumber(request.getRecipientAccountNumber())
-                    .recipientBankIfsc(request.getRecipientIfsc())
-                    .amount(java.math.BigDecimal.valueOf(request.getAmount().getValue()))
-                    .currency("INR")
-                    .encryptedPin(request.getEncryptedPin())
-                    .build();
+            // Convert gRPC request to DTO using MapStruct
+            var dtoRequest = mapper.toTransferDto(request, atmId);
+            
+            // Validate DTO
+            validateDto(dtoRequest);
             
             // Call service logic
-            com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponse dtoResponse =
-                transactionService.transfer(dtoRequest, request.getIdempotencyKey());
+            var dtoResponse = transactionService.transfer(dtoRequest, request.getIdempotencyKey());
             
-            // Convert DTO response to gRPC response
-            TransferResponse response = TransferResponse.newBuilder()
-                .setStatus(mapTransactionStatus(dtoResponse.getStatus().name()))
-                .setTransactionId(dtoResponse.getTransactionId())
-                .setTimestamp(System.currentTimeMillis())
-                .setBalance(Amount.newBuilder()
-                    .setValue(dtoResponse.getBalanceAfter() != null ? 
-                        dtoResponse.getBalanceAfter().doubleValue() : 0.0)
-                    .setCurrency("INR")
-                    .build())
-                .setSenderAccount("") // Retrieved from session internally
-                .setRecipientAccount(dtoResponse.getRecipientAccountNumber())
-                .setTransferredAmount(Amount.newBuilder()
-                    .setValue(dtoResponse.getAmount().doubleValue())
-                    .setCurrency("INR")
-                    .build())
-                .build();
+            // Convert DTO response to gRPC response using MapStruct
+            TransferResponse response = mapper.toTransferGrpc(dtoResponse);
             
             log.info("Transfer successful: txnId={}, amount={}", 
                 dtoResponse.getTransactionId(), dtoResponse.getAmount());
@@ -309,23 +247,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
                     request.getEncryptedPin()
                 );
             
-            // Convert DTO response to gRPC response
-            BalanceResponse response = BalanceResponse.newBuilder()
-                .setAvailableBalance(Amount.newBuilder()
-                    .setValue(dtoResponse.getAvailableBalance().doubleValue())
-                    .setCurrency(dtoResponse.getCurrency())
-                    .build())
-                .setTotalBalance(Amount.newBuilder()
-                    .setValue(dtoResponse.getBalance().doubleValue())
-                    .setCurrency(dtoResponse.getCurrency())
-                    .build())
-                .setHoldAmount(Amount.newBuilder()
-                    .setValue(dtoResponse.getHoldAmount().doubleValue())
-                    .setCurrency(dtoResponse.getCurrency())
-                    .build())
-                .setAccountType(mapAccountType(dtoResponse.getAccountType()))
-                .setAccountNumber(dtoResponse.getAccountNumber())
-                .build();
+            // Convert DTO response to gRPC response using MapStruct
+            BalanceResponse response = mapper.toBalanceGrpc(dtoResponse);
             
             log.info("GetBalance successful: accountNumber={}, balance={}", 
                 dtoResponse.getAccountNumber(), dtoResponse.getBalance());
@@ -358,24 +281,17 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO
-            com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequest dtoRequest =
-                com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequest.builder()
-                    .sessionToken(request.getSessionToken())
-                    .atmId(atmId)
-                    .encryptedOldPin(request.getEncryptedOldPin())
-                    .encryptedNewPin(request.getEncryptedNewPin())
-                    .build();
+            // Convert gRPC request to DTO using MapStruct
+            var dtoRequest = mapper.toPinChangeDto(request, atmId);
+            
+            // Validate DTO
+            validateDto(dtoRequest);
             
             // Call service logic
-            com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponse dtoResponse =
-                transactionService.changePIN(dtoRequest);
+            var dtoResponse = transactionService.changePIN(dtoRequest);
             
-            // Convert DTO response to gRPC response
-            PinChangeResponse response = PinChangeResponse.newBuilder()
-                .setStatus(mapTransactionStatus(dtoResponse.getStatus()))
-                .setMessage(dtoResponse.getMessage())
-                .build();
+            // Convert DTO response to gRPC response using MapStruct
+            PinChangeResponse response = mapper.toPinChangeGrpc(dtoResponse);
             
             log.info("ChangePin successful");
             
@@ -414,6 +330,21 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     }
     
     /**
+     * Validate DTO using Bean Validation.
+     * Throws jakarta.validation.ConstraintViolationException if validation fails.
+     */
+    private <T> void validateDto(T dto) {
+        Set<ConstraintViolation<T>> violations = validator.validate(dto);
+        if (!violations.isEmpty()) {
+            String errorMsg = violations.stream()
+                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                .collect(Collectors.joining(", "));
+            throw new jakarta.validation.ConstraintViolationException(
+                "Validation failed: " + errorMsg, violations);
+        }
+    }
+    
+    /**
      * Map exception to appropriate gRPC Status with enhanced validation error handling.
      */
     private Status mapExceptionToGrpcStatus(Exception e) {
@@ -423,7 +354,14 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             return Status.INTERNAL.withDescription("Internal server error").withCause(e);
         }
         
-        // Handle validation errors from ValidatorSuite
+        // Handle Bean Validation errors
+        if (e instanceof jakarta.validation.ConstraintViolationException) {
+            return Status.INVALID_ARGUMENT
+                .withDescription("Validation failed: " + message)
+                .withCause(e);
+        }
+        
+        // Handle validation errors from ValidatorSuite (legacy)
         if (e instanceof com.rahulsharmadev.validatorsuite.core.ValidationException) {
             return Status.INVALID_ARGUMENT
                 .withDescription("Validation failed: " + message)
@@ -459,67 +397,6 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
         }
         
         return Status.INTERNAL.withDescription(message).withCause(e);
-    }
-    
-    /**
-     * Map account type string to proto enum.
-     */
-    private AccountType mapAccountType(String accountType) {
-        if (accountType == null) return AccountType.ACCOUNT_TYPE_UNSPECIFIED;
-        
-        return switch (accountType.toUpperCase()) {
-            case "SAVINGS" -> AccountType.SAVINGS;
-            case "CURRENT" -> AccountType.CURRENT;
-            case "SALARY" -> AccountType.SALARY;
-            default -> AccountType.ACCOUNT_TYPE_UNSPECIFIED;
-        };
-    }
-    
-    /**
-     * Map card type string to proto enum.
-     */
-    private CardType mapCardType(String cardType) {
-        if (cardType == null) return CardType.CARD_TYPE_UNSPECIFIED;
-        
-        return switch (cardType.toUpperCase()) {
-            case "CREDIT" -> CardType.CREDIT;
-            case "DEBIT" -> CardType.DEBIT;
-            default -> CardType.CARD_TYPE_UNSPECIFIED;
-        };
-    }
-    
-    /**
-     * Map card status string to proto enum.
-     */
-    private CardStatus mapCardStatus(String cardStatus) {
-        if (cardStatus == null) return CardStatus.CARD_STATUS_UNSPECIFIED;
-        
-        return switch (cardStatus.toUpperCase()) {
-            case "ACTIVE" -> CardStatus.ACTIVE;
-            case "SUSPENDED" -> CardStatus.SUSPENDED;
-            case "CLOSED" -> CardStatus.CLOSED;
-            case "EXPIRED" -> CardStatus.EXPIRED;
-            case "BLOCKED" -> CardStatus.BLOCKED;
-            case "PENDING_ACTIVATION" -> CardStatus.PENDING_ACTIVATION;
-            default -> CardStatus.CARD_STATUS_UNSPECIFIED;
-        };
-    }
-    
-    /**
-     * Map transaction status string to proto enum.
-     */
-    private TransactionStatus mapTransactionStatus(String status) {
-        if (status == null) return TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
-        
-        return switch (status.toUpperCase()) {
-            case "PENDING" -> TransactionStatus.PENDING;
-            case "APPROVED", "SUCCESS", "COMPLETED" -> TransactionStatus.APPROVED;
-            case "DECLINED" -> TransactionStatus.DECLINED;
-            case "FAILED" -> TransactionStatus.FAILED;
-            case "REVERSED" -> TransactionStatus.REVERSED;
-            case "FLAGGED" -> TransactionStatus.FLAGGED;
-            default -> TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
-        };
     }
     
     /**
