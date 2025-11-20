@@ -4,18 +4,18 @@ import com.finsync.bankingsystem.gateway.domain.model.Account;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
-import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
 import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequest;
 import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequest;
 import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequest;
 import com.finsync.bankingsystem.gateway.exception.AccountException;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
-import com.rahulsharmadev.validatorsuite.core.ValidationResult;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -26,6 +26,7 @@ import java.util.*;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class AccountService {
     
@@ -41,13 +42,10 @@ public class AccountService {
      * Create a new account.
      */
     @Transactional
-    public Account createAccount(CreateAccountRequest request) {
+    public Account createAccount(@Valid CreateAccountRequest request) {
         log.info("Creating new account for customer: {}", request.getCustomerId());
         
-        // 1. Validate request
-        validateCreateAccountRequest(request);
-        
-        // 2. Verify customer exists and is eligible
+        // 1. Verify customer exists and is eligible
         Customer customer = customerRepository.findById(request.getCustomerId())
                 .orElseThrow(() -> new BusinessException(CustomerException.CUSTOMER_NOT_FOUND));
         
@@ -74,13 +72,6 @@ public class AccountService {
                 .openedAt(LocalDateTime.now())
                 .build();
         
-        // 5.5. Validate account model
-        ValidationResult validationResult = DataModelValidator.validateAccount(account);
-        if (!validationResult.isValid()) {
-            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA, 
-                validationResult.toString());
-        }
-        
         // 6. Save to database
         Account savedAccount = accountRepository.save(account);
         
@@ -106,7 +97,7 @@ public class AccountService {
      * Update account details.
      */
     @Transactional
-    public Account updateAccount(String accountId, UpdateAccountRequest request) {
+    public Account updateAccount(String accountId, @Valid UpdateAccountRequest request) {
         log.info("Updating account: accountId={}", accountId);
         
         // 1. Fetch existing account
@@ -153,14 +144,7 @@ public class AccountService {
             return account;
         }
         
-        // 3.5. Validate account model
-        ValidationResult validationResult = DataModelValidator.validateAccount(account);
-        if (!validationResult.isValid()) {
-            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA, 
-                validationResult.toString());
-        }
-        
-        // 4. Save updated account
+        // 3.5. Save updated account
         Account updatedAccount = accountRepository.save(account);
         
         log.info("Account updated successfully: accountId={}", accountId);
@@ -172,7 +156,7 @@ public class AccountService {
      * Close an account (soft delete).
      */
     @Transactional
-    public Account closeAccount(String accountId, CloseAccountRequest request) {
+    public Account closeAccount(String accountId, @Valid CloseAccountRequest request) {
         log.info("Closing account: accountId={}", accountId);
         
         // 1. Fetch account
@@ -234,29 +218,6 @@ public class AccountService {
     }
     
     // ===== Validation Methods =====
-    
-    private void validateCreateAccountRequest(CreateAccountRequest request) {
-        if (request.getCustomerId() == null || request.getCustomerId().isBlank()) {
-            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA, "Customer ID is required");
-        }
-        
-        if (request.getAccountType() == null || request.getAccountType().isBlank()) {
-            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA, "Account type is required");
-        }
-        
-        if (request.getInitialDeposit() == null || request.getInitialDeposit().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException(AccountException.INVALID_INITIAL_DEPOSIT,
-                    "Initial deposit must be greater than zero");
-        }
-        
-        // Validate account type
-        try {
-            Account.AccountType.valueOf(request.getAccountType());
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException(AccountException.INVALID_ACCOUNT_TYPE,
-                    "Invalid account type: " + request.getAccountType());
-        }
-    }
     
     private void validateCustomerEligibility(Customer customer) {
         // Check KYC status

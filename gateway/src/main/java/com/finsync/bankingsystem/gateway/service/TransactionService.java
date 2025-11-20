@@ -2,7 +2,7 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
-import com.finsync.bankingsystem.gateway.domain.utils.DataModelValidator;
+
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponse;

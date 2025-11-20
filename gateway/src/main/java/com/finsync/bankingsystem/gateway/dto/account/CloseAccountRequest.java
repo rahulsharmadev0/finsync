@@ -1,6 +1,8 @@
 package com.finsync.bankingsystem.gateway.dto.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -29,11 +31,13 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class CloseAccountRequest {
     
+    @NotBlank(message = "Reason for account closure is required")
     private String reason;
     
     private String remarks;
     
     private String transferToAccountId;
     
+    @AssertTrue(message = "Customer acknowledgement is required for account closure")
     private Boolean customerAcknowledgement;
 }

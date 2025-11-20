@@ -8,6 +8,7 @@ import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequest;
 import com.finsync.bankingsystem.gateway.dto.common.MetaData;
 import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
 import com.finsync.bankingsystem.gateway.service.AccountService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,7 @@ public class AccountController {
      */
     @PostMapping
     public ResponseEntity<SuccessResponse<AccountResponse>> createAccount(
-            @RequestBody CreateAccountRequest request,
+            @Valid @RequestBody CreateAccountRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -96,7 +97,7 @@ public class AccountController {
     @PutMapping("/{accountId}")
     public ResponseEntity<SuccessResponse<AccountResponse>> updateAccount(
             @PathVariable String accountId,
-            @RequestBody UpdateAccountRequest request,
+            @Valid @RequestBody UpdateAccountRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -124,7 +125,7 @@ public class AccountController {
     @PostMapping("/{accountId}/close")
     public ResponseEntity<SuccessResponse<AccountResponse>> closeAccount(
             @PathVariable String accountId,
-            @RequestBody CloseAccountRequest request,
+            @Valid @RequestBody CloseAccountRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
