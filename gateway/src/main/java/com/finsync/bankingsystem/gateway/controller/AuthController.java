@@ -443,7 +443,7 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class RegisterResponse {
-        private Long userId;
+        private String userId;
         private String username;
         private String email;
         private String role;

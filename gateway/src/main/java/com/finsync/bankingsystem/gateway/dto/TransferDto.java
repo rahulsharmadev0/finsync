@@ -2,8 +2,7 @@ package com.finsync.bankingsystem.gateway.dto;
 
 import com.finsync.bankingsystem.gateway.domain.model.IfscCode;
 import com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus;
-import com.finsync.bankingsystem.gateway.validation.ValidAtmId;
-import com.finsync.bankingsystem.gateway.validation.ValidIfscCode;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 import com.finsync.bankingsystem.gateway.validation.ValidTransactionAmount;
 
 import jakarta.validation.constraints.NotBlank;
@@ -33,7 +32,7 @@ public class TransferDto {
         private String sessionToken;
         
         @NotBlank(message = "ATM ID is required")
-        @ValidAtmId
+        @Valids.AtmId
         private String atmId;
         
         @NotBlank(message = "Recipient account number is required")
@@ -41,7 +40,7 @@ public class TransferDto {
         private String recipientAccountNumber;
         
         @NotBlank(message = "Recipient bank IFSC is required")
-        @ValidIfscCode
+        @Valids.Ifsc
         private String recipientBankIfsc; // Will be converted to IfscCode in service layer
         
         @ValidTransactionAmount(min = 1.0, max = 500000.0, message = "Transfer amount must be between ₹1 and ₹5,00,000")

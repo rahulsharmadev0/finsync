@@ -18,6 +18,7 @@ import com.finsync.bankingsystem.gateway.exception.AccountException;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CardException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -154,7 +155,6 @@ public class CardService {
                 .twoFactorEnabled(request.getTwoFactorEnabled())
                 .fraudFlag(false)
                 .failedPinAttempts(0)
-                .vaultPinRef(encryptedPinRef) // In production, store in HSM
                 .encryptedPin(encryptedPinRef) // HSM PIN reference for secure PIN storage
                 .cvvHash(cvvHash) // SHA-256 hash of CVV
                 .issuedAt(LocalDate.now())
@@ -366,20 +366,12 @@ public class CardService {
      * @throws BusinessException if validation fails
      */
     @Transactional
-    public void changePin(String cardNumber, String oldPin, String newPin) {
+    public void changePin(String cardNumber, @Valids.Pin4 String oldPin, @Valids.Pin4 String newPin) {
         log.info("Processing PIN change request for card: {}", maskCardNumber(cardNumber));
         
         // Validate input
         if (cardNumber == null || cardNumber.isBlank()) {
             throw new BusinessException(CardException.INVALID_CARD_NUMBER);
-        }
-        
-        if (oldPin == null || !oldPin.matches("\\d{4}")) {
-            throw new BusinessException(CardException.INVALID_PIN_FORMAT);
-        }
-        
-        if (newPin == null || !newPin.matches("\\d{4}")) {
-            throw new BusinessException(CardException.INVALID_PIN_FORMAT);
         }
         
         if (oldPin.equals(newPin)) {
@@ -410,8 +402,8 @@ public class CardService {
         // Mark as persisted for update operations
         card.markPersisted();
         
-        // Verify old PIN
-        if (!passwordEncoder.matches(oldPin, card.getVaultPinRef())) {
+        // Verify old PIN (compare with encryptedPin/HSM reference)
+        if (!passwordEncoder.matches(oldPin, card.getEncryptedPin())) {
             // Increment failed attempts
             int failedAttempts = (card.getFailedPinAttempts() == null ? 0 : card.getFailedPinAttempts()) + 1;
             card.setFailedPinAttempts(failedAttempts);
@@ -436,7 +428,6 @@ public class CardService {
         
         // Encrypt new PIN
         String encryptedNewPin = passwordEncoder.encode(newPin);
-        card.setVaultPinRef(encryptedNewPin);
         card.setEncryptedPin(encryptedNewPin); // Update HSM PIN reference
         card.setUpdatedAt(LocalDateTime.now());
         

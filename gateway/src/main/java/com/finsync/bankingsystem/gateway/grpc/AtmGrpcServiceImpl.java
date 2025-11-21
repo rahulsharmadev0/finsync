@@ -39,7 +39,7 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     private final AtmAuthService authService;
     private final AtmTransactionService transactionService;
     private final AtmSessionRepository sessionRepository;
-    private final AtmGrpcMapper mapper;  // MapStruct mapper injected
+    // Using static mapper methods now (AtmGrpcMapper)
     private final Validator validator;   // Bean Validation validator
     
     // ============================================================================
@@ -57,8 +57,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
                 request.getAtmId(),
                 maskCardNumber(request.getCardNumber()));
             
-            // Convert gRPC request to DTO using MapStruct
-            var dtoRequest = mapper.toDto(request);
+            // Convert gRPC request to DTO using manual mapper
+            var dtoRequest = AtmGrpcMapper.toDto(request);
             
             // Validate DTO
             validateDto(dtoRequest);
@@ -66,8 +66,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Call service logic - NEW: now creates session immediately
             var dtoResponse = authService.initAuth(dtoRequest, null);
             
-            // Convert DTO response to gRPC response using MapStruct
-            AuthInitResponse response = mapper.toGrpc(dtoResponse);
+            // Convert DTO response to gRPC response using manual mapper
+            AuthInitResponse response = AtmGrpcMapper.toGrpc(dtoResponse);
             
             log.info("InitAuth successful: sessionToken={}, expiresAt={}", 
                 dtoResponse.getSessionToken(), dtoResponse.getSessionExpiresAt());
@@ -128,8 +128,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Extract atmId from session
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO using MapStruct
-            var dtoRequest = mapper.toWithdrawDto(request, atmId);
+            // Convert gRPC request to DTO using manual mapper
+            var dtoRequest = AtmGrpcMapper.toWithdrawDto(request, atmId);
             
             // Validate DTO
             validateDto(dtoRequest);
@@ -137,8 +137,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Call service logic
             var dtoResponse = transactionService.withdraw(dtoRequest, request.getIdempotencyKey());
             
-            // Convert DTO response to gRPC response using MapStruct
-            WithdrawResponse response = mapper.toWithdrawGrpc(dtoResponse);
+            // Convert DTO response to gRPC response using manual mapper
+            WithdrawResponse response = AtmGrpcMapper.toWithdrawGrpc(dtoResponse);
             
             log.info("Withdraw successful: txnId={}, amount={}", 
                 dtoResponse.getTransactionId(), dtoResponse.getAmount());
@@ -165,8 +165,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO using MapStruct
-            var dtoRequest = mapper.toDepositDto(request, atmId);
+            // Convert gRPC request to DTO using manual mapper
+            var dtoRequest = AtmGrpcMapper.toDepositDto(request, atmId);
             
             // Validate DTO
             validateDto(dtoRequest);
@@ -174,8 +174,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Call service logic
             var dtoResponse = transactionService.deposit(dtoRequest, request.getIdempotencyKey());
             
-            // Convert DTO response to gRPC response using MapStruct
-            DepositResponse response = mapper.toDepositGrpc(dtoResponse);
+            // Convert DTO response to gRPC response using manual mapper
+            DepositResponse response = AtmGrpcMapper.toDepositGrpc(dtoResponse);
             
             log.info("Deposit successful: txnId={}, amount={}", 
                 dtoResponse.getTransactionId(), dtoResponse.getAmount());
@@ -203,8 +203,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO using MapStruct
-            var dtoRequest = mapper.toTransferDto(request, atmId);
+            // Convert gRPC request to DTO using manual mapper
+            var dtoRequest = AtmGrpcMapper.toTransferDto(request, atmId);
             
             // Validate DTO
             validateDto(dtoRequest);
@@ -212,8 +212,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Call service logic
             var dtoResponse = transactionService.transfer(dtoRequest, request.getIdempotencyKey());
             
-            // Convert DTO response to gRPC response using MapStruct
-            TransferResponse response = mapper.toTransferGrpc(dtoResponse);
+            // Convert DTO response to gRPC response using manual mapper
+            TransferResponse response = AtmGrpcMapper.toTransferGrpc(dtoResponse);
             
             log.info("Transfer successful: txnId={}, amount={}", 
                 dtoResponse.getTransactionId(), dtoResponse.getAmount());
@@ -247,8 +247,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
                     request.getEncryptedPin()
                 );
             
-            // Convert DTO response to gRPC response using MapStruct
-            BalanceResponse response = mapper.toBalanceGrpc(dtoResponse);
+            // Convert DTO response to gRPC response using manual mapper
+            BalanceResponse response = AtmGrpcMapper.toBalanceGrpc(dtoResponse);
             
             log.info("GetBalance successful: accountNumber={}, balance={}", 
                 dtoResponse.getAccountNumber(), dtoResponse.getBalance());
@@ -281,8 +281,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
-            // Convert gRPC request to DTO using MapStruct
-            var dtoRequest = mapper.toPinChangeDto(request, atmId);
+            // Convert gRPC request to DTO using manual mapper
+            var dtoRequest = AtmGrpcMapper.toPinChangeDto(request, atmId);
             
             // Validate DTO
             validateDto(dtoRequest);
@@ -290,8 +290,8 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Call service logic
             var dtoResponse = transactionService.changePIN(dtoRequest);
             
-            // Convert DTO response to gRPC response using MapStruct
-            PinChangeResponse response = mapper.toPinChangeGrpc(dtoResponse);
+            // Convert DTO response to gRPC response using manual mapper
+            PinChangeResponse response = AtmGrpcMapper.toPinChangeGrpc(dtoResponse);
             
             log.info("ChangePin successful");
             

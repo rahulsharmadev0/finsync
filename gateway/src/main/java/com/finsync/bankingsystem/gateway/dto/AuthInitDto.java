@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.dto;
 
-import com.finsync.bankingsystem.gateway.validation.ValidAtmId;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -21,7 +21,7 @@ public class AuthInitDto {
     public static class AuthInitRequest {
         
         @NotBlank(message = "ATM ID is required")
-        @ValidAtmId
+        @Valids.AtmId
         private String atmId;
         
         @NotBlank(message = "Card number is required")

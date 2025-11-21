@@ -2,16 +2,17 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.User;
 import com.finsync.bankingsystem.gateway.domain.repository.UserRepository;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * Service for user management operations.
@@ -19,6 +20,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class UserService {
 
@@ -27,17 +29,12 @@ public class UserService {
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final int RESET_TOKEN_VALIDITY_HOURS = 1;
-    
-    // Password requirements
-    private static final Pattern PASSWORD_PATTERN = Pattern.compile(
-        "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!*()_\\-])(?=\\S+$).{8,}$"
-    );
 
     /**
      * Register a new user.
      */
     @Transactional
-    public User registerUser(String username, String email, String password, 
+    public User registerUser(String username, String email, @Valids.StrongPassword String password, 
                             String firstName, String lastName, String role) {
         
         // Validate username
@@ -48,13 +45,6 @@ public class UserService {
         // Validate email
         if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException("Email already registered");
-        }
-        
-        // Validate password strength
-        if (!isPasswordValid(password)) {
-            throw new IllegalArgumentException(
-                "Password must be at least 8 characters and contain uppercase, lowercase, digit, and special character"
-            );
         }
         
         // Create user
@@ -156,7 +146,7 @@ public class UserService {
      * Reset password using reset token.
      */
     @Transactional
-    public boolean resetPassword(String resetToken, String newPassword) {
+    public boolean resetPassword(String resetToken, @Valids.StrongPassword String newPassword) {
         Optional<User> userOpt = userRepository.findByResetToken(resetToken);
         
         if (userOpt.isEmpty()) {
@@ -171,13 +161,6 @@ public class UserService {
             LocalDateTime.now().isAfter(user.getResetTokenExpiry())) {
             log.warn("Expired reset token attempted for user: {}", user.getUsername());
             return false;
-        }
-        
-        // Validate new password
-        if (!isPasswordValid(newPassword)) {
-            throw new IllegalArgumentException(
-                "Password must be at least 8 characters and contain uppercase, lowercase, digit, and special character"
-            );
         }
         
         // Update password
@@ -198,7 +181,7 @@ public class UserService {
      * Change password for authenticated user.
      */
     @Transactional
-    public boolean changePassword(String username, String oldPassword, String newPassword) {
+    public boolean changePassword(String username, String oldPassword, @Valids.StrongPassword String newPassword) {
         Optional<User> userOpt = userRepository.findByUsername(username);
         
         if (userOpt.isEmpty()) {
@@ -213,13 +196,6 @@ public class UserService {
             return false;
         }
         
-        // Validate new password
-        if (!isPasswordValid(newPassword)) {
-            throw new IllegalArgumentException(
-                "Password must be at least 8 characters and contain uppercase, lowercase, digit, and special character"
-            );
-        }
-        
         // Update password
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setPasswordChangedAt(LocalDateTime.now());
@@ -228,13 +204,6 @@ public class UserService {
         log.info("Password changed successfully for user: {}", username);
         
         return true;
-    }
-
-    /**
-     * Validate password strength.
-     */
-    private boolean isPasswordValid(String password) {
-        return password != null && PASSWORD_PATTERN.matcher(password).matches();
     }
 
     /**

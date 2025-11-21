@@ -63,7 +63,6 @@ CREATE TABLE cards (
     is_international_allowed BOOLEAN DEFAULT FALSE,
     fraud_flag BOOLEAN DEFAULT FALSE,
     failed_pin_attempts INT,
-    vault_pin_ref VARCHAR(255),
     hsm_pin VARCHAR(255),
     cvv_hash VARCHAR(64) NOT NULL,
     risk_score INT,
@@ -82,7 +81,8 @@ CREATE TABLE cards (
 CREATE TABLE atm (
     atm_id VARCHAR(50) PRIMARY KEY,
     address TEXT,
-    geo_coordinates VARCHAR(100),
+    latitude DECIMAL(10,7),
+    longitude DECIMAL(10,7),
     branch_id VARCHAR(50),
     atm_type VARCHAR(20) DEFAULT 'OFFSITE',
     atm_status VARCHAR(20) DEFAULT 'ONLINE',

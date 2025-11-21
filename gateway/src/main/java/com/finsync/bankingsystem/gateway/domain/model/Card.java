@@ -3,6 +3,7 @@ package com.finsync.bankingsystem.gateway.domain.model;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -27,7 +28,8 @@ import lombok.NoArgsConstructor;
  * - accountId: Foreign key to account table.
  * - cardNumber: Unique card number (16 digits).
  * - cardType: DEBIT or CREDIT.
- * - cardStatus: ACTIVE, SUSPENDED, CLOSED, EXPIRED, BLOCKED, or PENDING_ACTIVATION.
+ * - cardStatus: ACTIVE, SUSPENDED, CLOSED, EXPIRED, BLOCKED, or
+ * PENDING_ACTIVATION.
  * - creditLimit: Maximum credit limit (CREDIT cards only).
  * - availableCredit: Remaining credit available (CREDIT cards only).
  * - twoFactorEnabled: Is 2FA enabled.
@@ -37,7 +39,8 @@ import lombok.NoArgsConstructor;
  * - fraudFlag: Fraud detection flag.
  * - failedPinAttempts: Failed PIN attempt counter (max 3).
  * - vaultPinRef: PIN hash reference (BCrypt hash, stored in HSM in production).
- * - encryptedPin: Hardware Security Module PIN reference for secure PIN storage.
+ * - encryptedPin: Hardware Security Module PIN reference for secure PIN
+ * storage.
  * - riskScore: Risk assessment score.
  * - network: Card network (VISA, MASTERCARD, RUPAY, AMEX).
  * - activatedAt: Card activation timestamp.
@@ -117,10 +120,6 @@ public class Card implements Persistable<String> {
 
     @Column("failed_pin_attempts")
     private Integer failedPinAttempts;
-
-    @Column("vault_pin_ref")
-    private String vaultPinRef; // reference to secure vault/HSM
-
     @Column("hsm_pin")
     private String encryptedPin; // Hardware Security Module PIN reference
 

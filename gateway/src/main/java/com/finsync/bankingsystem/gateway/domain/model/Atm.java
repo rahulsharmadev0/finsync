@@ -70,9 +70,12 @@ public class Atm implements Persistable<String> {
 	@Column("address")
 	private String address;
 
-	// Represent POINT as string such as "12.9716,77.5946"
-	@Column("geo_coordinates")
-	private String geoCoordinates;
+	// Latitude and Longitude split for better spatial handling
+	@Column("latitude")
+	private BigDecimal latitude;
+
+	@Column("longitude")
+	private BigDecimal longitude;
 
 	// IFSC code (nullable for offsite ATMs)
 	@Column("ifsc_code")

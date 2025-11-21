@@ -1,52 +1,66 @@
 package com.finsync.bankingsystem.gateway.domain.model;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Table;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * User entity for authentication and authorization.
  * Stores user credentials and profile information.
  */
+@Data
+@Builder
+@AllArgsConstructor
 @Table("users")
-public class User {
+public class User implements Persistable<String> {
 
     @Id
-    private Long id;
-    
+    private String id;
+
+    @Transient
+    @Builder.Default
+    private boolean isNew = true;
+
     private String username;
-    
     private String email;
-    
     private String passwordHash;
-    
     private String role; // ADMIN, TELLER, CUSTOMER
-    
     private String firstName;
-    
     private String lastName;
-    
-    private boolean enabled;
-    
-    private boolean locked;
-    
-    private int failedLoginAttempts;
-    
+
+    @Builder.Default
+    private boolean enabled = true;
+
+    @Builder.Default
+    private boolean locked = false;
+
+    @Builder.Default
+    private int failedLoginAttempts = 0;
+
     private LocalDateTime lastLoginAt;
-    
     private LocalDateTime passwordChangedAt;
-    
+
+    @CreatedDate
     private LocalDateTime createdAt;
-    
+
+    @LastModifiedDate
     private LocalDateTime updatedAt;
-    
+
     private String resetToken;
-    
     private LocalDateTime resetTokenExpiry;
 
-    // Constructors
+    // No-arg constructor to initialize defaults (UUID id + timestamps)
     public User() {
+        this.id = UUID.randomUUID().toString();
         this.enabled = true;
         this.locked = false;
         this.failedLoginAttempts = 0;
@@ -54,147 +68,31 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    // Getters and Setters
-    public Long getId() {
+    // Persistable implementation
+    @Override
+    public String getId() {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    @Override
+    public boolean isNew() {
+        return isNew || createdAt == null;
     }
 
-    public String getUsername() {
-        return username;
+    public void markPersisted() {
+        this.isNew = false;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
-    }
-
-    public String getFirstName() {
-        return firstName;
-    }
-
-    public void setFirstName(String firstName) {
-        this.firstName = firstName;
-    }
-
-    public String getLastName() {
-        return lastName;
-    }
-
-    public void setLastName(String lastName) {
-        this.lastName = lastName;
-    }
-
-    public boolean isEnabled() {
-        return enabled;
-    }
-
-    public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
-    }
-
-    public boolean isLocked() {
-        return locked;
-    }
-
-    public void setLocked(boolean locked) {
-        this.locked = locked;
-    }
-
-    public int getFailedLoginAttempts() {
-        return failedLoginAttempts;
-    }
-
-    public void setFailedLoginAttempts(int failedLoginAttempts) {
-        this.failedLoginAttempts = failedLoginAttempts;
-    }
-
-    public LocalDateTime getLastLoginAt() {
-        return lastLoginAt;
-    }
-
-    public void setLastLoginAt(LocalDateTime lastLoginAt) {
-        this.lastLoginAt = lastLoginAt;
-    }
-
-    public LocalDateTime getPasswordChangedAt() {
-        return passwordChangedAt;
-    }
-
-    public void setPasswordChangedAt(LocalDateTime passwordChangedAt) {
-        this.passwordChangedAt = passwordChangedAt;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public String getResetToken() {
-        return resetToken;
-    }
-
-    public void setResetToken(String resetToken) {
-        this.resetToken = resetToken;
-    }
-
-    public LocalDateTime getResetTokenExpiry() {
-        return resetTokenExpiry;
-    }
-
-    public void setResetTokenExpiry(LocalDateTime resetTokenExpiry) {
-        this.resetTokenExpiry = resetTokenExpiry;
-    }
-
+    // Helpers for authentication flows
     public void incrementFailedAttempts() {
-        this.failedLoginAttempts++;
-        this.updatedAt = LocalDateTime.now();
+        this.failedLoginAttempts = this.failedLoginAttempts + 1;
     }
 
     public void resetFailedAttempts() {
         this.failedLoginAttempts = 0;
-        this.updatedAt = LocalDateTime.now();
     }
 
     public void updateLastLogin() {
         this.lastLoginAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
     }
 }

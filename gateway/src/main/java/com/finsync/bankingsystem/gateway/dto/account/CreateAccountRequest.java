@@ -1,7 +1,7 @@
 package com.finsync.bankingsystem.gateway.dto.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.finsync.bankingsystem.gateway.validation.ValidIfscCode;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -50,7 +50,7 @@ public class CreateAccountRequest {
     @DecimalMin(value = "0.01", message = "Initial deposit must be greater than zero")
     private BigDecimal initialDeposit;
     
-    @ValidIfscCode
+    @Valids.Ifsc
     private String ifscCode;
     
     @Pattern(regexp = "[A-Z]{3}", message = "Currency must be a valid 3-letter ISO code")

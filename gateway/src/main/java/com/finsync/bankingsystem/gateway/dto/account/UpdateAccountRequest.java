@@ -1,7 +1,7 @@
 package com.finsync.bankingsystem.gateway.dto.account;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.finsync.bankingsystem.gateway.validation.ValidIfscCode;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,7 +35,7 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class UpdateAccountRequest {
     
-    @ValidIfscCode
+    @Valids.Ifsc
     private String ifscCode;
     
     @Pattern(regexp = "ACTIVE|INACTIVE|FROZEN|CLOSED", message = "Account status must be ACTIVE, INACTIVE, FROZEN, or CLOSED")
