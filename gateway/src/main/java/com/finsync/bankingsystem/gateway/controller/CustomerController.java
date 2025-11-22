@@ -2,12 +2,12 @@ package com.finsync.bankingsystem.gateway.controller;
 
 import com.finsync.bankingsystem.gateway.domain.model.Account;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
-import com.finsync.bankingsystem.gateway.dto.account.AccountResponse;
+import com.finsync.bankingsystem.gateway.dto.account.AccountResponseDto;
 import com.finsync.bankingsystem.gateway.dto.common.MetaData;
 import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
-import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequest;
-import com.finsync.bankingsystem.gateway.dto.customer.CustomerResponse;
-import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequest;
+import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequestDto;
+import com.finsync.bankingsystem.gateway.dto.customer.CustomerResponseDto;
+import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequestDto;
 import com.finsync.bankingsystem.gateway.service.AccountService;
 import com.finsync.bankingsystem.gateway.service.CustomerService;
 import jakarta.validation.Valid;
@@ -43,15 +43,15 @@ public class CustomerController {
      * @return Created customer details
      */
     @PostMapping
-    public ResponseEntity<SuccessResponse<CustomerResponse>> createCustomer(
-            @Valid @RequestBody CreateCustomerRequest request,
+    public ResponseEntity<SuccessResponse<CustomerResponseDto>> createCustomer(
+            @Valid @RequestBody CreateCustomerRequestDto request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
         log.info("Creating customer - RequestID: {}, Email: {}", actualRequestId, request.getEmail());
         
         Customer customer = customerService.createCustomer(request);
-        CustomerResponse response = CustomerResponse.fromEntity(customer);
+        CustomerResponseDto response = CustomerResponseDto.fromEntity(customer);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -71,7 +71,7 @@ public class CustomerController {
      * @return Customer details
      */
     @GetMapping("/{customerId}")
-    public ResponseEntity<SuccessResponse<CustomerResponse>> getCustomer(
+    public ResponseEntity<SuccessResponse<CustomerResponseDto>> getCustomer(
             @PathVariable String customerId,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
@@ -79,7 +79,7 @@ public class CustomerController {
         log.info("Getting customer - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
         
         Customer customer = customerService.getCustomer(customerId);
-        CustomerResponse response = CustomerResponse.fromEntity(customer);
+        CustomerResponseDto response = CustomerResponseDto.fromEntity(customer);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -98,16 +98,16 @@ public class CustomerController {
      * @return Updated customer details
      */
     @PutMapping("/{customerId}")
-    public ResponseEntity<SuccessResponse<CustomerResponse>> updateCustomer(
+    public ResponseEntity<SuccessResponse<CustomerResponseDto>> updateCustomer(
             @PathVariable String customerId,
-            @Valid @RequestBody UpdateCustomerRequest request,
+            @Valid @RequestBody UpdateCustomerRequestDto request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
         log.info("Updating customer - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
         
         Customer customer = customerService.updateCustomer(customerId, request);
-        CustomerResponse response = CustomerResponse.fromEntity(customer);
+        CustomerResponseDto response = CustomerResponseDto.fromEntity(customer);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -127,7 +127,7 @@ public class CustomerController {
      * @return List of matching customers
      */
     @GetMapping("/search")
-    public ResponseEntity<SuccessResponse<List<CustomerResponse>>> searchCustomers(
+    public ResponseEntity<SuccessResponse<List<CustomerResponseDto>>> searchCustomers(
             @RequestParam(required = false) String email,
             @RequestParam(required = false) String phone,
             @RequestParam(required = false) String customerNumber,
@@ -137,8 +137,8 @@ public class CustomerController {
         log.info("Searching customers - RequestID: {}", actualRequestId);
         
         List<Customer> customers = customerService.searchCustomers(email, phone, customerNumber);
-        List<CustomerResponse> responses = customers.stream()
-                .map(CustomerResponse::fromEntity)
+        List<CustomerResponseDto> responses = customers.stream()
+                .map(CustomerResponseDto::fromEntity)
                 .collect(Collectors.toList());
         
         MetaData metadata = MetaData.builder()
@@ -158,7 +158,7 @@ public class CustomerController {
      * @return List of customer accounts
      */
     @GetMapping("/{customerId}/accounts")
-    public ResponseEntity<SuccessResponse<List<AccountResponse>>> getCustomerAccounts(
+    public ResponseEntity<SuccessResponse<List<AccountResponseDto>>> getCustomerAccounts(
             @PathVariable String customerId,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
@@ -166,8 +166,8 @@ public class CustomerController {
         log.info("Getting customer accounts - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
         
         List<Account> accounts = accountService.getCustomerAccounts(customerId);
-        List<AccountResponse> responses = accounts.stream()
-                .map(AccountResponse::fromEntity)
+        List<AccountResponseDto> responses = accounts.stream()
+                .map(AccountResponseDto::fromEntity)
                 .collect(Collectors.toList());
         
         MetaData metadata = MetaData.builder()

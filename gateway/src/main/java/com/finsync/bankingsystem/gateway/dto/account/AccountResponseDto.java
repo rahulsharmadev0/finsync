@@ -43,7 +43,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class AccountResponse {
+public class AccountResponseDto {
     private String accountId;
     
     private String accountNumber;
@@ -79,8 +79,8 @@ public class AccountResponse {
     /**
      * Convert domain Account entity to AccountResponse DTO.
      */
-    public static AccountResponse fromEntity(Account account) {
-        return AccountResponse.builder()
+    public static AccountResponseDto fromEntity(Account account) {
+        return AccountResponseDto.builder()
                 .accountId(account.getAccountId())
                 .accountNumber(maskAccountNumber(account.getAccountNumber()))
                 .customerId(account.getCustomerId())

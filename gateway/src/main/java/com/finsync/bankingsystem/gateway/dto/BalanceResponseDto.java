@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class BalanceResponse {
+public class BalanceResponseDto {
     private String accountNumber;
     private String accountType;
     private BigDecimal balance;

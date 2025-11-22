@@ -2,10 +2,21 @@ package com.finsync.bankingsystem.gateway.grpc;
 
 import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmSessionRepository;
-import com.finsync.bankingsystem.gateway.grpc.atm.*;
+import com.finsync.bankingsystem.gateway.dto.AuthInitDto;
+// removed DTO import to avoid name clash with generated proto BalanceResponse
+import com.finsync.bankingsystem.gateway.dto.DepositDto;
+import com.finsync.bankingsystem.gateway.dto.PinChangeDto;
+import com.finsync.bankingsystem.gateway.dto.TransferDto;
+import com.finsync.bankingsystem.gateway.dto.WithdrawDto;
+import com.finsync.bankingsystem.gateway.exception.AtmException;
+import com.finsync.bankingsystem.gateway.exception.AtmException.*;
 import com.finsync.bankingsystem.gateway.mapper.AtmGrpcMapper;
-import com.finsync.bankingsystem.gateway.service.AtmAuthService;
-import com.finsync.bankingsystem.gateway.service.AtmTransactionService;
+import com.finsync.bankingsystem.gateway.service.atm.AtmAuthService;
+import com.finsync.bankingsystem.gateway.service.atm.AtmTransactionService;
+
+// gRPC imports - generated from proto files
+import com.finsync.bankingsystem.gateway.grpc.atm.*;
+
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import jakarta.validation.ConstraintViolation;
@@ -58,7 +69,7 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
                 maskCardNumber(request.getCardNumber()));
             
             // Convert gRPC request to DTO using manual mapper
-            var dtoRequest = AtmGrpcMapper.toDto(request);
+            AuthInitDto.AuthInitRequestDto dtoRequest = AtmGrpcMapper.toDto(request);
             
             // Validate DTO
             validateDto(dtoRequest);
@@ -240,7 +251,7 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             String atmId = getAtmIdFromSession(request.getSessionToken());
             
             // Call service logic - NEW: requires encrypted_pin
-            com.finsync.bankingsystem.gateway.dto.BalanceResponse dtoResponse =
+            com.finsync.bankingsystem.gateway.dto.BalanceResponseDto dtoResponse =
                 transactionService.getBalance(
                     request.getSessionToken(), 
                     atmId,
@@ -345,9 +356,33 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     }
     
     /**
-     * Map exception to appropriate gRPC Status with enhanced validation error handling.
+     * Map exception to appropriate gRPC Status with enhanced custom exception handling.
+     * Now uses specific exception types instead of parsing error messages.
      */
     private Status mapExceptionToGrpcStatus(Exception e) {
+        
+        // Handle custom ATM exceptions
+        if (e instanceof AtmException) {
+            if (e instanceof CardNotFoundException) {
+                return Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
+            }
+            if (e instanceof InvalidPinException || e instanceof SessionExpiredException) {
+                return Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
+            }
+            if (e instanceof CardBlockedException) {
+                return Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
+            }
+            if (e instanceof InsufficientFundsException) {
+                return Status.FAILED_PRECONDITION.withDescription(e.getMessage()).withCause(e);
+            }
+            if (e instanceof AtmOutOfCashException) {
+                return Status.RESOURCE_EXHAUSTED.withDescription(e.getMessage()).withCause(e);
+            }
+            // Default for other AtmException
+            return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
+        }
+        
+        // Fallback for other exceptions
         String message = e.getMessage();
         
         if (message == null) {
@@ -366,34 +401,6 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             return Status.INVALID_ARGUMENT
                 .withDescription("Validation failed: " + message)
                 .withCause(e);
-        }
-        
-        // Handle authentication/authorization errors
-        if (message.contains("SESSION_EXPIRED") || message.contains("Invalid PIN") || 
-            message.contains("INCORRECT") || message.contains("blocked")) {
-            return Status.UNAUTHENTICATED.withDescription(message).withCause(e);
-        }
-        
-        // Handle resource not found errors
-        if (message.contains("not found") || message.contains("Not found")) {
-            return Status.NOT_FOUND.withDescription(message).withCause(e);
-        }
-        
-        // Handle business rule violations
-        if (message.contains("Insufficient") || message.contains("not enabled") || 
-            message.contains("not active") || message.contains("not allowed")) {
-            return Status.FAILED_PRECONDITION.withDescription(message).withCause(e);
-        }
-        
-        // Handle idempotency conflicts
-        if (message.contains("REQUEST_IN_PROGRESS")) {
-            return Status.ALREADY_EXISTS.withDescription(message).withCause(e);
-        }
-        
-        // Handle invalid format/data errors
-        if (message.contains("INVALID") || message.contains("Invalid") || 
-            message.contains("REQUIRED") || message.contains("format")) {
-            return Status.INVALID_ARGUMENT.withDescription(message).withCause(e);
         }
         
         return Status.INTERNAL.withDescription(message).withCause(e);

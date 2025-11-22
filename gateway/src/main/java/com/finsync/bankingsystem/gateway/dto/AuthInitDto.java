@@ -18,7 +18,7 @@ public class AuthInitDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class AuthInitRequest {
+    public static class AuthInitRequestDto {
         
         @NotBlank(message = "ATM ID is required")
         @Valids.AtmId
@@ -46,7 +46,7 @@ public class AuthInitDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class AuthInitResponse {
+    public static class AuthInitResponseDto {
         // NEW: Session management fields
         private String sessionToken;           // Session token for subsequent operations
         private Long sessionExpiresAt;         // Unix timestamp (milliseconds)

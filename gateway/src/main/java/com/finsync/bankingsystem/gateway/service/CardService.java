@@ -10,10 +10,10 @@ import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom;
-import com.finsync.bankingsystem.gateway.dto.card.CardResponse;
-import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequest;
+import com.finsync.bankingsystem.gateway.dto.card.CardResponseDto;
+import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequestDto;
 import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
 import com.finsync.bankingsystem.gateway.exception.AccountException;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CardException;
@@ -74,7 +74,7 @@ public class CardService {
      * @throws BusinessException if validation fails
      */
     @Transactional
-    public CardResponse issueCard(@Valid IssueCardRequest request) {
+    public CardResponseDto issueCard(@Valid IssueCardRequestDto request) {
         log.info("Issuing new {} card for account: {}", request.getCardType(), request.getAccountId());
         
         validateIssueCardRequest(request);
@@ -191,7 +191,7 @@ public class CardService {
      * @throws BusinessException if card not found
      */
     @Transactional(readOnly = true)
-    public CardResponse getCardById(String cardId) {
+    public CardResponseDto getCardById(String cardId) {
         log.info("Fetching card details: cardId={}", cardId);
         
         if (cardId == null || cardId.isBlank()) {
@@ -215,7 +215,7 @@ public class CardService {
      * @throws BusinessException if account not found
      */
     @Transactional(readOnly = true)
-    public List<CardResponse> getCardsByAccountId(String accountId) {
+    public List<CardResponseDto> getCardsByAccountId(String accountId) {
         log.info("Fetching all cards for account: {}", accountId);
         
         // Validate account exists
@@ -253,7 +253,7 @@ public class CardService {
      * @throws BusinessException if card not found
      */
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getCardTransactions(String cardId) {
+    public List<TransactionResponseDto> getCardTransactions(String cardId) {
         log.info("Fetching transactions for card: {}", cardId);
         
         if (cardId == null || cardId.isBlank()) {
@@ -278,7 +278,7 @@ public class CardService {
         log.info("Found {} transactions for card: {}", transactions.size(), cardId);
         
         return transactions.stream()
-                .map(TransactionResponse::fromEntity)
+                .map(TransactionResponseDto::fromEntity)
                 .toList();
     }
     
@@ -301,9 +301,9 @@ public class CardService {
      * @throws BusinessException if card not found or filters invalid
      */
     @Transactional(readOnly = true)
-    public PaginatedResponse<TransactionResponse> getCardTransactionsWithFilters(
+    public PaginatedResponse<TransactionResponseDto> getCardTransactionsWithFilters(
             String cardId, 
-            com.finsync.bankingsystem.gateway.dto.card.CardTransactionFilterRequest filterRequest) {
+            com.finsync.bankingsystem.gateway.dto.card.CardTransactionFilterRequestDto filterRequest) {
         
         log.info("Fetching filtered transactions for card: {} with filters: {}", cardId, filterRequest);
         
@@ -333,15 +333,15 @@ public class CardService {
         );
         
         // Convert to DTOs
-        List<TransactionResponse> responses = transactionPage.getData().stream()
-                .map(TransactionResponse::fromEntity)
+        List<TransactionResponseDto> responses = transactionPage.getData().stream()
+                .map(TransactionResponseDto::fromEntity)
                 .toList();
         
         log.info("Found {} transactions out of {} total for card: {}", 
                  responses.size(), transactionPage.getTotalRecords(), cardId);
         
         // Return strongly-typed paginated response
-        return PaginatedResponse.<TransactionResponse>builder()
+        return PaginatedResponse.<TransactionResponseDto>builder()
                 .data(responses)
                 .totalRecords(transactionPage.getTotalRecords())
                 .page(transactionPage.getPage())
@@ -442,7 +442,7 @@ public class CardService {
     
     // ========== Private Helper Methods ==========
     
-    private void validateIssueCardRequest(IssueCardRequest request) {
+    private void validateIssueCardRequest(IssueCardRequestDto request) {
         if (request.getAccountId() == null || request.getAccountId().isBlank()) {
             throw new BusinessException(CardException.ACCOUNT_ID_REQUIRED);
         }
@@ -563,8 +563,8 @@ public class CardService {
         return "XXXX-XXXX-XXXX-" + lastFour;
     }
     
-    private CardResponse toCardResponse(Card card) {
-        return CardResponse.builder()
+    private CardResponseDto toCardResponse(Card card) {
+        return CardResponseDto.builder()
                 .cardId(card.getCardId())
                 .accountId(card.getAccountId())
                 .maskedCardNumber(maskCardNumber(card.getCardNumber()))

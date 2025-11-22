@@ -1,10 +1,10 @@
 package com.finsync.bankingsystem.gateway.controller;
 
 import com.finsync.bankingsystem.gateway.domain.model.Account;
-import com.finsync.bankingsystem.gateway.dto.account.AccountResponse;
-import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequest;
-import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequest;
-import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequest;
+import com.finsync.bankingsystem.gateway.dto.account.AccountResponseDto;
+import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequestDto;
+import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequestDto;
+import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequestDto;
 import com.finsync.bankingsystem.gateway.dto.common.MetaData;
 import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
 import com.finsync.bankingsystem.gateway.service.AccountService;
@@ -40,15 +40,15 @@ public class AccountController {
      * @return Created account details
      */
     @PostMapping
-    public ResponseEntity<SuccessResponse<AccountResponse>> createAccount(
-            @Valid @RequestBody CreateAccountRequest request,
+    public ResponseEntity<SuccessResponse<AccountResponseDto>> createAccount(
+            @Valid @RequestBody CreateAccountRequestDto request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
         log.info("Creating account - RequestID: {}, CustomerID: {}", actualRequestId, request.getCustomerId());
         
         Account account = accountService.createAccount(request);
-        AccountResponse response = AccountResponse.fromEntity(account);
+        AccountResponseDto response = AccountResponseDto.fromEntity(account);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -68,7 +68,7 @@ public class AccountController {
      * @return Account details
      */
     @GetMapping("/{accountId}")
-    public ResponseEntity<SuccessResponse<AccountResponse>> getAccount(
+    public ResponseEntity<SuccessResponse<AccountResponseDto>> getAccount(
             @PathVariable String accountId,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
@@ -76,7 +76,7 @@ public class AccountController {
         log.info("Getting account - RequestID: {}, AccountID: {}", actualRequestId, accountId);
         
         Account account = accountService.getAccount(accountId);
-        AccountResponse response = AccountResponse.fromEntity(account);
+        AccountResponseDto response = AccountResponseDto.fromEntity(account);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -95,16 +95,16 @@ public class AccountController {
      * @return Updated account details
      */
     @PutMapping("/{accountId}")
-    public ResponseEntity<SuccessResponse<AccountResponse>> updateAccount(
+    public ResponseEntity<SuccessResponse<AccountResponseDto>> updateAccount(
             @PathVariable String accountId,
-            @Valid @RequestBody UpdateAccountRequest request,
+            @Valid @RequestBody UpdateAccountRequestDto request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
         log.info("Updating account - RequestID: {}, AccountID: {}", actualRequestId, accountId);
         
         Account account = accountService.updateAccount(accountId, request);
-        AccountResponse response = AccountResponse.fromEntity(account);
+        AccountResponseDto response = AccountResponseDto.fromEntity(account);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -123,16 +123,16 @@ public class AccountController {
      * @return Closed account details
      */
     @PostMapping("/{accountId}/close")
-    public ResponseEntity<SuccessResponse<AccountResponse>> closeAccount(
+    public ResponseEntity<SuccessResponse<AccountResponseDto>> closeAccount(
             @PathVariable String accountId,
-            @Valid @RequestBody CloseAccountRequest request,
+            @Valid @RequestBody CloseAccountRequestDto request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
         log.info("Closing account - RequestID: {}, AccountID: {}", actualRequestId, accountId);
         
         Account account = accountService.closeAccount(accountId, request);
-        AccountResponse response = AccountResponse.fromEntity(account);
+        AccountResponseDto response = AccountResponseDto.fromEntity(account);
         
         MetaData metadata = MetaData.builder()
                 .requestId(actualRequestId)
@@ -150,7 +150,7 @@ public class AccountController {
      * @return List of customer accounts
      */
     @GetMapping("/customer/{customerId}")
-    public ResponseEntity<SuccessResponse<List<AccountResponse>>> getCustomerAccounts(
+    public ResponseEntity<SuccessResponse<List<AccountResponseDto>>> getCustomerAccounts(
             @PathVariable String customerId,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
         
@@ -158,8 +158,8 @@ public class AccountController {
         log.info("Getting customer accounts - RequestID: {}, CustomerID: {}", actualRequestId, customerId);
         
         List<Account> accounts = accountService.getCustomerAccounts(customerId);
-        List<AccountResponse> responses = accounts.stream()
-                .map(AccountResponse::fromEntity)
+        List<AccountResponseDto> responses = accounts.stream()
+                .map(AccountResponseDto::fromEntity)
                 .collect(Collectors.toList());
         
         MetaData metadata = MetaData.builder()

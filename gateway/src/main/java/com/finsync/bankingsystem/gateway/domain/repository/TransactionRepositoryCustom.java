@@ -2,7 +2,7 @@ package com.finsync.bankingsystem.gateway.domain.repository;
 
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequestDto;
 
 import java.util.List;
 
@@ -43,7 +43,7 @@ public interface TransactionRepositoryCustom {
      * @param searchRequest Search criteria and pagination parameters
      * @return Paginated transaction results
      */
-    PaginatedResponse<Transaction> searchTransactions(TransactionSearchRequest searchRequest);
+    PaginatedResponse<Transaction> searchTransactions(TransactionSearchRequestDto searchRequest);
     
     /**
      * Find transactions for a specific account with filters and pagination.

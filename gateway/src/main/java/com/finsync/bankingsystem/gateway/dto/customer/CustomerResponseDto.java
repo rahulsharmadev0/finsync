@@ -36,7 +36,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class CustomerResponse {
+public class CustomerResponseDto {
     private String customerId;
     private String customerNumber;
     private String firstName;
@@ -66,8 +66,8 @@ public class CustomerResponse {
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime updatedAt;
 
-    public static CustomerResponse fromEntity(Customer customer) {
-        return CustomerResponse.builder()
+    public static CustomerResponseDto fromEntity(Customer customer) {
+        return CustomerResponseDto.builder()
                 .customerId(customer.getCustomerId())
                 .customerNumber(customer.getCustomerNumber())
                 .firstName(customer.getFirstName())
@@ -94,8 +94,8 @@ public class CustomerResponse {
      * Convert domain Customer entity to CustomerResponse DTO without masking.
      * For internal/admin use only.
      */
-    public static CustomerResponse fromEntityUnmasked(Customer customer) {
-        return CustomerResponse.builder()
+    public static CustomerResponseDto fromEntityUnmasked(Customer customer) {
+        return CustomerResponseDto.builder()
                 .customerId(customer.getCustomerId())
                 .customerNumber(customer.getCustomerNumber())
                 .firstName(customer.getFirstName())

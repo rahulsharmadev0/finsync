@@ -1,9 +1,9 @@
 package com.finsync.bankingsystem.gateway.controller;
 
 import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequestDto;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponseDto;
 import com.finsync.bankingsystem.gateway.service.TransactionService;
 
 import lombok.RequiredArgsConstructor;
@@ -36,14 +36,14 @@ public class TransactionController {
      * @return List of transactions for the account
      */
     @GetMapping
-    public ResponseEntity<SuccessResponse<List<TransactionResponse>>> getTransactionHistory(
+    public ResponseEntity<SuccessResponse<List<TransactionResponseDto>>> getTransactionHistory(
             @RequestParam String accountId) {
         
         log.info("Received request to fetch transaction history for account: {}", accountId);
         
-        List<TransactionResponse> transactions = transactionService.getTransactionHistory(accountId);
+        List<TransactionResponseDto> transactions = transactionService.getTransactionHistory(accountId);
         
-        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(transactions);
+        SuccessResponse<List<TransactionResponseDto>> response = SuccessResponse.of(transactions);
         
         return ResponseEntity.ok(response);
     }
@@ -57,14 +57,14 @@ public class TransactionController {
      * @return Transaction details
      */
     @GetMapping("/{id}")
-    public ResponseEntity<SuccessResponse<TransactionResponse>> getTransactionById(
+    public ResponseEntity<SuccessResponse<TransactionResponseDto>> getTransactionById(
             @PathVariable String id) {
         
         log.info("Received request to fetch transaction: {}", id);
         
-        TransactionResponse transaction = transactionService.getTransactionById(id);
+        TransactionResponseDto transaction = transactionService.getTransactionById(id);
         
-        SuccessResponse<TransactionResponse> response = SuccessResponse.of(transaction);
+        SuccessResponse<TransactionResponseDto> response = SuccessResponse.of(transaction);
         
         return ResponseEntity.ok(response);
     }
@@ -78,13 +78,13 @@ public class TransactionController {
      * @return Paginated list of transactions matching the criteria
      */
     @PostMapping("/search")
-    public ResponseEntity<SuccessResponse<List<TransactionResponse>>> searchTransactions(
-            @RequestBody TransactionSearchRequest searchRequest) {
+    public ResponseEntity<SuccessResponse<List<TransactionResponseDto>>> searchTransactions(
+            @RequestBody TransactionSearchRequestDto searchRequest) {
         
         log.info("Received transaction search request with criteria: {}", searchRequest);
         
         // Service now returns PaginatedResponse
-        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> paginatedResult = 
+        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponseDto> paginatedResult = 
                 transactionService.searchTransactions(searchRequest);
         
         // Build metadata
@@ -96,7 +96,7 @@ public class TransactionController {
                         .totalPages(paginatedResult.getTotalPages())
                         .build();
         
-        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(paginatedResult.getData(), metadata);
+        SuccessResponse<List<TransactionResponseDto>> response = SuccessResponse.of(paginatedResult.getData(), metadata);
         
         return ResponseEntity.ok(response);
     }
@@ -111,14 +111,14 @@ public class TransactionController {
      * @return Transaction status details
      */
     @GetMapping("/{id}/status")
-    public ResponseEntity<SuccessResponse<TransactionStatusResponse>> getTransactionStatus(
+    public ResponseEntity<SuccessResponse<TransactionStatusResponseDto>> getTransactionStatus(
             @PathVariable String id) {
         
         log.info("Received request to check transaction status: {}", id);
         
-        TransactionStatusResponse status = transactionService.getTransactionStatus(id);
+        TransactionStatusResponseDto status = transactionService.getTransactionStatus(id);
         
-        SuccessResponse<TransactionStatusResponse> response = SuccessResponse.of(status);
+        SuccessResponse<TransactionStatusResponseDto> response = SuccessResponse.of(status);
         
         return ResponseEntity.ok(response);
     }

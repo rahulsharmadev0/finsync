@@ -30,7 +30,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class UpdateCustomerRequest {
+public class UpdateCustomerRequestDto {
     @Email(message = "Invalid email format")
     private String email;
     

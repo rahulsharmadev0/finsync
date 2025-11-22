@@ -82,7 +82,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if transaction fails or network error occurs
      */
-    public TransactionResponse processWithdrawal(String cardNumber, String encryptedPin,
+        public TransactionResponse processWithdrawal(String cardNumber, String encryptedPin,
             double amount, String atmId, String currency) {
         String requestId = generateRequestId();
 
@@ -129,7 +129,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if transaction fails or network error occurs
      */
-    public TransactionResponse processDeposit(String transactionId, String cardNumber, String encryptedPin,
+        public TransactionResponse processDeposit(String transactionId, String cardNumber, String encryptedPin,
             double amount, String atmId, String currency) {
         String requestId = generateRequestId();
 
@@ -196,7 +196,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if transfer fails or network error occurs
      */
-    public TransactionResponse processFundTransfer(String transactionId, String senderCardNumber, String encryptedPin,
+        public TransactionResponse processFundTransfer(String transactionId, String senderCardNumber, String encryptedPin,
             String recipientAccountNumber, String recipientBankIfsc,
             double amount, String currency, String atmId,
             String remarks) {

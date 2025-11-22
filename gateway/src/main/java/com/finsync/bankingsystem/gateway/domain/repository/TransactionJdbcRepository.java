@@ -2,7 +2,7 @@ package com.finsync.bankingsystem.gateway.domain.repository;
 
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequestDto;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,7 +46,7 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
     }
 
     @Override
-    public PaginatedResponse<Transaction> searchTransactions(TransactionSearchRequest searchRequest) {
+    public PaginatedResponse<Transaction> searchTransactions(TransactionSearchRequestDto searchRequest) {
         log.debug("Searching transactions with criteria: {}", searchRequest);
 
         // Build dynamic query
@@ -167,7 +167,7 @@ public class TransactionJdbcRepository implements TransactionRepositoryCustom {
             StringBuilder sql,
             StringBuilder countSql,
             List<Object> params,
-            TransactionSearchRequest searchRequest) {
+            TransactionSearchRequestDto searchRequest) {
 
         // Account ID filter
         if (searchRequest.getAccountId() != null && !searchRequest.getAccountId().isBlank()) {

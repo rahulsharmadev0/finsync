@@ -34,7 +34,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class CreateCustomerRequest {
+public class CreateCustomerRequestDto {
     @NotBlank(message = "First name is required")
     @Pattern(regexp = "^[A-Za-z\\s]{2,50}$", message = "First name must be 2-50 alphabetic characters")
     private String firstName;

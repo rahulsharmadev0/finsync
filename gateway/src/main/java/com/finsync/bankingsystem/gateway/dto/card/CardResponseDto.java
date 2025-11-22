@@ -44,7 +44,7 @@ import com.finsync.bankingsystem.gateway.domain.model.Card.CardType;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CardResponse {
+public class CardResponseDto {
     
     private String cardId;
     

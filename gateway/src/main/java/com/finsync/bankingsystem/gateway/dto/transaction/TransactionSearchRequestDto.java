@@ -50,7 +50,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TransactionSearchRequest {
+public class TransactionSearchRequestDto {
     
     private String accountId;
     private Transaction.TransactionType transactionType;

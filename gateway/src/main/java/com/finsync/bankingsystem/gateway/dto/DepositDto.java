@@ -21,7 +21,7 @@ public class DepositDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class DepositRequest {
+    public static class DepositRequestDto {
         
         @NotBlank(message = "Session token is required")
         @Pattern(regexp = "^[A-Za-z0-9_-]{20,50}$", message = "Invalid session token format")
@@ -46,7 +46,7 @@ public class DepositDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class DepositResponse {
+    public static class DepositResponseDto {
         private String transactionId;
         private String status;
         private BigDecimal amount;

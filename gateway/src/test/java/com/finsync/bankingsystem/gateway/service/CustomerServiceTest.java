@@ -3,8 +3,8 @@ package com.finsync.bankingsystem.gateway.service;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
 import com.finsync.bankingsystem.gateway.domain.model.Customer.Gender;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
-import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequest;
-import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequest;
+import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequestDto;
+import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequestDto;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,11 +38,11 @@ class CustomerServiceTest {
         @InjectMocks
         private CustomerService customerService;
 
-        private CreateCustomerRequest.AddressDetails validAddress;
+        private CreateCustomerRequestDto.AddressDetails validAddress;
 
         @BeforeEach
         void setUp() {
-                validAddress = CreateCustomerRequest.AddressDetails.builder()
+                validAddress = CreateCustomerRequestDto.AddressDetails.builder()
                                 .street("123 Main Street")
                                 .city("Mumbai")
                                 .state("Maharashtra")
@@ -59,7 +59,7 @@ class CustomerServiceTest {
                 @DisplayName("Should create customer successfully with valid request")
                 void shouldCreateCustomerSuccessfully() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -106,7 +106,7 @@ class CustomerServiceTest {
                         // Given - Customer born 10 years ago
                         var recentDate = LocalDate.now().minusYears(10);
 
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("Young")
                                         .lastName("Person")
                                         .dateOfBirth(recentDate)
@@ -129,7 +129,7 @@ class CustomerServiceTest {
                         // Given - Exactly 17 years old
                         var birthDate = LocalDate.now().minusYears(17);
 
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("Almost")
                                         .lastName("Adult")
                                         .dateOfBirth(birthDate)
@@ -151,7 +151,7 @@ class CustomerServiceTest {
                         // Given - Exactly 18 years old
                         var birthDate = LocalDate.now().minusYears(18);
 
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("Just")
                                         .lastName("Adult")
                                         .dateOfBirth(birthDate)
@@ -179,7 +179,7 @@ class CustomerServiceTest {
                         // Given - 100 years old
                         var birthDate = LocalDate.now().minusYears(100);
 
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("Very")
                                         .lastName("Old")
                                         .dateOfBirth(birthDate)
@@ -210,7 +210,7 @@ class CustomerServiceTest {
                                         .email("john.doe@example.com")
                                         .build();
 
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -239,7 +239,7 @@ class CustomerServiceTest {
                                         .phone("9876543210")
                                         .build();
 
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -264,7 +264,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when first name is null")
                 void shouldFailWhenFirstNameNull() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName(null)
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -285,7 +285,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when first name is blank")
                 void shouldFailWhenFirstNameBlank() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("   ")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -305,7 +305,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when last name is null")
                 void shouldFailWhenLastNameNull() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName(null)
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -326,7 +326,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when email is invalid format")
                 void shouldFailWhenEmailInvalidFormat() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -355,7 +355,7 @@ class CustomerServiceTest {
                         };
 
                         for (String invalidEmail : invalidEmails) {
-                                CreateCustomerRequest request = CreateCustomerRequest.builder()
+                                CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                                 .firstName("John")
                                                 .lastName("Doe")
                                                 .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -384,7 +384,7 @@ class CustomerServiceTest {
                         };
 
                         for (String validEmail : validEmails) {
-                                CreateCustomerRequest request = CreateCustomerRequest.builder()
+                                CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                                 .firstName("John")
                                                 .lastName("Doe")
                                                 .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -409,7 +409,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when phone is not 10 digits")
                 void shouldFailWhenPhoneInvalidFormat() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -439,7 +439,7 @@ class CustomerServiceTest {
                         };
 
                         for (String invalidPhone : invalidPhones) {
-                                CreateCustomerRequest request = CreateCustomerRequest.builder()
+                                CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                                 .firstName("John")
                                                 .lastName("Doe")
                                                 .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -460,7 +460,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when gender is invalid")
                 void shouldFailWhenGenderInvalid() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -484,7 +484,7 @@ class CustomerServiceTest {
                         Gender[] validGenders = { Gender.MALE, Gender.FEMALE, Gender.OTHER };
 
                         for (Gender gender : validGenders) {
-                                CreateCustomerRequest request = CreateCustomerRequest.builder()
+                                CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                                 .firstName("Test")
                                                 .lastName("User")
                                                 .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -509,7 +509,7 @@ class CustomerServiceTest {
                 @DisplayName("Should generate unique customer number")
                 void shouldGenerateUniqueCustomerNumber() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -539,7 +539,7 @@ class CustomerServiceTest {
                 @DisplayName("Should create customer without address")
                 void shouldCreateCustomerWithoutAddress() {
                         // Given
-                        CreateCustomerRequest request = CreateCustomerRequest.builder()
+                        CreateCustomerRequestDto request = CreateCustomerRequestDto.builder()
                                         .firstName("John")
                                         .lastName("Doe")
                                         .dateOfBirth(LocalDate.of(1990, 01, 15))
@@ -634,7 +634,7 @@ class CustomerServiceTest {
                 @DisplayName("Should update email successfully")
                 void shouldUpdateEmailSuccessfully() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .email("newemail@example.com")
                                         .build();
 
@@ -662,7 +662,7 @@ class CustomerServiceTest {
                                         .email("another@example.com")
                                         .build();
 
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .email("another@example.com")
                                         .build();
 
@@ -683,7 +683,7 @@ class CustomerServiceTest {
                 @DisplayName("Should allow updating email to same value")
                 void shouldAllowUpdatingEmailToSameValue() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .email("john.doe@example.com")
                                         .build();
 
@@ -706,7 +706,7 @@ class CustomerServiceTest {
                 @DisplayName("Should update phone successfully")
                 void shouldUpdatePhoneSuccessfully() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .phone("9999999999")
                                         .build();
 
@@ -734,7 +734,7 @@ class CustomerServiceTest {
                                         .phone("9999999999")
                                         .build();
 
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .phone("9999999999")
                                         .build();
 
@@ -755,7 +755,7 @@ class CustomerServiceTest {
                 @DisplayName("Should update address fields successfully")
                 void shouldUpdateAddressSuccessfully() {
                         // Given
-                        UpdateCustomerRequest.AddressDetails newAddress = UpdateCustomerRequest.AddressDetails.builder()
+                        UpdateCustomerRequestDto.AddressDetails newAddress = UpdateCustomerRequestDto.AddressDetails.builder()
                                         .street("456 New Street")
                                         .city("Delhi")
                                         .state("Delhi")
@@ -763,7 +763,7 @@ class CustomerServiceTest {
                                         .postalCode("110001")
                                         .build();
 
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .address(newAddress)
                                         .build();
 
@@ -786,7 +786,7 @@ class CustomerServiceTest {
                 @DisplayName("Should update customer status to SUSPENDED with reason")
                 void shouldUpdateStatusToSuspended() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .customerStatus("SUSPENDED")
                                         .statusChangeReason("Fraudulent activity detected")
                                         .build();
@@ -808,7 +808,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when suspending without reason")
                 void shouldFailWhenSuspendingWithoutReason() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .customerStatus("SUSPENDED")
                                         .statusChangeReason(null)
                                         .build();
@@ -828,7 +828,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when closing without reason")
                 void shouldFailWhenClosingWithoutReason() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .customerStatus("CLOSED")
                                         .build();
 
@@ -846,7 +846,7 @@ class CustomerServiceTest {
                 @DisplayName("Should fail when customer not found")
                 void shouldFailWhenCustomerNotFound() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .email("new@example.com")
                                         .build();
 
@@ -870,7 +870,7 @@ class CustomerServiceTest {
                                         .customerStatus(Customer.CustomerStatus.CLOSED)
                                         .build();
 
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder()
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder()
                                         .email("new@example.com")
                                         .build();
 
@@ -889,7 +889,7 @@ class CustomerServiceTest {
                 @DisplayName("Should return unchanged customer when no fields to update")
                 void shouldReturnUnchangedWhenNoFields() {
                         // Given
-                        UpdateCustomerRequest request = UpdateCustomerRequest.builder().build();
+                        UpdateCustomerRequestDto request = UpdateCustomerRequestDto.builder().build();
 
                         when(customerRepository.findById("CUST-001"))
                                         .thenReturn(Optional.of(activeCustomer));

@@ -4,6 +4,7 @@ import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequest;
 import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponse;
+import com.finsync.bankingsystem.gateway.service.atm.AtmTransactionService;
 import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest;
 import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponse;
 import org.junit.jupiter.api.AfterEach;

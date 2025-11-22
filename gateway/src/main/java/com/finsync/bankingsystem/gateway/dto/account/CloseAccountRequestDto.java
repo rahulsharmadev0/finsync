@@ -29,7 +29,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class CloseAccountRequest {
+public class CloseAccountRequestDto {
     
     @NotBlank(message = "Reason for account closure is required")
     private String reason;

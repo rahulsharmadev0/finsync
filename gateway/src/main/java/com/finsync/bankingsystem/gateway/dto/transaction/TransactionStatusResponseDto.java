@@ -42,7 +42,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TransactionStatusResponse {
+public class TransactionStatusResponseDto {
     
     private String transactionId;
     private Transaction.TransactionStatus transactionStatus;
@@ -55,8 +55,8 @@ public class TransactionStatusResponse {
     /**
      * Convert Transaction entity to TransactionStatusResponse DTO.
      */
-    public static TransactionStatusResponse fromEntity(Transaction transaction) {
-        return TransactionStatusResponse.builder()
+    public static TransactionStatusResponseDto fromEntity(Transaction transaction) {
+        return TransactionStatusResponseDto.builder()
                 .transactionId(transaction.getTransactionId())
                 .transactionStatus(transaction.getTransactionStatus())
                 .transactionType(transaction.getTransactionType())

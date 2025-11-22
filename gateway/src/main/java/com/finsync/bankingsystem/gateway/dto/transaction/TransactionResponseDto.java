@@ -43,7 +43,7 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TransactionResponse {
+public class TransactionResponseDto {
     
     private String transactionId;
     private String senderAccountId;
@@ -68,8 +68,8 @@ public class TransactionResponse {
     /**
      * Convert Transaction entity to TransactionResponse DTO.
      */
-    public static TransactionResponse fromEntity(Transaction transaction) {
-        return TransactionResponse.builder()
+    public static TransactionResponseDto fromEntity(Transaction transaction) {
+        return TransactionResponseDto.builder()
                 .transactionId(transaction.getTransactionId())
                 .senderAccountId(transaction.getSenderAccountId())
                 .receiverAccountId(transaction.getReceiverAccountId())

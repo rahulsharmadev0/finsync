@@ -37,7 +37,7 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class CreateAccountRequest {
+public class CreateAccountRequestDto {
     
     @NotBlank(message = "Customer ID is required")
     private String customerId;

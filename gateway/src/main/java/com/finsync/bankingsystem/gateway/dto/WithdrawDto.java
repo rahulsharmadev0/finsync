@@ -21,7 +21,7 @@ public class WithdrawDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class WithdrawRequest {
+    public static class WithdrawRequestDto {
         
         @NotBlank(message = "Session token is required")
         @Pattern(regexp = "^[A-Za-z0-9_-]{20,50}$", message = "Invalid session token format")
@@ -46,7 +46,7 @@ public class WithdrawDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class WithdrawResponse {
+    public static class WithdrawResponseDto {
         private String transactionId;
         private String status;
         private BigDecimal amount;

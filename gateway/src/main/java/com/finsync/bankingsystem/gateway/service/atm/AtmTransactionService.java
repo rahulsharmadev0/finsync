@@ -1,15 +1,27 @@
-package com.finsync.bankingsystem.gateway.service;
+package com.finsync.bankingsystem.gateway.service.atm;
 
 import com.finsync.bankingsystem.cardnetwork.grpc.TransactionResponse;
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord.IdempotencyRecordStatus;
 import com.finsync.bankingsystem.gateway.domain.model.Transaction.ChannelType;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.dto.BalanceResponse;
-import com.finsync.bankingsystem.gateway.dto.DepositDto.*;
-import com.finsync.bankingsystem.gateway.dto.PinChangeDto.*;
-import com.finsync.bankingsystem.gateway.dto.TransferDto.*;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.*;
+import com.finsync.bankingsystem.gateway.dto.BalanceResponseDto;
+
+import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto;
+import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto;
+import com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto;
+import com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto;
+import com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto;
+import com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto;
+import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequestDto;
+import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto;
+import com.finsync.bankingsystem.gateway.exception.AtmException;
+import com.finsync.bankingsystem.gateway.exception.AtmException.*;
+import org.springframework.http.HttpStatus;
+import com.finsync.bankingsystem.gateway.service.CardNetworkClient;
+import com.finsync.bankingsystem.gateway.service.CardService;
+import com.finsync.bankingsystem.gateway.service.TransactionService;
+import com.finsync.bankingsystem.gateway.service.CardNetworkClient.CardNetworkException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +42,7 @@ import java.util.Optional;
 /**
  * ATM Transaction Service:
  * Responsible for handling all ATM-initiated transactions such as withdrawals,
- * deposits,
- * and fund transfers that originate from our ATM network and deligate requests
+ * deposits, and fund transfers that originate from our ATM network and deligate requests
  * to the Card Network when necessary.
  * 
  * Not in Scope:
@@ -63,7 +74,9 @@ public class AtmTransactionService {
      * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
-    public WithdrawResponse withdraw(@Valid WithdrawRequest request, String idempotencyKey) {
+    public com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto withdraw(
+            @Valid com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequestDto request,
+            String idempotencyKey) {
         log.info("Withdraw request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
 
@@ -76,73 +89,25 @@ public class AtmTransactionService {
 
         // Validate ATM
         Atm atm = atmRepository.findById(request.getAtmId())
-                .orElseThrow(() -> new RuntimeException("ATM not found"));
+                .orElseThrow(() -> new AtmException(HttpStatus.NOT_FOUND, "ATM not found"));
         atm.markPersisted(); // Mark as persisted to avoid re-insertion
 
         if (!Boolean.TRUE.equals(atm.getCashWithdrawalEnabled())) {
-            throw new RuntimeException("Cash withdrawal not enabled on this ATM");
+            throw new AtmException(HttpStatus.SERVICE_UNAVAILABLE, "Cash withdrawal not enabled on this ATM");
         }
 
         if (atm.getCurrentCashBalance().compareTo(request.getAmount()) < 0) {
-            throw new RuntimeException("Insufficient cash in ATM");
+            throw new AtmOutOfCashException();
         }
 
-        // Step 1: Try to create DB placeholder first (DB is source of truth)
-        // This provides the strongest guarantee against race conditions
-        IdempotencyRecord placeholder = IdempotencyRecord.builder()
-                .idempotencyKey(idempotencyKey)
-                .atmId(request.getAtmId())
-                .sessionId(session.getSessionId())
-                .status(IdempotencyRecordStatus.IN_PROGRESS)
-                .createdAt(LocalDateTime.now())
-                .expiresAt(LocalDateTime.now().plusHours(24))
-                .build();
-
-        boolean inserted = idempotencyJdbcRepository.insertPlaceholder(placeholder);
-        if (!inserted) {
-            // Database insert failed - another transaction already has this key
-            // Use row-level lock to safely read the existing record
-            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
-                    request.getAtmId(), idempotencyKey);
-
-            if (existingDb.isPresent()) {
-                IdempotencyRecord existing = existingDb.get();
-                switch (existing.getStatus()) {
-                    case COMPLETED -> {
-                        log.info("Idempotent request detected (DB), returning cached response");
-                        return deserializeResponse(existing.getResponse(), WithdrawResponse.class);
-                    }
-                    case IN_PROGRESS -> {
-                        log.warn("Concurrent request detected for idempotency key: {}", idempotencyKey);
-                        throw new RuntimeException("REQUEST_IN_PROGRESS");
-                    }
-                    case FAILED -> {
-                        log.info("Previous request failed, allowing retry for key: {}", idempotencyKey);
-                        idempotencyJdbcRepository.deleteByAtmIdAndKey(request.getAtmId(), idempotencyKey);
-                        throw new RuntimeException("PREVIOUS_REQUEST_FAILED_RETRY");
-                    }
-                    default -> throw new RuntimeException("IDEMPOTENCY_DB_UNEXPECTED_STATE");
-                }
-            }
-            throw new RuntimeException("IDEMPOTENCY_DB_INSERT_FAILED");
-        }
-
-        // Step 2: Optimistically cache in Redis for faster subsequent checks
-        // Redis failure is non-critical since DB is authoritative
-        try {
-            idempotencyRepository.claimIfAbsent(placeholder);
-        } catch (Exception e) {
-            log.warn("Failed to cache idempotency in Redis, continuing with DB-only: {}", e.getMessage());
-        }
-
-        // Execute transaction with proper error handling and cleanup
-        try {
-            return executeWithdrawal(request, session, atm, idempotencyKey);
-        } catch (Exception e) {
-            // Mark as failed in DB and cleanup Redis on error
-            handleTransactionFailure(request.getAtmId(), idempotencyKey, e);
-            throw e;
-        }
+        // Check idempotency and execute with proper error handling
+                return checkIdempotency(
+                        request.getAtmId(),
+                        idempotencyKey,
+                        session.getSessionId(),
+                        com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto.class,
+                        () -> executeWithdrawal(request, session, atm, idempotencyKey)
+                );
     }
 
     /**
@@ -180,8 +145,9 @@ public class AtmTransactionService {
      * Those are processed separately in the issuer-side handler.
      * → Here, we handle only withdrawals initiated at our ATM terminals.
      */
-    private WithdrawResponse executeWithdrawal(WithdrawRequest request, AtmSession session, Atm atm,
-            String idempotencyKey) {
+    private com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto executeWithdrawal(
+            com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequestDto request,
+            AtmSession session, Atm atm, String idempotencyKey) {
 
         // Lookup card in our system. If present, we can process internally; otherwise
         // route via Card Network.
@@ -192,10 +158,10 @@ public class AtmTransactionService {
 
             // Validate HSM PIN reference (in production, this would be an HSM call)
             if (!card.getEncryptedPin().equals(request.getEncryptedPin()))
-                throw new RuntimeException("Invalid PIN!");
+                throw new InvalidPinException();
 
             // Perform internal debit (this updates account balance and creates transaction)
-            com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse response = transactionService
+            com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto response = transactionService
                     .createDebitTransaction(
                             card.getAccountId(),
                             request.getAmount(),
@@ -212,7 +178,7 @@ public class AtmTransactionService {
             storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                     response.getTransactionId(), response);
 
-            return WithdrawResponse.builder()
+            return com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto.builder()
                     .transactionId(response.getTransactionId())
                     .status(response.getTransactionStatus().name())
                     .amount(response.getAmount())
@@ -267,17 +233,19 @@ public class AtmTransactionService {
                 log.info("Updated audit to FAILED: txnId={}", transactionId);
 
                 // Build failure response and store idempotency
-                WithdrawResponse failureResp = WithdrawResponse.builder()
-                        .transactionId(transactionId)
-                        .status("FAILED")
-                        .amount(request.getAmount())
-                        .message("Withdrawal declined: " + networkResponse.getResponseMessage())
-                        .build();
+                com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto failureResp =
+                        com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto.builder()
+                                .transactionId(transactionId)
+                                .status("FAILED")
+                                .amount(request.getAmount())
+                                .message("Withdrawal declined: " + networkResponse.getResponseMessage())
+                                .build();
 
                 storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                         transactionId, failureResp);
 
-                throw new RuntimeException("Withdrawal declined: " + networkResponse.getResponseMessage());
+                throw new AtmException(HttpStatus.PAYMENT_REQUIRED, 
+                    "Withdrawal declined: " + networkResponse.getResponseMessage());
             }
 
             // ✅ SUCCESS → Record audit event as successful and dispense cash
@@ -297,12 +265,13 @@ public class AtmTransactionService {
             log.info("Updated audit to APPROVED and dispensed cash: txnId={}", transactionId);
 
             // Build response and store idempotency
-            WithdrawResponse resp = WithdrawResponse.builder()
-                    .transactionId(transactionId)
-                    .status("APPROVED")
-                    .amount(request.getAmount())
-                    .message("Withdrawal successful via Card Network")
-                    .build();
+            com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto resp =
+                    com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto.builder()
+                            .transactionId(transactionId)
+                            .status("APPROVED")
+                            .amount(request.getAmount())
+                            .message("Withdrawal successful via Card Network")
+                            .build();
 
             storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                     transactionId, resp);
@@ -320,7 +289,8 @@ public class AtmTransactionService {
 
             log.info("Updated audit to FAILED due to network error: txnId={}", transactionId);
 
-            throw new RuntimeException("Card Network unavailable. Please try again later.", e);
+            throw new AtmException(HttpStatus.SERVICE_UNAVAILABLE, 
+                "Card Network unavailable. Please try again later.");
         }
 
     }
@@ -330,7 +300,8 @@ public class AtmTransactionService {
      * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
-    public DepositResponse deposit(@Valid com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest request,
+    public com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto deposit(
+            @Valid com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto request,
             String idempotencyKey) {
         log.info("Deposit request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
@@ -344,60 +315,21 @@ public class AtmTransactionService {
 
         // Validate ATM
         Atm atm = atmRepository.findById(request.getAtmId())
-                .orElseThrow(() -> new RuntimeException("ATM not found"));
+                .orElseThrow(() -> new AtmException(HttpStatus.NOT_FOUND, "ATM not found"));
         atm.markPersisted(); // Mark as persisted to avoid re-insertion
 
         if (!Boolean.TRUE.equals(atm.getCashDepositEnabled())) {
-            throw new RuntimeException("Cash deposit not enabled on this ATM");
+            throw new AtmException(HttpStatus.SERVICE_UNAVAILABLE, "Cash deposit not enabled on this ATM");
         }
 
-        // Step 1: Try to create DB placeholder first (DB is source of truth)
-        IdempotencyRecord depositPlaceholder = IdempotencyRecord.builder()
-                .idempotencyKey(idempotencyKey)
-                .atmId(request.getAtmId())
-                .sessionId(session.getSessionId())
-                .status(IdempotencyRecord.IdempotencyRecordStatus.IN_PROGRESS)
-                .createdAt(LocalDateTime.now())
-                .expiresAt(LocalDateTime.now().plusHours(24))
-                .build();
-
-        boolean inserted = idempotencyJdbcRepository.insertPlaceholder(depositPlaceholder);
-        if (!inserted) {
-            // Database insert failed - check for existing record with row lock
-            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
-                    request.getAtmId(), idempotencyKey);
-
-            if (existingDb.isPresent()) {
-                IdempotencyRecord existing = existingDb.get();
-                if (existing.getStatus() == IdempotencyRecord.IdempotencyRecordStatus.COMPLETED) {
-                    log.info("Idempotent deposit request detected (DB), returning cached response");
-                    return deserializeResponse(existing.getResponse(), DepositResponse.class);
-                } else if (existing.getStatus() == IdempotencyRecord.IdempotencyRecordStatus.IN_PROGRESS) {
-                    log.warn("Concurrent deposit request detected for key: {}", idempotencyKey);
-                    throw new RuntimeException("REQUEST_IN_PROGRESS");
-                } else if (existing.getStatus() == IdempotencyRecord.IdempotencyRecordStatus.FAILED) {
-                    log.info("Previous deposit failed, allowing retry for key: {}", idempotencyKey);
-                    idempotencyJdbcRepository.deleteByAtmIdAndKey(request.getAtmId(), idempotencyKey);
-                    throw new RuntimeException("PREVIOUS_REQUEST_FAILED_RETRY");
-                }
-            }
-            throw new RuntimeException("IDEMPOTENCY_DB_INSERT_FAILED");
-        }
-
-        // Step 2: Optimistically cache in Redis
-        try {
-            idempotencyRepository.claimIfAbsent(depositPlaceholder);
-        } catch (Exception e) {
-            log.warn("Failed to cache deposit idempotency in Redis: {}", e.getMessage());
-        }
-
-        // Execute transaction with proper error handling
-        try {
-            return executeDeposit(request, session, atm, idempotencyKey);
-        } catch (Exception e) {
-            handleTransactionFailure(request.getAtmId(), idempotencyKey, e);
-            throw e;
-        }
+        // Check idempotency and execute with proper error handling
+                return checkIdempotency(
+                        request.getAtmId(),
+                        idempotencyKey,
+                        session.getSessionId(),
+                        com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto.class,
+                        () -> executeDeposit(request, session, atm, idempotencyKey)
+                );
     }
 
     // @formatter:off
@@ -437,7 +369,8 @@ public class AtmTransactionService {
      */
      // @formatter:on
 
-    private DepositResponse executeDeposit(com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest request,
+    private com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto executeDeposit(
+            com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto request,
             AtmSession session, Atm atm, String idempotencyKey) {
 
         // Lookup card in our system. If present, process internally; otherwise route
@@ -449,7 +382,7 @@ public class AtmTransactionService {
 
             // Perform internal credit (this updates account balance and creates
             // transaction)
-            com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse response = transactionService
+            com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto response = transactionService
                     .createCreditTransaction(
                             card.getAccountId(),
                             request.getAmount(),
@@ -466,7 +399,7 @@ public class AtmTransactionService {
             storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                     response.getTransactionId(), response);
 
-            return DepositResponse.builder()
+            return com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto.builder()
                     .transactionId(response.getTransactionId())
                     .status(response.getTransactionStatus().name())
                     .amount(response.getAmount())
@@ -521,12 +454,13 @@ public class AtmTransactionService {
                 log.info("Updated audit to FAILED: txnId={}", transactionId);
 
                 // Build failure response and store idempotency
-                DepositResponse failureResp = DepositResponse.builder()
-                        .transactionId(transactionId)
-                        .status("FAILED")
-                        .amount(request.getAmount())
-                        .message("Deposit declined: " + networkResponse.getResponseMessage())
-                        .build();
+                com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto failureResp =
+                        com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto.builder()
+                                .transactionId(transactionId)
+                                .status("FAILED")
+                                .amount(request.getAmount())
+                                .message("Deposit declined: " + networkResponse.getResponseMessage())
+                                .build();
 
                 storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                         transactionId, failureResp);
@@ -551,12 +485,13 @@ public class AtmTransactionService {
             log.info("Updated audit to APPROVED and accepted cash: txnId={}", transactionId);
 
             // Build response and store idempotency
-            DepositResponse resp = DepositResponse.builder()
-                    .transactionId(transactionId)
-                    .status("APPROVED")
-                    .amount(request.getAmount())
-                    .message("Deposit successful via Card Network")
-                    .build();
+            com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto resp =
+                    com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto.builder()
+                            .transactionId(transactionId)
+                            .status("APPROVED")
+                            .amount(request.getAmount())
+                            .message("Deposit successful via Card Network")
+                            .build();
 
             storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                     transactionId, resp);
@@ -583,7 +518,9 @@ public class AtmTransactionService {
      * NEW FLOW: Validates PIN on every transaction.
      */
     @Transactional
-    public TransferResponse transfer(@Valid TransferRequest request, String idempotencyKey) {
+    public com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto transfer(
+            @Valid com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto request,
+            String idempotencyKey) {
         log.info("Transfer request: sessionToken={}, atmId={}, toAccount={}, amount={}, idempotencyKey={}",
                 request.getSessionToken(), request.getAtmId(), request.getRecipientAccountNumber(),
                 request.getAmount(), idempotencyKey);
@@ -595,53 +532,14 @@ public class AtmTransactionService {
             request.getEncryptedPin()
         );
 
-        // Step 1: Try to create DB placeholder first (DB is source of truth)
-        IdempotencyRecord transferPlaceholder = IdempotencyRecord.builder()
-                .idempotencyKey(idempotencyKey)
-                .atmId(request.getAtmId())
-                .sessionId(session.getSessionId())
-                .status(IdempotencyRecord.IdempotencyRecordStatus.IN_PROGRESS)
-                .createdAt(LocalDateTime.now())
-                .expiresAt(LocalDateTime.now().plusHours(24))
-                .build();
-
-        boolean inserted = idempotencyJdbcRepository.insertPlaceholder(transferPlaceholder);
-        if (!inserted) {
-            // Database insert failed - check for existing record with row lock
-            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
-                    request.getAtmId(), idempotencyKey);
-
-            if (existingDb.isPresent()) {
-                IdempotencyRecord existing = existingDb.get();
-                if (existing.getStatus() == IdempotencyRecord.IdempotencyRecordStatus.COMPLETED) {
-                    log.info("Idempotent transfer request detected (DB), returning cached response");
-                    return deserializeResponse(existing.getResponse(), TransferResponse.class);
-                } else if (existing.getStatus() == IdempotencyRecord.IdempotencyRecordStatus.IN_PROGRESS) {
-                    log.warn("Concurrent transfer request detected for key: {}", idempotencyKey);
-                    throw new RuntimeException("REQUEST_IN_PROGRESS");
-                } else if (existing.getStatus() == IdempotencyRecord.IdempotencyRecordStatus.FAILED) {
-                    log.info("Previous transfer failed, allowing retry for key: {}", idempotencyKey);
-                    idempotencyJdbcRepository.deleteByAtmIdAndKey(request.getAtmId(), idempotencyKey);
-                    throw new RuntimeException("PREVIOUS_REQUEST_FAILED_RETRY");
-                }
-            }
-            throw new RuntimeException("IDEMPOTENCY_DB_INSERT_FAILED");
-        }
-
-        // Step 2: Optimistically cache in Redis
-        try {
-            idempotencyRepository.claimIfAbsent(transferPlaceholder);
-        } catch (Exception e) {
-            log.warn("Failed to cache transfer idempotency in Redis: {}", e.getMessage());
-        }
-
-        // Execute transaction with proper error handling
-        try {
-            return executeTransfer(request, session, idempotencyKey);
-        } catch (Exception e) {
-            handleTransactionFailure(request.getAtmId(), idempotencyKey, e);
-            throw e;
-        }
+        // Check idempotency and execute with proper error handling
+                return checkIdempotency(
+                        request.getAtmId(),
+                        idempotencyKey,
+                        session.getSessionId(),
+                        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto.class,
+                        () -> executeTransfer(request, session, idempotencyKey)
+                );
     }
 
     // @formatter:off
@@ -675,7 +573,9 @@ public class AtmTransactionService {
         • Card Network handles actual debit/credit between banks and ExternalAuditEvent only (facilitation record, no ledger impact)
      */
     // @formatter:on
-    private TransferResponse executeTransfer(TransferRequest request, AtmSession session, String idempotencyKey) {
+    private com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto executeTransfer(
+            com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto request,
+            AtmSession session, String idempotencyKey) {
 
         // Lookup sender card and receiver account
         Optional<Card> senderCardOpt = cardRepository.findByCardNumber(session.getCardNumber());
@@ -738,14 +638,15 @@ public class AtmTransactionService {
             transactionRepository.save(transaction);
 
             // Build response and store idempotency
-            TransferResponse response = TransferResponse.builder()
-                    .transactionId(transaction.getTransactionId())
-                    .status(Transaction.TransactionStatus.APPROVED)
-                    .amount(request.getAmount())
-                    .recipientAccountNumber(request.getRecipientAccountNumber())
-                    .balanceAfter(transferResult.getSenderBalanceAfter())
-                    .message("Transfer successful (same bank)")
-                    .build();
+            com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto response =
+                    com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto.builder()
+                            .transactionId(transaction.getTransactionId())
+                            .status(Transaction.TransactionStatus.APPROVED)
+                            .amount(request.getAmount())
+                            .recipientAccountNumber(request.getRecipientAccountNumber())
+                            .balanceAfter(transferResult.getSenderBalanceAfter())
+                            .message("Transfer successful (same bank)")
+                            .build();
 
             storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                     transaction.getTransactionId(), response);
@@ -943,16 +844,17 @@ public class AtmTransactionService {
                         finalStatus, transactionId, balanceAfter);
 
                 // Build response
-                TransferResponse resp = TransferResponse.builder()
-                        .transactionId(transactionId)
-                        .status(finalStatus)
-                        .amount(request.getAmount())
-                        .recipientAccountNumber(request.getRecipientAccountNumber())
-                        .balanceAfter(balanceAfter)
-                        .message(networkResponse.getSuccess()
-                                ? "Transfer successful - Settlement completed via Card Network"
-                                : "Transfer declined by Card Network")
-                        .build();
+                com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto resp =
+                        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto.builder()
+                                .transactionId(transactionId)
+                                .status(finalStatus)
+                                .amount(request.getAmount())
+                                .recipientAccountNumber(request.getRecipientAccountNumber())
+                                .balanceAfter(balanceAfter)
+                                .message(networkResponse.getSuccess()
+                                        ? "Transfer successful - Settlement completed via Card Network"
+                                        : "Transfer declined by Card Network")
+                                .build();
 
                 storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), transactionId, resp);
 
@@ -988,13 +890,14 @@ public class AtmTransactionService {
                 }
 
                 // Build response
-                TransferResponse resp = TransferResponse.builder()
-                        .transactionId(localTxnId)
-                        .status(Transaction.TransactionStatus.APPROVED)
-                        .amount(request.getAmount())
-                        .recipientAccountNumber(request.getRecipientAccountNumber())
-                        .message("Transfer successful via Card Network")
-                        .build();
+                com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto resp =
+                        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto.builder()
+                                .transactionId(localTxnId)
+                                .status(Transaction.TransactionStatus.APPROVED)
+                                .amount(request.getAmount())
+                                .recipientAccountNumber(request.getRecipientAccountNumber())
+                                .message("Transfer successful via Card Network")
+                                .build();
 
                 storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(), localTxnId, resp);
 
@@ -1045,7 +948,7 @@ public class AtmTransactionService {
      * NEW FLOW: Requires PIN validation for balance inquiry (enhanced security).
      */
     @Transactional(readOnly = true)
-    public BalanceResponse getBalance(String sessionToken, String atmId, String encryptedPin) {
+    public BalanceResponseDto getBalance(String sessionToken, String atmId, String encryptedPin) {
         log.info("Balance inquiry request: sessionToken={}, atmId={}", sessionToken, atmId);
 
         // Validate session WITH PIN (NEW: PIN required for balance inquiry)
@@ -1057,7 +960,7 @@ public class AtmTransactionService {
 
         BigDecimal availableBalance = account.getBalance().subtract(account.getHoldAmount());
 
-        return BalanceResponse.builder()
+        return BalanceResponseDto.builder()
                 .accountNumber(account.getAccountNumber())
                 .accountType(account.getAccountType().name())
                 .balance(account.getBalance())
@@ -1171,7 +1074,8 @@ public class AtmTransactionService {
     /**
      * Build JSON request payload for external audit event.
      */
-    private String buildTransferRequestPayload(TransferRequest request, IfscCode recipientIfsc) {
+    private String buildTransferRequestPayload(com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto request,
+            IfscCode recipientIfsc) {
         try {
             return objectMapper.writeValueAsString(java.util.Map.of(
                     "recipientAccountNumber", request.getRecipientAccountNumber(),
@@ -1204,7 +1108,8 @@ public class AtmTransactionService {
      * @return PIN change response
      */
     @Transactional
-    public PinChangeResponse changePIN(@Valid PinChangeRequest request) {
+    public com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto changePIN(
+            @Valid com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto request) {
         log.info("PIN change request: sessionToken={}, atmId={}",
                 request.getSessionToken(), request.getAtmId());
         
@@ -1233,9 +1138,87 @@ public class AtmTransactionService {
         log.info("PIN changed successfully for card: XXXX-XXXX-XXXX-{}",
                 cardNumber.substring(cardNumber.length() - 4));
 
-        return PinChangeResponse.builder()
+        return com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto.builder()
                 .status("SUCCESS")
                 .message("PIN changed successfully")
                 .build();
+    }
+
+    // ========== Centralized Idempotency Management ==========
+
+    /**
+     * Centralized idempotency check and transaction execution.
+     * Eliminates code duplication across withdraw, deposit, and transfer operations.
+     * 
+     * @param atmId ATM identifier
+     * @param idempotencyKey Unique idempotency key for this transaction
+     * @param sessionId Session identifier
+     * @param responseClass Response type class for deserialization
+     * @param transactionExecutor Function that executes the actual transaction
+     * @return Transaction response
+     * @param <T> Response type
+     */
+    private <T> T checkIdempotency(
+            String atmId,
+            String idempotencyKey,
+            String sessionId,
+            Class<T> responseClass,
+            java.util.function.Supplier<T> transactionExecutor) {
+
+        // Step 1: Try to create DB placeholder first (DB is source of truth)
+        IdempotencyRecord placeholder = IdempotencyRecord.builder()
+                .idempotencyKey(idempotencyKey)
+                .atmId(atmId)
+                .sessionId(sessionId)
+                .status(IdempotencyRecordStatus.IN_PROGRESS)
+                .createdAt(LocalDateTime.now())
+                .expiresAt(LocalDateTime.now().plusHours(24))
+                .build();
+
+        boolean inserted = idempotencyJdbcRepository.insertPlaceholder(placeholder);
+        if (!inserted) {
+            // Database insert failed - another transaction already has this key
+            // Use row-level lock to safely read the existing record
+            Optional<IdempotencyRecord> existingDb = idempotencyJdbcRepository.findByAtmIdAndKeyForUpdate(
+                    atmId, idempotencyKey);
+
+            if (existingDb.isPresent()) {
+                IdempotencyRecord existing = existingDb.get();
+                switch (existing.getStatus()) {
+                    case COMPLETED -> {
+                        log.info("Idempotent request detected (DB), returning cached response");
+                        return deserializeResponse(existing.getResponse(), responseClass);
+                    }
+                    case IN_PROGRESS -> {
+                        log.warn("Concurrent request detected for idempotency key: {}", idempotencyKey);
+                        throw new AtmException(HttpStatus.CONFLICT, "Request is already in progress");
+                    }
+                    case FAILED -> {
+                        log.info("Previous request failed, allowing retry for key: {}", idempotencyKey);
+                        idempotencyJdbcRepository.deleteByAtmIdAndKey(atmId, idempotencyKey);
+                        throw new AtmException(HttpStatus.CONFLICT, "Previous request failed - retry allowed");
+                    }
+                    default -> throw new AtmException(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected idempotency state");
+                }
+            }
+            throw new AtmException(HttpStatus.INTERNAL_SERVER_ERROR, "Idempotency check failed");
+        }
+
+        // Step 2: Optimistically cache in Redis for faster subsequent checks
+        // Redis failure is non-critical since DB is authoritative
+        try {
+            idempotencyRepository.claimIfAbsent(placeholder);
+        } catch (Exception e) {
+            log.warn("Failed to cache idempotency in Redis, continuing with DB-only: {}", e.getMessage());
+        }
+
+        // Step 3: Execute transaction with proper error handling and cleanup
+        try {
+            return transactionExecutor.get();
+        } catch (Exception e) {
+            // Mark as failed in DB and cleanup Redis on error
+            handleTransactionFailure(atmId, idempotencyKey, e);
+            throw e;
+        }
     }
 }

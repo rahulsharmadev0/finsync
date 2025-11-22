@@ -3,12 +3,10 @@ package com.finsync.bankingsystem.gateway.service;
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequest;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequestDto;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionStatusResponseDto;
 import com.finsync.bankingsystem.gateway.exception.TransactionException;
-
-import com.rahulsharmadev.validatorsuite.core.ValidationResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -24,7 +22,6 @@ import java.util.UUID;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountJdbcRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.model.Account;
-import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 
 /**
  * Service for transaction operations.
@@ -51,7 +48,7 @@ public class TransactionService {
      * @throws TransactionException if transaction not found
      */
     @Transactional(readOnly = true)
-    public TransactionResponse getTransactionById(String transactionId) {
+    public TransactionResponseDto getTransactionById(String transactionId) {
         log.info("Fetching transaction: {}", transactionId);
         
         if (transactionId == null || transactionId.isBlank()) {
@@ -63,7 +60,7 @@ public class TransactionService {
         
         log.info("Transaction found: {} with status: {}", transactionId, transaction.getTransactionStatus());
         
-        return TransactionResponse.fromEntity(transaction);
+        return TransactionResponseDto.fromEntity(transaction);
     }
     
     /**
@@ -74,7 +71,7 @@ public class TransactionService {
      * @throws TransactionException if transaction not found
      */
     @Transactional(readOnly = true)
-    public TransactionStatusResponse getTransactionStatus(String transactionId) {
+    public TransactionStatusResponseDto getTransactionStatus(String transactionId) {
         log.info("Fetching transaction status: {}", transactionId);
         
         if (transactionId == null || transactionId.isBlank()) {
@@ -86,7 +83,7 @@ public class TransactionService {
         
         log.info("Transaction status: {} is {}", transactionId, transaction.getTransactionStatus());
         
-        return TransactionStatusResponse.fromEntity(transaction);
+        return TransactionStatusResponseDto.fromEntity(transaction);
     }
     
     /**
@@ -97,7 +94,7 @@ public class TransactionService {
      * @return List of transactions
      */
     @Transactional(readOnly = true)
-    public List<TransactionResponse> getTransactionHistory(String accountId) {
+    public List<TransactionResponseDto> getTransactionHistory(String accountId) {
         log.info("Fetching transaction history for account: {}", accountId);
         
         if (accountId == null || accountId.isBlank()) {
@@ -114,7 +111,7 @@ public class TransactionService {
         }
         
         return transactions.stream()
-                .map(TransactionResponse::fromEntity)
+                .map(TransactionResponseDto::fromEntity)
                 .toList();
     }
     
@@ -126,8 +123,8 @@ public class TransactionService {
      * @throws TransactionException if search criteria is invalid
      */
     @Transactional(readOnly = true)
-    public com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> searchTransactions(
-            TransactionSearchRequest searchRequest) {
+    public com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponseDto> searchTransactions(
+            TransactionSearchRequestDto searchRequest) {
         log.info("Searching transactions with criteria: {}", searchRequest);
         
         // Validate search criteria
@@ -138,15 +135,15 @@ public class TransactionService {
                 transactionRepositoryCustom.searchTransactions(searchRequest);
         
         // Convert to DTOs
-        List<TransactionResponse> responses = paginatedResult.getData().stream()
-                .map(TransactionResponse::fromEntity)
+        List<TransactionResponseDto> responses = paginatedResult.getData().stream()
+                .map(TransactionResponseDto::fromEntity)
                 .toList();
         
         log.info("Found {} transactions out of {} total matching search criteria", 
                 responses.size(), paginatedResult.getTotalRecords());
         
         // Return strongly-typed paginated response
-        return com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse.<TransactionResponse>builder()
+        return com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse.<TransactionResponseDto>builder()
                 .data(responses)
                 .totalRecords(paginatedResult.getTotalRecords())
                 .page(paginatedResult.getPage())
@@ -158,7 +155,7 @@ public class TransactionService {
     /**
      * Validate search request parameters.
      */
-    private void validateSearchRequest(TransactionSearchRequest request) {
+    private void validateSearchRequest(TransactionSearchRequestDto request) {
         // Validate page size
         if (request.getSize() != null && (request.getSize() < 1 || request.getSize() > 100)) {
             throw new RuntimeException(TransactionException.INVALID_PAGE_SIZE.getMessage());
@@ -195,7 +192,7 @@ public class TransactionService {
      * Returns the created TransactionResponse.
      */
     @Transactional
-    public TransactionResponse createDebitTransaction(String accountId, BigDecimal amount, String currency,
+    public TransactionResponseDto createDebitTransaction(String accountId, BigDecimal amount, String currency,
             Transaction.ChannelType channelType, String channelId, String remarks) {
         log.info("Creating debit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount, channelType, channelId);
 
@@ -238,14 +235,14 @@ public class TransactionService {
 
         transactionRepository.save(txn);
 
-        return TransactionResponse.fromEntity(txn);
+        return TransactionResponseDto.fromEntity(txn);
     }
 
     /**
      * Create and persist a credit transaction (deposit-like) and update account balance atomically.
      */
     @Transactional
-    public TransactionResponse createCreditTransaction(String accountId, BigDecimal amount, String currency,
+    public TransactionResponseDto createCreditTransaction(String accountId, BigDecimal amount, String currency,
             Transaction.ChannelType channelType, String channelId, String remarks) {
         log.info("Creating credit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount, channelType, channelId);
 
@@ -283,7 +280,7 @@ public class TransactionService {
 
         transactionRepository.save(txn);
 
-        return TransactionResponse.fromEntity(txn);
+        return TransactionResponseDto.fromEntity(txn);
     }
     
 }

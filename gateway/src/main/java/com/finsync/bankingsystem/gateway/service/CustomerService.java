@@ -2,8 +2,8 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
-import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequest;
-import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequest;
+import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequestDto;
+import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequestDto;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
 import jakarta.validation.Valid;
@@ -31,7 +31,7 @@ public class CustomerService {
      * Create a new customer.
      */
     @Transactional
-    public Customer createCustomer(@Valid CreateCustomerRequest request) {
+    public Customer createCustomer(@Valid CreateCustomerRequestDto request) {
         log.info("Creating new customer: email={}", request.getEmail());
 
         // 1. Check for duplicate email
@@ -99,7 +99,7 @@ public class CustomerService {
      * Update customer details.
      */
     @Transactional
-    public Customer updateCustomer(String customerId, @Valid UpdateCustomerRequest request) {
+    public Customer updateCustomer(String customerId, @Valid UpdateCustomerRequestDto request) {
         log.info("Updating customer: customerId={}", customerId);
 
         // 1. Fetch existing customer

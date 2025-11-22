@@ -25,7 +25,7 @@ public class TransferDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class TransferRequest {
+    public static class TransferRequestDto {
         
         @NotBlank(message = "Session token is required")
         @Pattern(regexp = "^[A-Za-z0-9_-]{20,50}$", message = "Invalid session token format")
@@ -69,7 +69,7 @@ public class TransferDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class TransferResponse {
+    public static class TransferResponseDto {
         private String transactionId;
         private TransactionStatus status;
         private BigDecimal amount;

@@ -16,10 +16,10 @@ public final class AtmGrpcMapper {
 
     // ======== Authentication Mappings ========
 
-    public static AuthInitDto.AuthInitRequest toDto(AuthInitRequest grpcRequest) {
+    public static AuthInitDto.AuthInitRequestDto toDto(AuthInitRequest grpcRequest) {
         if (grpcRequest == null)
             return null;
-        return AuthInitDto.AuthInitRequest.builder()
+        return AuthInitDto.AuthInitRequestDto.builder()
                 .atmId(grpcRequest.getAtmId())
                 .cardNumber(grpcRequest.getCardNumber())
                 .expiry(grpcRequest.getExpiry())
@@ -27,7 +27,7 @@ public final class AtmGrpcMapper {
                 .build();
     }
 
-    public static AuthInitResponse toGrpc(AuthInitDto.AuthInitResponse dtoResponse) {
+    public static AuthInitResponse toGrpc(AuthInitDto.AuthInitResponseDto dtoResponse) {
         if (dtoResponse == null)
             return AuthInitResponse.newBuilder().build();
         AuthInitResponse.Builder b = AuthInitResponse.newBuilder();
@@ -52,10 +52,10 @@ public final class AtmGrpcMapper {
 
     // ======== Withdrawal Mappings ========
 
-    public static WithdrawDto.WithdrawRequest toWithdrawDto(WithdrawRequest grpcRequest, String atmId) {
+    public static WithdrawDto.WithdrawRequestDto toWithdrawDto(WithdrawRequest grpcRequest, String atmId) {
         if (grpcRequest == null)
             return null;
-        return WithdrawDto.WithdrawRequest.builder()
+        return WithdrawDto.WithdrawRequestDto.builder()
                 .sessionToken(grpcRequest.getSessionToken())
                 .atmId(atmId)
                 .amount(grpcRequest.hasAmount() ? BigDecimal.valueOf(grpcRequest.getAmount().getValue()) : null)
@@ -63,7 +63,7 @@ public final class AtmGrpcMapper {
                 .build();
     }
 
-    public static WithdrawResponse toWithdrawGrpc(WithdrawDto.WithdrawResponse dtoResponse) {
+    public static WithdrawResponse toWithdrawGrpc(WithdrawDto.WithdrawResponseDto dtoResponse) {
         WithdrawResponse.Builder b = WithdrawResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
@@ -81,10 +81,10 @@ public final class AtmGrpcMapper {
 
     // ======== Deposit Mappings ========
 
-    public static DepositDto.DepositRequest toDepositDto(DepositRequest grpcRequest, String atmId) {
+    public static DepositDto.DepositRequestDto toDepositDto(DepositRequest grpcRequest, String atmId) {
         if (grpcRequest == null)
             return null;
-        return DepositDto.DepositRequest.builder()
+        return DepositDto.DepositRequestDto.builder()
                 .sessionToken(grpcRequest.getSessionToken())
                 .atmId(atmId)
                 .amount(grpcRequest.hasAmount() ? BigDecimal.valueOf(grpcRequest.getAmount().getValue()) : null)
@@ -92,7 +92,7 @@ public final class AtmGrpcMapper {
                 .build();
     }
 
-    public static DepositResponse toDepositGrpc(DepositDto.DepositResponse dtoResponse) {
+    public static DepositResponse toDepositGrpc(DepositDto.DepositResponseDto dtoResponse) {
         DepositResponse.Builder b = DepositResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
@@ -110,10 +110,10 @@ public final class AtmGrpcMapper {
 
     // ======== Transfer Mappings ========
 
-    public static TransferDto.TransferRequest toTransferDto(TransferRequest grpcRequest, String atmId) {
+    public static TransferDto.TransferRequestDto toTransferDto(TransferRequest grpcRequest, String atmId) {
         if (grpcRequest == null)
             return null;
-        return TransferDto.TransferRequest.builder()
+        return TransferDto.TransferRequestDto.builder()
                 .sessionToken(grpcRequest.getSessionToken())
                 .atmId(atmId)
                 .recipientAccountNumber(grpcRequest.getRecipientAccountNumber())
@@ -124,7 +124,7 @@ public final class AtmGrpcMapper {
                 .build();
     }
 
-    public static TransferResponse toTransferGrpc(TransferDto.TransferResponse dtoResponse) {
+    public static TransferResponse toTransferGrpc(TransferDto.TransferResponseDto dtoResponse) {
         TransferResponse.Builder b = TransferResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
@@ -144,10 +144,8 @@ public final class AtmGrpcMapper {
 
     // ======== Balance Mappings ========
 
-    public static com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse toBalanceGrpc(
-            com.finsync.bankingsystem.gateway.dto.BalanceResponse dtoResponse) {
-        com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse.Builder b = com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse
-                .newBuilder();
+    public static BalanceResponse toBalanceGrpc(com.finsync.bankingsystem.gateway.dto.BalanceResponseDto dtoResponse) {
+        BalanceResponse.Builder b = BalanceResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
         if (dtoResponse.getAvailableBalance() != null)
@@ -164,10 +162,10 @@ public final class AtmGrpcMapper {
 
     // ======== PIN Change Mappings ========
 
-    public static PinChangeDto.PinChangeRequest toPinChangeDto(PinChangeRequest grpcRequest, String atmId) {
+    public static PinChangeDto.PinChangeRequestDto toPinChangeDto(PinChangeRequest grpcRequest, String atmId) {
         if (grpcRequest == null)
             return null;
-        return PinChangeDto.PinChangeRequest.builder()
+        return PinChangeDto.PinChangeRequestDto.builder()
                 .sessionToken(grpcRequest.getSessionToken())
                 .atmId(atmId)
                 .encryptedOldPin(grpcRequest.getEncryptedOldPin())
@@ -175,7 +173,7 @@ public final class AtmGrpcMapper {
                 .build();
     }
 
-    public static PinChangeResponse toPinChangeGrpc(PinChangeDto.PinChangeResponse dtoResponse) {
+    public static PinChangeResponse toPinChangeGrpc(PinChangeDto.PinChangeResponseDto dtoResponse) {
         PinChangeResponse.Builder b = PinChangeResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
@@ -257,45 +255,30 @@ public final class AtmGrpcMapper {
     public static TransactionStatus mapTransactionStatus(String status) {
         if (status == null)
             return TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
-        switch (status.toUpperCase()) {
-            case "PENDING":
-                return TransactionStatus.PENDING;
-            case "APPROVED":
-            case "SUCCESS":
-            case "COMPLETED":
-                return TransactionStatus.APPROVED;
-            case "DECLINED":
-                return TransactionStatus.DECLINED;
-            case "FAILED":
-                return TransactionStatus.FAILED;
-            case "REVERSED":
-                return TransactionStatus.REVERSED;
-            case "FLAGGED":
-                return TransactionStatus.FLAGGED;
-            default:
-                return TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
-        }
+        return switch (status.toUpperCase()) {
+            case "PENDING" -> TransactionStatus.PENDING;
+            case "APPROVED", "SUCCESS", "COMPLETED" -> TransactionStatus.APPROVED;
+            case "DECLINED" -> TransactionStatus.DECLINED;
+            case "FAILED" -> TransactionStatus.FAILED;
+            case "REVERSED" -> TransactionStatus.REVERSED;
+            case "FLAGGED" -> TransactionStatus.FLAGGED;
+            default -> TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
+        };
     }
 
     public static TransactionStatus mapTransactionStatusEnum(
             com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus status) {
         if (status == null)
             return TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
-        switch (status) {
-            case PENDING:
-                return TransactionStatus.PENDING;
-            case APPROVED:
-                return TransactionStatus.APPROVED;
-            case DECLINED:
-                return TransactionStatus.DECLINED;
-            case FAILED:
-                return TransactionStatus.FAILED;
-            case REVERSED:
-                return TransactionStatus.REVERSED;
-            case FLAGGED:
-                return TransactionStatus.FLAGGED;
-            default:
-                return TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
-        }
+        return switch (status) {
+            case PENDING -> TransactionStatus.PENDING;
+            case APPROVED -> TransactionStatus.APPROVED;
+            case DECLINED -> TransactionStatus.DECLINED;
+            case FAILED -> TransactionStatus.FAILED;
+            case REVERSED -> TransactionStatus.REVERSED;
+            case FLAGGED -> TransactionStatus.FLAGGED;
+            default -> TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
+        };
     }
 }
+

@@ -1,12 +1,12 @@
 package com.finsync.bankingsystem.gateway.controller;
 
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
-import com.finsync.bankingsystem.gateway.dto.card.CardResponse;
-import com.finsync.bankingsystem.gateway.dto.card.CardTransactionFilterRequest;
-import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequest;
+import com.finsync.bankingsystem.gateway.dto.card.CardResponseDto;
+import com.finsync.bankingsystem.gateway.dto.card.CardTransactionFilterRequestDto;
+import com.finsync.bankingsystem.gateway.dto.card.IssueCardRequestDto;
 import com.finsync.bankingsystem.gateway.dto.common.MetaData;
 import com.finsync.bankingsystem.gateway.dto.common.SuccessResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponse;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
 import com.finsync.bankingsystem.gateway.service.CardService;
 
 import jakarta.validation.Valid;
@@ -43,14 +43,14 @@ public class CardController {
      * @return Newly issued card details
      */
     @PostMapping
-    public ResponseEntity<SuccessResponse<CardResponse>> issueCard(
-            @Valid @RequestBody IssueCardRequest request) {
+    public ResponseEntity<SuccessResponse<CardResponseDto>> issueCard(
+            @Valid @RequestBody IssueCardRequestDto request) {
 
         log.info("Received card issuance request for account: {}", request.getAccountId());
 
-        CardResponse card = cardService.issueCard(request);
+        CardResponseDto card = cardService.issueCard(request);
 
-        SuccessResponse<CardResponse> response = SuccessResponse.of(card);
+        SuccessResponse<CardResponseDto> response = SuccessResponse.of(card);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -64,14 +64,14 @@ public class CardController {
      * @return Card details with masked card number
      */
     @GetMapping("/{cardId}")
-    public ResponseEntity<SuccessResponse<CardResponse>> getCardById(
+    public ResponseEntity<SuccessResponse<CardResponseDto>> getCardById(
             @PathVariable String cardId) {
 
         log.info("Received request to fetch card: {}", cardId);
 
-        CardResponse card = cardService.getCardById(cardId);
+        CardResponseDto card = cardService.getCardById(cardId);
 
-        SuccessResponse<CardResponse> response = SuccessResponse.of(card);
+        SuccessResponse<CardResponseDto> response = SuccessResponse.of(card);
 
         return ResponseEntity.ok(response);
     }
@@ -85,14 +85,14 @@ public class CardController {
      * @return List of cards for the account
      */
     @GetMapping("/account/{accountId}")
-    public ResponseEntity<SuccessResponse<List<CardResponse>>> getCardsByAccountId(
+    public ResponseEntity<SuccessResponse<List<CardResponseDto>>> getCardsByAccountId(
             @PathVariable String accountId) {
 
         log.info("Received request to fetch cards for account: {}", accountId);
 
-        List<CardResponse> cards = cardService.getCardsByAccountId(accountId);
+        List<CardResponseDto> cards = cardService.getCardsByAccountId(accountId);
 
-        SuccessResponse<List<CardResponse>> response = SuccessResponse.of(cards);
+        SuccessResponse<List<CardResponseDto>> response = SuccessResponse.of(cards);
 
         return ResponseEntity.ok(response);
     }
@@ -108,14 +108,14 @@ public class CardController {
      *             filtering
      */
     @GetMapping("/{cardId}/transactions")
-    public ResponseEntity<SuccessResponse<List<TransactionResponse>>> getCardTransactions(
+    public ResponseEntity<SuccessResponse<List<TransactionResponseDto>>> getCardTransactions(
             @PathVariable String cardId) {
 
         log.info("Received request to fetch transactions for card: {}", cardId);
 
-        List<TransactionResponse> transactions = cardService.getCardTransactions(cardId);
+        List<TransactionResponseDto> transactions = cardService.getCardTransactions(cardId);
 
-        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(transactions);
+        SuccessResponse<List<TransactionResponseDto>> response = SuccessResponse.of(transactions);
 
         return ResponseEntity.ok(response);
     }
@@ -158,7 +158,7 @@ public class CardController {
      * @return Paginated and filtered list of transactions
      */
     @GetMapping("/{cardId}/transactions/filter")
-    public ResponseEntity<SuccessResponse<List<TransactionResponse>>> getCardTransactionsWithFilters(
+    public ResponseEntity<SuccessResponse<List<TransactionResponseDto>>> getCardTransactionsWithFilters(
             @PathVariable String cardId,
             @RequestParam(required = false) Transaction.TransactionType transactionType,
             @RequestParam(required = false) Transaction.TransactionStatus transactionStatus,
@@ -175,7 +175,7 @@ public class CardController {
                 cardId, transactionType, transactionStatus, channelType, page, size);
 
         // Build filter request
-        CardTransactionFilterRequest filterRequest = CardTransactionFilterRequest.builder()
+        CardTransactionFilterRequestDto filterRequest = CardTransactionFilterRequestDto.builder()
                 .transactionType(transactionType)
                 .transactionStatus(transactionStatus)
                 .channelType(channelType)
@@ -191,7 +191,7 @@ public class CardController {
         filterRequest.validate();
 
         // Fetch filtered transactions - now returns strongly-typed PaginatedResponse
-        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponse> paginatedResult = cardService
+        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponseDto> paginatedResult = cardService
                 .getCardTransactionsWithFilters(cardId, filterRequest);
 
         // Build metadata
@@ -202,7 +202,7 @@ public class CardController {
                 .totalPages(paginatedResult.getTotalPages())
                 .build();
 
-        SuccessResponse<List<TransactionResponse>> response = SuccessResponse.of(paginatedResult.getData(), metadata);
+        SuccessResponse<List<TransactionResponseDto>> response = SuccessResponse.of(paginatedResult.getData(), metadata);
 
         log.info("Returning {} transactions out of {} total for card: {}",
                 paginatedResult.getData().size(), paginatedResult.getTotalRecords(), cardId);

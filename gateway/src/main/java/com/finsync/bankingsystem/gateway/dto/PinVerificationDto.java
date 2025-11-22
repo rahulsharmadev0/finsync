@@ -14,7 +14,7 @@ public class PinVerificationDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class PinVerificationRequest {
+    public static class PinVerificationRequestDto {
         private String atmId;
         private String cardNumber;
         private String pin;
@@ -28,7 +28,7 @@ public class PinVerificationDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class PinVerificationResponse {
+    public static class PinVerificationResponseDto {
         private String sessionId;
         private Integer expiresIn;
         private String accountId;

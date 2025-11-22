@@ -48,7 +48,7 @@ import java.util.Map;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CardTransactionFilterRequest {
+public class CardTransactionFilterRequestDto {
     
     // Filter criteria
     private Transaction.TransactionType transactionType;

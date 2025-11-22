@@ -1,9 +1,14 @@
-package com.finsync.bankingsystem.gateway.service;
+package com.finsync.bankingsystem.gateway.service.atm;
 
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.dto.AuthInitDto.*;
-import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.*;
+import com.finsync.bankingsystem.gateway.dto.AuthInitDto.AuthInitRequestDto;
+import com.finsync.bankingsystem.gateway.dto.AuthInitDto.AuthInitResponseDto;
+import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.PinVerificationRequestDto;
+import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.PinVerificationResponseDto;
+import com.finsync.bankingsystem.gateway.exception.AtmException;
+import com.finsync.bankingsystem.gateway.exception.AtmException.*;
+import org.springframework.http.HttpStatus;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,46 +45,49 @@ public class AtmAuthService {
      * Session is created immediately upon successful card validation.
      */
     @Transactional(readOnly = false)
-    public AuthInitResponse initAuth(@Valid AuthInitRequest request, String certSerial) {
+    public AuthInitResponseDto initAuth(@Valid AuthInitRequestDto request, String certSerial) {
         log.info("Auth init request: atmId={}, cardNumber=***{}", 
             request.getAtmId(), 
             request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
         
         // Validate ATM exists and is online
         atmRepository.findByAtmIdAndAtmStatus(request.getAtmId(), Atm.AtmStatus.ONLINE)
-            .orElseThrow(() -> new RuntimeException("ATM not found or offline"));
+            .orElseThrow(() -> new AtmException(HttpStatus.SERVICE_UNAVAILABLE, "ATM is offline"));
         
         // Find card by card number
         Card card = cardRepository.findByCardNumber(request.getCardNumber())
-            .orElseThrow(() -> new RuntimeException("Card not found"));
+            .orElseThrow(() -> new CardNotFoundException());
         
         // Validate card status
         if (card.getCardStatus() != Card.CardStatus.ACTIVE) {
-            throw new RuntimeException("Card is not active: " + card.getCardStatus());
+            if (card.getCardStatus() == Card.CardStatus.BLOCKED) {
+                throw new CardBlockedException();
+            }
+            throw new AtmException(HttpStatus.FORBIDDEN, "Card is not active: " + card.getCardStatus());
         }
         
         // Validate expiry
         if (card.getExpiryAt().isBefore(java.time.LocalDate.now())) {
-            throw new RuntimeException("Card has expired");
+            throw new AtmException(HttpStatus.FORBIDDEN, "Card has expired");
         }
         
         // Validate CVV hash via direct comparison
         if (request.getCvvHash() == null || request.getCvvHash().isEmpty()) {
-            throw new RuntimeException("Invalid CVV hash");
+            throw new AtmException(HttpStatus.UNAUTHORIZED, "Invalid CVV");
         }
         
         if (!card.getCvvHash().equals(request.getCvvHash())) {
             log.warn("CVV hash validation failed for card: ***{}", 
                 card.getCardNumber().substring(Math.max(0, card.getCardNumber().length() - 4)));
-            throw new RuntimeException("Invalid CVV");
+            throw new AtmException(HttpStatus.UNAUTHORIZED, "Invalid CVV");
         }
         
         // Get account details
         Account account = accountRepository.findById(card.getAccountId())
-            .orElseThrow(() -> new RuntimeException("Account not found"));
+            .orElseThrow(() -> new AtmException(HttpStatus.NOT_FOUND, "Account not found"));
         
         if (account.getAccountStatus() != Account.AccountStatus.ACTIVE) {
-            throw new RuntimeException("Account is not active");
+            throw new AtmException(HttpStatus.FORBIDDEN, "Account is not active");
         }
         
         // Get customer details
@@ -107,7 +115,7 @@ public class AtmAuthService {
             sessionId, request.getAtmId(), account.getAccountId());
         
         // Build response with session token
-        return AuthInitResponse.builder()
+        return AuthInitResponseDto.builder()
             .sessionToken(sessionId)
             .sessionExpiresAt(expiresAt.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
             .cardHolderName(maskName(customer.getFirstName(), customer.getLastName()))
@@ -125,14 +133,14 @@ public class AtmAuthService {
      * Verify PIN and create ATM session.
      */
     @Transactional
-    public PinVerificationResponse verifyPin(PinVerificationRequest request, String tlsSessionId, String certThumbprint) {
+    public PinVerificationResponseDto verifyPin(PinVerificationRequestDto request, String tlsSessionId, String certThumbprint) {
         log.info("PIN verification request: atmId={}, cardNumber=***{}", 
             request.getAtmId(),
             request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
         
         // Find card
         Card card = cardRepository.findByCardNumberAndCardStatus(request.getCardNumber(), Card.CardStatus.ACTIVE)
-            .orElseThrow(() -> new RuntimeException("Card not found or not active"));
+            .orElseThrow(() -> new CardNotFoundException());
         
         // TODO: Decrypt and validate PIN via HSM
         // For now, simple comparison (in production, use HSM)
@@ -149,7 +157,7 @@ public class AtmAuthService {
             
             card.markPersisted(); // Mark as existing entity before update
             cardRepository.save(card);
-            throw new RuntimeException("Invalid PIN");
+            throw new InvalidPinException();
         }
         
         // Reset failed attempts on success
@@ -160,7 +168,7 @@ public class AtmAuthService {
         
         // Get account
         Account account = accountRepository.findById(card.getAccountId())
-            .orElseThrow(() -> new RuntimeException("Account not found"));
+            .orElseThrow(() -> new AtmException(HttpStatus.NOT_FOUND, "Account not found"));
         
         // Create session
         String sessionId = UUID.randomUUID().toString();
@@ -184,7 +192,7 @@ public class AtmAuthService {
         log.info("Session created: sessionId={}, atmId={}, accountId={}", 
             sessionId, request.getAtmId(), account.getAccountId());
         
-        return PinVerificationResponse.builder()
+        return PinVerificationResponseDto.builder()
             .sessionId(sessionId)
             .expiresIn(SESSION_TIMEOUT_SECONDS)
             .accountId(account.getAccountId())
@@ -196,15 +204,15 @@ public class AtmAuthService {
      */
     public AtmSession validateSession(String sessionToken, String atmId) {
         AtmSession session = sessionRepository.findBySessionId(sessionToken)
-            .orElseThrow(() -> new RuntimeException("SESSION_EXPIRED"));
+            .orElseThrow(() -> new SessionExpiredException());
         
         if (!session.getAtmId().equals(atmId)) {
-            throw new RuntimeException("Session ATM ID mismatch");
+            throw new AtmException(HttpStatus.FORBIDDEN, "Session ATM mismatch");
         }
         
         if (!session.isValid()) {
             sessionRepository.delete(sessionToken);
-            throw new RuntimeException("SESSION_EXPIRED");
+            throw new SessionExpiredException();
         }
         
         // Update last access time
@@ -224,7 +232,7 @@ public class AtmAuthService {
         
         // Get card from session
         Card card = cardRepository.findByCardNumberAndCardStatus(session.getCardNumber(), Card.CardStatus.ACTIVE)
-            .orElseThrow(() -> new RuntimeException("Card not found or not active"));
+            .orElseThrow(() -> new CardNotFoundException());
         
         // Validate PIN
         if (!validatePin(card, encryptedPin)) {
@@ -243,7 +251,7 @@ public class AtmAuthService {
             
             card.markPersisted();
             cardRepository.save(card);
-            throw new RuntimeException("Invalid PIN");
+            throw new InvalidPinException();
         }
         
         // Reset failed attempts on success

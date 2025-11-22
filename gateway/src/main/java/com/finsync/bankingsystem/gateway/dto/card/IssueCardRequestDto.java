@@ -35,7 +35,7 @@ import jakarta.validation.constraints.Pattern;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class IssueCardRequest {
+public class IssueCardRequestDto {
     
     @NotBlank(message = "Account ID is required")
     private String accountId;

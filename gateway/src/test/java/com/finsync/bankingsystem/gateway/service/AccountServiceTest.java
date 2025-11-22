@@ -4,9 +4,9 @@ import com.finsync.bankingsystem.gateway.domain.model.Account;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
-import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequest;
-import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequest;
-import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequest;
+import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequestDto;
+import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequestDto;
+import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequestDto;
 import com.finsync.bankingsystem.gateway.exception.AccountException;
 import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
@@ -89,7 +89,7 @@ class AccountServiceTest {
         @DisplayName("Should create savings account successfully with valid request")
         void shouldCreateSavingsAccountSuccessfully() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -126,7 +126,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when customer does not exist")
         void shouldFailWhenCustomerDoesNotExist() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("NONEXISTENT")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -147,7 +147,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when customer KYC is not approved")
         void shouldFailWhenKycNotApproved() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-003")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -168,7 +168,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when customer is inactive")
         void shouldFailWhenCustomerInactive() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-002")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -189,7 +189,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when initial deposit below savings minimum (1000)")
         void shouldFailWhenDepositBelowSavingsMinimum() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("999.99"))
@@ -210,7 +210,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when initial deposit below current minimum (5000)")
         void shouldFailWhenDepositBelowCurrentMinimum() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("CURRENT")
                     .initialDeposit(new BigDecimal("4999.99"))
@@ -230,7 +230,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when initial deposit below fixed deposit minimum (10000)")
         void shouldFailWhenDepositBelowFDMinimum() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("FIXED_DEPOSIT")
                     .initialDeposit(new BigDecimal("9999.99"))
@@ -250,7 +250,7 @@ class AccountServiceTest {
         @DisplayName("Should accept exact minimum balance for savings")
         void shouldAcceptExactMinimumForSavings() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("1000.00"))
@@ -274,7 +274,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when customer ID is null")
         void shouldFailWhenCustomerIdNull() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId(null)
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -293,7 +293,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when customer ID is blank")
         void shouldFailWhenCustomerIdBlank() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("   ")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -310,7 +310,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when account type is null")
         void shouldFailWhenAccountTypeNull() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType(null)
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -328,7 +328,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when account type is invalid")
         void shouldFailWhenAccountTypeInvalid() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("INVALID_TYPE")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -346,7 +346,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when initial deposit is null")
         void shouldFailWhenInitialDepositNull() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(null)
@@ -364,7 +364,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when initial deposit is zero")
         void shouldFailWhenInitialDepositZero() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(BigDecimal.ZERO)
@@ -381,7 +381,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when initial deposit is negative")
         void shouldFailWhenInitialDepositNegative() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("-100.00"))
@@ -398,7 +398,7 @@ class AccountServiceTest {
         @DisplayName("Should create account successfully without branchId")
         void shouldCreateAccountWithoutBranchId() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -421,7 +421,7 @@ class AccountServiceTest {
         @DisplayName("Should use default currency (INR) when not provided")
         void shouldUseDefaultCurrencyWhenNotProvided() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -444,7 +444,7 @@ class AccountServiceTest {
         @DisplayName("Should generate unique 16-digit account number")
         void shouldGenerateUnique16DigitAccountNumber() {
             // Given
-            CreateAccountRequest request = CreateAccountRequest.builder()
+            CreateAccountRequestDto request = CreateAccountRequestDto.builder()
                     .customerId("CUST-001")
                     .accountType("SAVINGS")
                     .initialDeposit(new BigDecimal("5000.00"))
@@ -548,7 +548,7 @@ class AccountServiceTest {
         @DisplayName("Should update account status to FROZEN")
         void shouldUpdateStatusToFrozen() {
             // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder()
                     .accountStatus("FROZEN")
                     .statusChangeReason("Suspicious activity detected")
                     .build();
@@ -570,7 +570,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when updating to FROZEN without reason")
         void shouldFailWhenFreezingWithoutReason() {
             // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder()
                     .accountStatus("FROZEN")
                     .statusChangeReason(null)
                     .build();
@@ -590,7 +590,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when updating to INACTIVE without reason")
         void shouldFailWhenInactivatingWithoutReason() {
             // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder()
                     .accountStatus("INACTIVE")
                     .build();
             
@@ -608,7 +608,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when trying to close account via update")
         void shouldFailWhenTryingToCloseViaUpdate() {
             // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder()
                     .accountStatus("CLOSED")
                     .statusChangeReason("Closing account")
                     .build();
@@ -628,7 +628,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when account not found")
         void shouldFailWhenAccountNotFound() {
             // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder()
                     .accountStatus("ACTIVE")
                     .build();
             
@@ -652,7 +652,7 @@ class AccountServiceTest {
                     .accountStatus(Account.AccountStatus.CLOSED)
                     .build();
             
-            UpdateAccountRequest request = UpdateAccountRequest.builder()
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder()
                     .accountStatus("ACTIVE")
                     .statusChangeReason("Reactivating account")
                     .build();
@@ -672,7 +672,7 @@ class AccountServiceTest {
         @DisplayName("Should return unchanged account when no fields to update")
         void shouldReturnUnchangedWhenNoFields() {
             // Given
-            UpdateAccountRequest request = UpdateAccountRequest.builder().build();
+            UpdateAccountRequestDto request = UpdateAccountRequestDto.builder().build();
             
             when(accountRepository.findById("ACC-001"))
                     .thenReturn(Optional.of(activeAccount));
@@ -716,7 +716,7 @@ class AccountServiceTest {
         @DisplayName("Should close account with zero balance successfully")
         void shouldCloseAccountWithZeroBalance() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .remarks("Moving to another bank")
                     .customerAcknowledgement(true)
@@ -740,7 +740,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when closing account without customer acknowledgement")
         void shouldFailWithoutCustomerAcknowledgement() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(false)
                     .build();
@@ -760,7 +760,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when acknowledgement is null")
         void shouldFailWhenAcknowledgementNull() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(null)
                     .build();
@@ -779,7 +779,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when reason is null")
         void shouldFailWhenReasonNull() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason(null)
                     .customerAcknowledgement(true)
                     .build();
@@ -799,7 +799,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when reason is blank")
         void shouldFailWhenReasonBlank() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("   ")
                     .customerAcknowledgement(true)
                     .build();
@@ -818,7 +818,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when account has balance without transfer account")
         void shouldFailWhenBalanceWithoutTransferAccount() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(true)
                     .transferToAccountId(null)
@@ -839,7 +839,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when transfer target account not found")
         void shouldFailWhenTransferTargetNotFound() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(true)
                     .transferToAccountId("NONEXISTENT")
@@ -867,7 +867,7 @@ class AccountServiceTest {
                     .accountStatus(Account.AccountStatus.FROZEN)
                     .build();
             
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(true)
                     .transferToAccountId("ACC-TARGET")
@@ -896,7 +896,7 @@ class AccountServiceTest {
                     .balance(new BigDecimal("1000.00"))
                     .build();
             
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(true)
                     .transferToAccountId("ACC-TARGET")
@@ -927,7 +927,7 @@ class AccountServiceTest {
                     .accountStatus(Account.AccountStatus.CLOSED)
                     .build();
             
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(true)
                     .build();
@@ -947,7 +947,7 @@ class AccountServiceTest {
         @DisplayName("Should fail when account not found")
         void shouldFailWhenAccountNotFound() {
             // Given
-            CloseAccountRequest request = CloseAccountRequest.builder()
+            CloseAccountRequestDto request = CloseAccountRequestDto.builder()
                     .reason("Customer request")
                     .customerAcknowledgement(true)
                     .build();

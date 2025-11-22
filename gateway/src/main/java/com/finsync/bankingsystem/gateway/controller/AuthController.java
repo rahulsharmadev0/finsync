@@ -8,12 +8,15 @@ import com.finsync.bankingsystem.gateway.exception.InvalidRefreshTokenException;
 import com.finsync.bankingsystem.gateway.security.JwtUtil;
 import com.finsync.bankingsystem.gateway.service.RefreshTokenService;
 import com.finsync.bankingsystem.gateway.service.UserService;
+import com.finsync.bankingsystem.gateway.validation.Valids;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -49,8 +52,8 @@ public class AuthController {
      * POST /api/auth/login
      */
     @PostMapping("/login")
-    public ResponseEntity<SuccessResponse<LoginResponse>> login(
-            @RequestBody LoginRequest request,
+        public ResponseEntity<SuccessResponse<LoginResponse>> login(
+            @Valid @RequestBody LoginRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -158,8 +161,8 @@ public class AuthController {
      * @return New access token
      */
     @PostMapping("/refresh")
-    public ResponseEntity<SuccessResponse<RefreshResponse>> refreshToken(
-            @RequestBody RefreshRequest request,
+        public ResponseEntity<SuccessResponse<RefreshResponse>> refreshToken(
+            @Valid @RequestBody RefreshRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -197,8 +200,8 @@ public class AuthController {
      * POST /api/auth/logout
      */
     @PostMapping("/logout")
-    public ResponseEntity<SuccessResponse<LogoutResponse>> logout(
-            @RequestBody LogoutRequest request,
+        public ResponseEntity<SuccessResponse<LogoutResponse>> logout(
+            @Valid @RequestBody LogoutRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -221,8 +224,8 @@ public class AuthController {
      * POST /api/auth/register
      */
     @PostMapping("/register")
-    public ResponseEntity<SuccessResponse<RegisterResponse>> register(
-            @RequestBody RegisterRequest request,
+        public ResponseEntity<SuccessResponse<RegisterResponse>> register(
+            @Valid @RequestBody RegisterRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -265,8 +268,8 @@ public class AuthController {
      * POST /api/auth/forgot-password
      */
     @PostMapping("/forgot-password")
-    public ResponseEntity<SuccessResponse<ForgotPasswordResponse>> forgotPassword(
-            @RequestBody ForgotPasswordRequest request,
+        public ResponseEntity<SuccessResponse<ForgotPasswordResponse>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -293,8 +296,8 @@ public class AuthController {
      * POST /api/auth/reset-password
      */
     @PostMapping("/reset-password")
-    public ResponseEntity<SuccessResponse<ResetPasswordResponse>> resetPassword(
-            @RequestBody ResetPasswordRequest request,
+        public ResponseEntity<SuccessResponse<ResetPasswordResponse>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
@@ -327,8 +330,8 @@ public class AuthController {
      * POST /api/auth/change-password
      */
     @PostMapping("/change-password")
-    public ResponseEntity<SuccessResponse<ChangePasswordResponse>> changePassword(
-            @RequestBody ChangePasswordRequest request,
+        public ResponseEntity<SuccessResponse<ChangePasswordResponse>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
             @RequestHeader("Authorization") String authHeader,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
@@ -369,7 +372,9 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LoginRequest {
+        @NotBlank
         private String username;
+        @NotBlank
         private String password;
     }
 
@@ -399,6 +404,7 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class RefreshRequest {
+        @NotBlank
         private String refreshToken;
     }
 
@@ -416,6 +422,7 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class LogoutRequest {
+        @NotBlank
         private String refreshToken;
     }
 
@@ -430,10 +437,16 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class RegisterRequest {
+        @NotBlank
         private String username;
+        @NotBlank
+        @Valids.Email
         private String email;
+        @Valids.StrongPassword
         private String password;
+        @NotBlank
         private String firstName;
+        @NotBlank
         private String lastName;
         private String role; // Optional, defaults to CUSTOMER
     }
@@ -454,6 +467,8 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ForgotPasswordRequest {
+        @NotBlank
+        @Valids.Email
         private String email;
     }
 
@@ -469,7 +484,9 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ResetPasswordRequest {
+        @NotBlank
         private String resetToken;
+        @Valids.StrongPassword
         private String newPassword;
     }
 
@@ -484,7 +501,9 @@ public class AuthController {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class ChangePasswordRequest {
+        @NotBlank
         private String oldPassword;
+        @Valids.StrongPassword
         private String newPassword;
     }
 

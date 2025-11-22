@@ -19,7 +19,7 @@ public class PinChangeDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class PinChangeRequest {
+    public static class PinChangeRequestDto {
         
         @NotBlank(message = "Session token is required")
         @Pattern(regexp = "^[A-Za-z0-9_-]{20,50}$", message = "Invalid session token format")
@@ -45,7 +45,7 @@ public class PinChangeDto {
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class PinChangeResponse {
+    public static class PinChangeResponseDto {
         private String status;
         private String message;
     }

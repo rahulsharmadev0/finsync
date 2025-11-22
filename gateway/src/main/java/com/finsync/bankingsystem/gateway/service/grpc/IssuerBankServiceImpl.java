@@ -32,7 +32,6 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
 
     private final AccountRepository accountRepository;
     private final AccountJdbcRepository accountJdbcRepository;
-    private final CardRepository cardRepository;
     private final TransactionRepository transactionRepository;
     private final CustomerRepository customerRepository;
 

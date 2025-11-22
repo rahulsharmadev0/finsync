@@ -33,7 +33,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class UpdateAccountRequest {
+public class UpdateAccountRequestDto {
     
     @Valids.Ifsc
     private String ifscCode;
