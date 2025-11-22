@@ -21,20 +21,19 @@ public class DepositDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class DepositRequestDto {
-        
+
         @NotBlank(message = "Session token is required")
         @Pattern(regexp = "^[A-Za-z0-9_-]{20,50}$", message = "Invalid session token format")
         private String sessionToken;
-        
+
         @NotBlank(message = "ATM ID is required")
         @Valids.AtmId
         private String atmId;
-        
+
         @ValidTransactionAmount(min = 100.0, max = 200000.0, message = "Deposit amount must be between ₹100 and ₹2,00,000")
         private BigDecimal amount;
-        
-        @NotBlank(message = "Encrypted PIN is required")
-        @Pattern(regexp = "(^\\d{4}$)|(^[A-Fa-f0-9]{64,256}$)", message = "Encrypted PIN must be either a 4-digit PIN (testing) or a 64-256 hex string")
+
+        @Valids.EncryptedPin
         private String encryptedPin;
     }
 

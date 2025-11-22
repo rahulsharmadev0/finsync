@@ -4,6 +4,7 @@ import com.finsync.bankingsystem.gateway.validation.Valids;
 import com.finsync.bankingsystem.gateway.validation.ValidTransactionAmount;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,7 +35,8 @@ public class WithdrawDto {
         private BigDecimal amount;
         
         @NotBlank(message = "Encrypted PIN is required")
-        @Pattern(regexp = "(^\\d{4}$)|(^[A-Fa-f0-9]{64,256}$)", message = "Encrypted PIN must be either a 4-digit PIN (testing) or a 64-256 hex string")
+        
+        @Valids.EncryptedPin
         private String encryptedPin;
     }
 

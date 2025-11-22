@@ -55,6 +55,7 @@ public enum CardException implements ApiException {
     CARD_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to update card"),
     PIN_CHANGE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to change PIN"),
     PIN_ENCRYPTION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to encrypt PIN"),
+    PIN_DECRYPTION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to decrypt PIN"),
     PIN_VERIFICATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to verify PIN"),
     CARD_NUMBER_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to generate card number");
     
@@ -79,5 +80,24 @@ public enum CardException implements ApiException {
     @Override
     public int getCode() {
         return status.value();
+    }
+
+    // Custom Exception Classes for HSM Operations
+    public static class PinEncryptionFailedException extends BusinessException {
+        public PinEncryptionFailedException() {
+            super(PIN_ENCRYPTION_FAILED);
+        }
+    }
+
+    public static class PinDecryptionFailedException extends BusinessException {
+        public PinDecryptionFailedException() {
+            super(PIN_DECRYPTION_FAILED);
+        }
+    }
+
+    public static class PinVerificationFailedException extends BusinessException {
+        public PinVerificationFailedException() {
+            super(PIN_VERIFICATION_FAILED);
+        }
     }
 }

@@ -6,22 +6,13 @@ import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord.Idempote
 import com.finsync.bankingsystem.gateway.domain.model.Transaction.ChannelType;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.dto.BalanceResponseDto;
-
-import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto;
-import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto;
-import com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto;
-import com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto;
-import com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto;
-import com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequestDto;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
 import com.finsync.bankingsystem.gateway.exception.AtmException.*;
 import org.springframework.http.HttpStatus;
 import com.finsync.bankingsystem.gateway.service.CardNetworkClient;
 import com.finsync.bankingsystem.gateway.service.CardService;
+import com.finsync.bankingsystem.gateway.service.HsmService;
 import com.finsync.bankingsystem.gateway.service.TransactionService;
-import com.finsync.bankingsystem.gateway.service.CardNetworkClient.CardNetworkException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +48,6 @@ public class AtmTransactionService {
 
     private final CardNetworkClient cardNetworkClient;
     private final AtmAuthService atmAuthService;
-        private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
     private final AccountRepository accountRepository;
     private final AccountJdbcRepository accountJdbcRepository;
     private final CardRepository cardRepository;
@@ -69,6 +59,7 @@ public class AtmTransactionService {
     private final ObjectMapper objectMapper;
     private final TransactionService transactionService;
     private final ExternalAuditEventRepository externalAuditEventRepository;
+    private final HsmService hsmService; // HSM-based PIN verification
 
     /**
      * Process cash withdrawal with idempotency.
@@ -157,30 +148,20 @@ public class AtmTransactionService {
         if (cardOpt.isPresent()) {
             Card card = cardOpt.get();
 
-            // Validate HSM PIN reference (in production, this would be an HSM call)
-                        String providedPin = request.getEncryptedPin();
-                        String storedPinRef = card.getEncryptedPin();
-
-                        boolean pinValid = false;
-                        if (providedPin != null && storedPinRef != null) {
-                                // 1) If provided PIN matches the stored (BCrypt) hash
-                                try {
-                                        if (passwordEncoder.matches(providedPin, storedPinRef)) {
-                                                pinValid = true;
-                                        }
-                                } catch (Exception ignored) {
-                                        // ignore and try fallback
-                                }
-
-                                // 2) Fallback: compare raw values (HSM reference mode)
-                                if (!pinValid && providedPin.equals(storedPinRef)) {
-                                        pinValid = true;
-                                }
-                        }
-
-                        if (!pinValid) {
-                                throw new InvalidPinException();
-                        }
+            // Validate PIN using HSM with AAD binding
+            // Note: PIN was already validated in atmAuthService.validateSessionWithPin()
+            // during session creation, but we re-validate here for transaction security
+            boolean isPinValid = hsmService.verifyAtmTransactionPin(
+                request.getEncryptedPin(),
+                request.getAtmId(),
+                card.getEncryptedPin(),
+                card.getCardNumber(),
+                card.getKeyVersion()
+            );
+            
+            if (!isPinValid) {
+                throw new InvalidPinException();
+            }
 
             // Perform internal debit (this updates account balance and creates transaction)
             com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto response = transactionService
@@ -608,21 +589,20 @@ public class AtmTransactionService {
         boolean weAreReceiver = receiverAccountOpt.isPresent();
 
         if (weAreSender) {
-                        String providedPin = request.getEncryptedPin();
-                        String storedPinRef = senderCardOpt.get().getEncryptedPin();
-                        boolean pinValid = false;
-                        if (providedPin != null && storedPinRef != null) {
-                                try {
-                                        if (passwordEncoder.matches(providedPin, storedPinRef)) {
-                                                pinValid = true;
-                                        }
-                                } catch (Exception ignored) {
-                                }
-                                if (!pinValid && providedPin.equals(storedPinRef)) {
-                                        pinValid = true;
-                                }
-                        }
-                        if (!pinValid) throw new RuntimeException("Invalid PIN!");
+            Card senderCard = senderCardOpt.get();
+            
+            // Validate PIN using HSM with AAD binding
+            boolean isPinValid = hsmService.verifyAtmTransactionPin(
+                request.getEncryptedPin(),
+                request.getAtmId(),
+                senderCard.getEncryptedPin(),
+                senderCard.getCardNumber(),
+                senderCard.getKeyVersion()
+            );
+            
+            if (!isPinValid) {
+                throw new RuntimeException("Invalid PIN!");
+            }
         }
 
         // Check if this is a same-bank transfer (both sender and receiver are in our
@@ -982,8 +962,8 @@ public class AtmTransactionService {
      * Get account balance.
      * NEW FLOW: Requires PIN validation for balance inquiry (enhanced security).
      */
-    @Transactional(readOnly = true)
-    public BalanceResponseDto getBalance(String sessionToken, String atmId, String encryptedPin) {
+        @Transactional
+        public BalanceResponseDto getBalance(String sessionToken, String atmId, String encryptedPin) {
         log.info("Balance inquiry request: sessionToken={}, atmId={}", sessionToken, atmId);
 
         // Validate session WITH PIN (NEW: PIN required for balance inquiry)
@@ -1168,7 +1148,7 @@ public class AtmTransactionService {
         String cardNumber = session.getCardNumber();
 
         // Delegate to CardService for PIN change logic (using encrypted PINs)
-        cardService.changePin(cardNumber, request.getEncryptedOldPin(), request.getEncryptedNewPin());
+        cardService.changePin(cardNumber, request.getEncryptedOldPin(), request.getEncryptedNewPin(), request.getAtmId());
 
         log.info("PIN changed successfully for card: XXXX-XXXX-XXXX-{}",
                 cardNumber.substring(cardNumber.length() - 4));

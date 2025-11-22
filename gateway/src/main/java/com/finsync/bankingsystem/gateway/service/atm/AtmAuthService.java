@@ -8,6 +8,7 @@ import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.PinVerificationR
 import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.PinVerificationResponseDto;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
 import com.finsync.bankingsystem.gateway.exception.AtmException.*;
+import com.finsync.bankingsystem.gateway.service.HsmService;
 import org.springframework.http.HttpStatus;
 
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
@@ -36,6 +38,7 @@ public class AtmAuthService {
     private final CustomerRepository customerRepository;
     private final AtmRepository atmRepository;
     private final AtmSessionRepository sessionRepository;
+    private final HsmService hsmService;
     
     private static final int SESSION_TIMEOUT_SECONDS = 180; // 3 minutes
     
@@ -131,7 +134,11 @@ public class AtmAuthService {
     
     /**
      * Verify PIN and create ATM session.
+     * 
+     * @deprecated This method is deprecated. Use InitAuth flow which validates PIN during session creation.
+     * Keeping for backward compatibility with existing ATM clients.
      */
+    @Deprecated
     @Transactional
     public PinVerificationResponseDto verifyPin(PinVerificationRequestDto request, String tlsSessionId, String certThumbprint) {
         log.info("PIN verification request: atmId={}, cardNumber=***{}", 
@@ -142,9 +149,16 @@ public class AtmAuthService {
         Card card = cardRepository.findByCardNumberAndCardStatus(request.getCardNumber(), Card.CardStatus.ACTIVE)
             .orElseThrow(() -> new CardNotFoundException());
         
-        // TODO: Decrypt and validate PIN via HSM
-        // For now, simple comparison (in production, use HSM)
-        if (!validatePin(card, request.getPin())) {
+        // Validate PIN using HSM
+        boolean validPin = hsmService.verifyAtmTransactionPin(
+            request.getPin(),               // Encrypted PIN from ATM
+            request.getAtmId(),             // ATM ID for AAD
+            card.getEncryptedPin(),         // Stored encrypted PIN
+            card.getCardNumber(),           // Card number for AAD
+            card.getKeyVersion()            // Key version for AAD
+        );
+
+        if (!validPin) {
             // Increment failed attempts
             card.setFailedPinAttempts((card.getFailedPinAttempts() == null ? 0 : card.getFailedPinAttempts()) + 1);
             
@@ -224,18 +238,31 @@ public class AtmAuthService {
     
     /**
      * Validate session with PIN for transaction operations.
-     * NEW FLOW: All transactions require PIN validation, not just at session creation.
+     * NEW FLOW: All transactions require PIN validation using HSM.
+     * 
+     * PIN Verification Process:
+     * 1. Decrypt encrypted_pin from ATM using masterTransactionDemoKey + atm_id (AAD)
+     * 2. Verify decrypted PIN against card's stored encrypted PIN using masterKey + card_number|key_version (AAD)
      */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public AtmSession validateSessionWithPin(String sessionToken, String atmId, String encryptedPin) {
         // First validate the session
         AtmSession session = validateSession(sessionToken, atmId);
         
         // Get card from session
         Card card = cardRepository.findByCardNumberAndCardStatus(session.getCardNumber(), Card.CardStatus.ACTIVE)
-            .orElseThrow(() -> new CardNotFoundException());
+                .orElseThrow(() -> new CardNotFoundException());
         
-        // Validate PIN
-        if (!validatePin(card, encryptedPin)) {
+        // Validate PIN using HSM: decrypt from ATM transaction then verify against card storage
+        boolean validPin = hsmService.verifyAtmTransactionPin(
+            encryptedPin,                  // Encrypted PIN from ATM (using masterTransactionDemoKey + atm_id)
+            atmId,                          // ATM ID for AAD binding
+            card.getEncryptedPin(),         // Stored encrypted PIN (using masterKey + card_number|key_version)
+            card.getCardNumber(),           // Card number for AAD binding
+            card.getKeyVersion()            // Key version for AAD binding
+        );
+
+        if (!validPin) {
             // Increment failed attempts
             card.setFailedPinAttempts((card.getFailedPinAttempts() == null ? 0 : card.getFailedPinAttempts()) + 1);
             
@@ -261,9 +288,7 @@ public class AtmAuthService {
         cardRepository.save(card);
         
         return session;
-    }
-    
-    /**
+    }    /**
      * End ATM session.
      * NEW FLOW: No longer requires atmId parameter - retrieved from session.
      */
@@ -295,12 +320,5 @@ public class AtmAuthService {
             return "CUSTOMER";
         }
         return firstName.charAt(0) + ". " + (lastName != null ? lastName : "");
-    }
-    
-    private boolean validatePin(Card card, String pin) {
-        // TODO: In production, validate against HSM using vaultPinRef or encryptedPin
-        // For now, simple stub - in real implementation, this would call HSM API
-        // Use card.getHsmPin() for HSM-based PIN validation
-        return pin != null && pin.length() == 4;
     }
 }

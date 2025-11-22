@@ -2,11 +2,9 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequest;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponse;
+import com.finsync.bankingsystem.gateway.dto.WithdrawDto.*;
 import com.finsync.bankingsystem.gateway.service.atm.AtmTransactionService;
-import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequest;
-import com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponse;
+import com.finsync.bankingsystem.gateway.dto.DepositDto.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -169,13 +167,13 @@ class AtmTransactionServiceIdempotencyTest {
     void withdrawal_withSameIdempotencyKey_shouldReturnSameResponse() {
         // Given
         String idempotencyKey = "TEST-IDEM-" + UUID.randomUUID();
-        WithdrawRequest request = new WithdrawRequest();
+        WithdrawRequestDto request = new WithdrawRequestDto();
         request.setSessionToken(testSessionToken);
         request.setAtmId(testAtmId);
         request.setAmount(new BigDecimal("1000.00"));
 
         // When - First request
-        WithdrawResponse response1 = transactionService.withdraw(request, idempotencyKey);
+        WithdrawResponseDto response1 = transactionService.withdraw(request, idempotencyKey);
 
         // Then - First request should succeed
         assertNotNull(response1);
@@ -186,7 +184,7 @@ class AtmTransactionServiceIdempotencyTest {
         BigDecimal balanceAfterFirst = accountJdbcRepository.getBalance(testAccountId);
 
         // When - Second request with same idempotency key
-        WithdrawResponse response2 = transactionService.withdraw(request, idempotencyKey);
+        WithdrawResponseDto response2 = transactionService.withdraw(request, idempotencyKey);
 
         // Then - Second request should return same response without executing again
         assertNotNull(response2);
@@ -211,7 +209,7 @@ class AtmTransactionServiceIdempotencyTest {
     void withdrawal_concurrentRequestsWithSameIdempotencyKey_onlyOneSucceeds() throws Exception {
         // Given
         String idempotencyKey = "TEST-CONCURRENT-" + UUID.randomUUID();
-        WithdrawRequest request = new WithdrawRequest();
+        WithdrawRequestDto request = new WithdrawRequestDto();
         request.setSessionToken(testSessionToken);
         request.setAtmId(testAtmId);
         request.setAmount(new BigDecimal("5000.00"));
@@ -221,7 +219,7 @@ class AtmTransactionServiceIdempotencyTest {
         // When - Submit 10 concurrent requests with same idempotency key
         int threadCount = 10;
         ExecutorService executor = Executors.newFixedThreadPool(threadCount);
-        List<Future<WithdrawResponse>> futures = new ArrayList<>();
+        List<Future<WithdrawResponseDto>> futures = new ArrayList<>();
 
         for (int i = 0; i < threadCount; i++) {
             futures.add(executor.submit(() -> {
@@ -238,9 +236,9 @@ class AtmTransactionServiceIdempotencyTest {
         }
 
         // Collect results
-        List<WithdrawResponse> responses = new ArrayList<>();
-        for (Future<WithdrawResponse> future : futures) {
-            WithdrawResponse response = future.get();
+        List<WithdrawResponseDto> responses = new ArrayList<>();
+        for (Future<WithdrawResponseDto> future : futures) {
+            WithdrawResponseDto response = future.get();
             if (response != null) {
                 responses.add(response);
             }
@@ -254,7 +252,7 @@ class AtmTransactionServiceIdempotencyTest {
 
         // All successful responses should have the same transaction ID
         String firstTxnId = responses.get(0).getTransactionId();
-        for (WithdrawResponse response : responses) {
+        for (WithdrawResponseDto response : responses) {
             assertEquals(firstTxnId, response.getTransactionId());
         }
 
@@ -276,7 +274,7 @@ class AtmTransactionServiceIdempotencyTest {
     void deposit_withIdempotency_preventsDoubleDeposit() {
         // Given
         String idempotencyKey = "TEST-DEP-" + UUID.randomUUID();
-        DepositRequest request = new DepositRequest();
+        DepositRequestDto request = new DepositRequestDto();
         request.setSessionToken(testSessionToken);
         request.setAtmId(testAtmId);
         request.setAmount(new BigDecimal("2000.00"));
@@ -284,7 +282,7 @@ class AtmTransactionServiceIdempotencyTest {
         BigDecimal initialBalance = accountJdbcRepository.getBalance(testAccountId);
 
         // When - First deposit
-        DepositResponse response1 = transactionService.deposit(request, idempotencyKey);
+        DepositResponseDto response1 = transactionService.deposit(request, idempotencyKey);
 
         // Then
         assertNotNull(response1);
@@ -294,7 +292,7 @@ class AtmTransactionServiceIdempotencyTest {
         assertEquals(initialBalance.add(new BigDecimal("2000.00")), balanceAfterFirst);
 
         // When - Second deposit with same key
-        DepositResponse response2 = transactionService.deposit(request, idempotencyKey);
+        DepositResponseDto response2 = transactionService.deposit(request, idempotencyKey);
 
         // Then - Should return same response
         assertEquals(response1.getTransactionId(), response2.getTransactionId());
@@ -308,7 +306,7 @@ class AtmTransactionServiceIdempotencyTest {
     void withdrawal_insufficientBalance_shouldFailAndAllowRetry() {
         // Given
         String idempotencyKey = "TEST-INSUF-" + UUID.randomUUID();
-        WithdrawRequest request = new WithdrawRequest();
+        WithdrawRequestDto request = new WithdrawRequestDto();
         request.setSessionToken(testSessionToken);
         request.setAtmId(testAtmId);
         request.setAmount(new BigDecimal("200000.00")); // More than available
@@ -334,12 +332,12 @@ class AtmTransactionServiceIdempotencyTest {
             idempotencyJdbcRepository.deleteByAtmIdAndKey(testAtmId, idempotencyKey);
         }
 
-        WithdrawRequest retryRequest = new WithdrawRequest();
+        WithdrawRequestDto retryRequest = new WithdrawRequestDto();
         retryRequest.setSessionToken(testSessionToken);
         retryRequest.setAtmId(testAtmId);
         retryRequest.setAmount(new BigDecimal("50000.00"));
 
-        WithdrawResponse response = transactionService.withdraw(retryRequest, idempotencyKey);
+        WithdrawResponseDto response = transactionService.withdraw(retryRequest, idempotencyKey);
 
         // Then - Retry should succeed
         assertNotNull(response);
@@ -352,12 +350,12 @@ class AtmTransactionServiceIdempotencyTest {
         String idempotencyKey1 = "TEST-DIFF-1-" + UUID.randomUUID();
         String idempotencyKey2 = "TEST-DIFF-2-" + UUID.randomUUID();
 
-        WithdrawRequest request1 = new WithdrawRequest();
+        WithdrawRequestDto request1 = new WithdrawRequestDto();
         request1.setSessionToken(testSessionToken);
         request1.setAtmId(testAtmId);
         request1.setAmount(new BigDecimal("1000.00"));
 
-        WithdrawRequest request2 = new WithdrawRequest();
+        WithdrawRequestDto request2 = new WithdrawRequestDto();
         request2.setSessionToken(testSessionToken);
         request2.setAtmId(testAtmId);
         request2.setAmount(new BigDecimal("2000.00"));
@@ -365,8 +363,8 @@ class AtmTransactionServiceIdempotencyTest {
         BigDecimal initialBalance = accountJdbcRepository.getBalance(testAccountId);
 
         // When
-        WithdrawResponse response1 = transactionService.withdraw(request1, idempotencyKey1);
-        WithdrawResponse response2 = transactionService.withdraw(request2, idempotencyKey2);
+        WithdrawResponseDto response1 = transactionService.withdraw(request1, idempotencyKey1);
+        WithdrawResponseDto response2 = transactionService.withdraw(request2, idempotencyKey2);
 
         // Then - Both should succeed with different transaction IDs
         assertNotNull(response1);
@@ -393,13 +391,13 @@ class AtmTransactionServiceIdempotencyTest {
     void idempotencyRecord_expiresAndAllowsNewTransaction() throws Exception {
         // Given
         String idempotencyKey = "TEST-EXPIRE-" + UUID.randomUUID();
-        WithdrawRequest request = new WithdrawRequest();
+        WithdrawRequestDto request = new WithdrawRequestDto();
         request.setSessionToken(testSessionToken);
         request.setAtmId(testAtmId);
         request.setAmount(new BigDecimal("1000.00"));
 
         // When - First transaction
-        WithdrawResponse response1 = transactionService.withdraw(request, idempotencyKey);
+        WithdrawResponseDto response1 = transactionService.withdraw(request, idempotencyKey);
         assertNotNull(response1);
 
         // Manually expire the idempotency record
@@ -414,12 +412,12 @@ class AtmTransactionServiceIdempotencyTest {
         );
 
         // When - New transaction with expired key
-        WithdrawRequest newRequest = new WithdrawRequest();
+        WithdrawRequestDto newRequest = new WithdrawRequestDto();
         newRequest.setSessionToken(testSessionToken);
         newRequest.setAtmId(testAtmId);
         newRequest.setAmount(new BigDecimal("500.00"));
 
-        WithdrawResponse response2 = transactionService.withdraw(newRequest, idempotencyKey);
+        WithdrawResponseDto response2 = transactionService.withdraw(newRequest, idempotencyKey);
 
         // Then - Should create new transaction
         assertNotNull(response2);
@@ -432,20 +430,20 @@ class AtmTransactionServiceIdempotencyTest {
         // In real scenario, Redis would be down, but DB still works
         
         String idempotencyKey = "TEST-REDIS-FAIL-" + UUID.randomUUID();
-        WithdrawRequest request = new WithdrawRequest();
+        WithdrawRequestDto request = new WithdrawRequestDto();
         request.setSessionToken(testSessionToken);
         request.setAtmId(testAtmId);
         request.setAmount(new BigDecimal("1000.00"));
 
         // When - Transaction should succeed even if Redis caching fails
-        WithdrawResponse response1 = transactionService.withdraw(request, idempotencyKey);
+        WithdrawResponseDto response1 = transactionService.withdraw(request, idempotencyKey);
 
         // Then
         assertNotNull(response1);
         assertEquals("APPROVED", response1.getStatus());
 
         // Verify idempotency is maintained via DB
-        WithdrawResponse response2 = transactionService.withdraw(request, idempotencyKey);
+        WithdrawResponseDto response2 = transactionService.withdraw(request, idempotencyKey);
         assertEquals(response1.getTransactionId(), response2.getTransactionId());
     }
 }

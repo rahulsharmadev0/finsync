@@ -3,11 +3,6 @@ package com.finsync.bankingsystem.gateway.grpc;
 import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmSessionRepository;
 import com.finsync.bankingsystem.gateway.dto.AuthInitDto;
-// removed DTO import to avoid name clash with generated proto BalanceResponse
-import com.finsync.bankingsystem.gateway.dto.DepositDto;
-import com.finsync.bankingsystem.gateway.dto.PinChangeDto;
-import com.finsync.bankingsystem.gateway.dto.TransferDto;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
 import com.finsync.bankingsystem.gateway.exception.AtmException.*;
 import com.finsync.bankingsystem.gateway.mapper.AtmGrpcMapper;

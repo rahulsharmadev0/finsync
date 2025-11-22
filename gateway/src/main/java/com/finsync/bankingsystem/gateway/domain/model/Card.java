@@ -120,8 +120,17 @@ public class Card implements Persistable<String> {
 
     @Column("failed_pin_attempts")
     private Integer failedPinAttempts;
+    
     @Column("hsm_pin")
-    private String encryptedPin; // Hardware Security Module PIN reference
+    private String encryptedPin; // HSM-encrypted PIN block (Base64 IV||ciphertext from HsmModule)
+    
+    @Column("key_version")
+    @Builder.Default
+    private Integer keyVersion = 1; // Key version for PIN encryption key rotation
+    
+    @Column("master_key_id")
+    @Builder.Default
+    private String masterKeyId = "MASTER_KEY_V1"; // Master key identifier
 
     @Column("cvv_hash")
     private String cvvHash; // SHA-256 hash of CVV for validation

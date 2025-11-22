@@ -12,7 +12,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Collection of reusable validation annotations built on top of {@link ValidPattern}.
+ * Collection of reusable validation annotations built on top of
+ * {@link ValidPattern}.
  */
 public final class Valids {
 
@@ -22,15 +23,11 @@ public final class Valids {
     private static final String PAN_REGEX = "^[A-Z]{5}[0-9]{4}[A-Z]$";
     private static final String AADHAAR_REGEX = "^[2-9][0-9]{11}$";
     private static final String EMAIL_REGEX = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
-    private static final String PIN4_REGEX = "^\\d{4}$";
-    private static final String STRONG_PASSWORD_REGEX =
-            "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!*()_\\-])(?=\\S+$).{8,}$";
+    private static final String STRONG_PASSWORD_REGEX = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!*()_\\-])(?=\\S+$).{8,}$";
 
-    private Valids() {
-        // utility holder
-    }
+    private Valids() {}
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
@@ -45,7 +42,7 @@ public final class Valids {
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
@@ -60,7 +57,7 @@ public final class Valids {
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
@@ -75,7 +72,7 @@ public final class Valids {
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
@@ -90,7 +87,7 @@ public final class Valids {
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
@@ -105,7 +102,7 @@ public final class Valids {
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
@@ -120,31 +117,32 @@ public final class Valids {
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
     @ReportAsSingleViolation
-    @ValidPattern(regex = PIN4_REGEX, message = "PIN must be exactly 4 digits")
-    public @interface Pin4 {
+    @ValidPattern(regex = STRONG_PASSWORD_REGEX, message = "Password must be 8+ chars with upper, lower, digit, special")
+    public @interface StrongPassword {
         @OverridesAttribute(constraint = ValidPattern.class, name = "message")
-        String message() default "PIN must be exactly 4 digits";
+        String message() default "Password must be 8+ chars with upper, lower, digit, special";
 
         Class<?>[] groups() default {};
 
         Class<? extends Payload>[] payload() default {};
     }
 
-    @Target({ElementType.FIELD, ElementType.PARAMETER})
+    @Target({ ElementType.FIELD, ElementType.PARAMETER })
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @Constraint(validatedBy = {})
     @ReportAsSingleViolation
-    @ValidPattern(regex = STRONG_PASSWORD_REGEX,
-            message = "Password must be 8+ chars with upper, lower, digit, special")
-    public @interface StrongPassword {
+    @ValidPattern(regex = "^([A-Za-z0-9+/]{24,512}={0,2})$", message = "Base64-encoded HSM PIN block (IV||ciphertext)")
+    public @interface EncryptedPin {
+
         @OverridesAttribute(constraint = ValidPattern.class, name = "message")
-        String message() default "Password must be 8+ chars with upper, lower, digit, special";
+
+        String message() default "Base64-encoded HSM PIN block (IV||ciphertext)";
 
         Class<?>[] groups() default {};
 
