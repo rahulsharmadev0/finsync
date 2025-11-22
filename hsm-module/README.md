@@ -72,7 +72,7 @@ public class Example {
             
             // 2. ATM: Encrypt PIN
             pin = "1234".toCharArray();
-            EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, pin, null);
+            String encrypted = HsmModule.encryptPINBlock(masterKey, pin, null);
             
             // 3. Bank: Decrypt PIN
             decryptedPin = HsmModule.decryptPINBlock(masterKey, encrypted, null);
@@ -107,7 +107,7 @@ byte[] aad = context.getBytes();
 
 try {
     // Encrypt with AAD
-    EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad);
+    String encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad);
     
     // Decrypt with same AAD (required!)
     char[] decrypted = HsmModule.decryptPINBlock(masterKey, encrypted, aad);
@@ -166,19 +166,19 @@ Generates a new AES-256 master key (32 bytes).
 
 #### `encryptPINBlock(masterKey, pin, aad)`
 ```java
-public static EncryptedPinBlock encryptPINBlock(
+public static String encryptPINBlock(
     byte[] masterKey,  // 256-bit key
     char[] pin,        // PIN (4-12 chars) - WILL BE WIPED
     byte[] aad         // Optional context data
 ) throws HsmException
 ```
-Encrypts a PIN with optional AAD. Returns encrypted block with ciphertext and IV.
+Encrypts a PIN with optional AAD. Returns Base64-encoded combined IV and ciphertext.
 
 #### `decryptPINBlock(masterKey, encryptedPinBlock, aad)`
 ```java
 public static char[] decryptPINBlock(
     byte[] masterKey,
-    EncryptedPinBlock encryptedPinBlock,
+    String encryptedPinBlock,  // Base64-encoded IV+ciphertext
     byte[] aad  // Must match encryption AAD
 ) throws HsmException
 ```
@@ -189,7 +189,7 @@ Decrypts a PIN block. **Caller must wipe returned char[] after use!**
 public static boolean verifyPIN(
     byte[] masterKey,
     char[] inputPin,              // WILL BE WIPED internally
-    EncryptedPinBlock encryptedPinBlock,
+    String encryptedPinBlock,     // Base64-encoded IV+ciphertext
     byte[] aad
 ) throws HsmException
 ```

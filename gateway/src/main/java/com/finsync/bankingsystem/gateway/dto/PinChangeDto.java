@@ -3,7 +3,6 @@ package com.finsync.bankingsystem.gateway.dto;
 import com.finsync.bankingsystem.gateway.validation.Valids;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,11 +29,11 @@ public class PinChangeDto {
         private String atmId;
         
         @NotBlank(message = "Encrypted old PIN is required")
-        @Size(min = 64, max = 256, message = "Encrypted old PIN must be between 64-256 characters")
+        @Pattern(regexp = "(^\\d{4}$)|(^[A-Fa-f0-9]{64,256}$)", message = "Encrypted old PIN must be either a 4-digit PIN (testing) or a 64-256 hex string")
         private String encryptedOldPin;  // Changed from oldPin to encryptedOldPin
         
         @NotBlank(message = "Encrypted new PIN is required")
-        @Size(min = 64, max = 256, message = "Encrypted new PIN must be between 64-256 characters")
+        @Pattern(regexp = "(^\\d{4}$)|(^[A-Fa-f0-9]{64,256}$)", message = "Encrypted new PIN must be either a 4-digit PIN (testing) or a 64-256 hex string")
         private String encryptedNewPin;  // Changed from newPin to encryptedNewPin
     }
 

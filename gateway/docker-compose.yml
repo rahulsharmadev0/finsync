@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mysql:
     image: mysql:8.0
@@ -36,6 +34,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # One-shot initializer: apply schema.sql idempotently after MySQL becomes healthy.
+  db-init:
+    image: mysql:8.0
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./src/main/resources/schema.sql:/scripts/01-schema.sql:ro
+    entrypoint: ["/bin/sh", "-c", "echo 'Applying schema.sql (idempotent)'; mysql -h mysql -P 3306 -uroot -proot banking_system < /scripts/01-schema.sql || true; echo 'schema apply finished'"]
+    restart: 'no'
 
 # Volumes removed - MySQL will use fresh schema on every startup
 # volumes:

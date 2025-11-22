@@ -49,9 +49,13 @@ public class HsmModuleTest {
             // Create PIN as char array
             pin = "1234".toCharArray();
             
-            // Encrypt PIN (ATM side)
-            EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, pin, null);
-            System.out.println("  Encrypted: " + encrypted.getCiphertext().substring(0, 20) + "...");
+            // Encrypt PIN (ATM side) -> returns combined Base64 (IV||ciphertext)
+            String encrypted = HsmModule.encryptPINBlock(masterKey, pin, null);
+            System.out.println("  Encrypted: " + (encrypted.length() > 32 ? encrypted.substring(0, 32) + "..." : encrypted));
+            String encrypted2 = HsmModule.encryptPINBlock(masterKey, pin, null);
+            System.out.println("  Encrypted: " + (encrypted2.length() > 32 ? encrypted2.substring(0, 32) + "..." : encrypted2));
+          
+            
             
             // Decrypt PIN (Bank side)
             decryptedPin = HsmModule.decryptPINBlock(masterKey, encrypted, null);
@@ -90,10 +94,10 @@ public class HsmModuleTest {
             String cardNumber = "4532-1234-5678-9010";
             aad = cardNumber.getBytes();
             
-            // Encrypt with AAD
-            EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad);
-            System.out.println("  Encrypted with AAD (card: " + cardNumber + ")");
-            
+            // Encrypt with AAD -> combined Base64
+            String encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad);
+            System.out.println("  Encrypted " + (encrypted.length() > 32 ? encrypted.substring(0, 32) + "..." : encrypted) + " with AAD (card: " + cardNumber + ")");
+
             // Decrypt with same AAD
             decryptedPin = HsmModule.decryptPINBlock(masterKey, encrypted, aad);
             
@@ -128,7 +132,7 @@ public class HsmModuleTest {
             aad = "ATM-001".getBytes();
             
             // ATM: Encrypt PIN
-            EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, originalPin, aad);
+            String encrypted = HsmModule.encryptPINBlock(masterKey, originalPin, aad);
             System.out.println("  PIN encrypted at ATM");
             
             // Bank: Verify correct PIN
@@ -178,9 +182,9 @@ public class HsmModuleTest {
             aad2 = "CARD-B".getBytes();
             
             // Encrypt with one AAD
-            EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad1);
+            String encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad1);
             System.out.println("  Encrypted with AAD: CARD-A");
-            
+
             // Try to decrypt with different AAD
             try {
                 char[] decrypted = HsmModule.decryptPINBlock(masterKey, encrypted, aad2);
@@ -260,8 +264,8 @@ public class HsmModuleTest {
         
         // Use the key
         char[] pin = "4321".toCharArray();
-        EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(decodedKey, pin, null);
-        System.out.println("  Key used for encryption");
+        String encrypted = HsmModule.encryptPINBlock(decodedKey, pin, null);
+        System.out.println("  Key used for encryption (preview: " + (encrypted.length() > 20 ? encrypted.substring(0, 20) + "..." : encrypted) + ")");
         
         // Clean up
         Arrays.fill(pin, '\0');

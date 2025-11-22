@@ -7,7 +7,6 @@ import com.finsync.bankingsystem.gateway.validation.ValidTransactionAmount;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -51,7 +50,7 @@ public class TransferDto {
         private String currency;
         
         @NotBlank(message = "Encrypted PIN is required")
-        @Size(min = 64, max = 256, message = "Encrypted PIN must be between 64-256 characters")
+        @Pattern(regexp = "(^\\d{4}$)|(^[A-Fa-f0-9]{64,256}$)", message = "Encrypted PIN must be either a 4-digit PIN (testing) or a 64-256 hex string")
         private String encryptedPin;
         
         /**
