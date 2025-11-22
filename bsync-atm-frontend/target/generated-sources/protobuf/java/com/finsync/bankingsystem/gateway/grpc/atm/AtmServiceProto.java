@@ -100,80 +100,80 @@ public final class AtmServiceProto {
   static {
     java.lang.String[] descriptorData = {
       "\n\021atm_service.proto\022\003atm\")\n\006Amount\022\r\n\005va" +
-      "lue\030\001 \001(\001\022\020\n\010currency\030\002 \001(\t\"S\n\017AuthInitR" +
+      "lue\030\001 \001(\001\022\020\n\010currency\030\002 \001(\t\"X\n\017AuthInitR" +
       "equest\022\016\n\006atm_id\030\001 \001(\t\022\023\n\013card_number\030\002 " +
-      "\001(\t\022\016\n\006expiry\030\003 \001(\t\022\013\n\003cvv\030\004 \001(\t\"\300\002\n\020Aut" +
-      "hInitResponse\022\025\n\rsession_token\030\001 \001(\t\022\030\n\020" +
-      "card_holder_name\030\002 \001(\t\022&\n\014account_type\030\003" +
-      " \001(\0162\020.atm.AccountType\022\026\n\016account_number" +
-      "\030\004 \001(\t\022 \n\tcard_type\030\005 \001(\0162\r.atm.CardType" +
-      "\022$\n\013card_status\030\006 \001(\0162\017.atm.CardStatus\022\032" +
-      "\n\022masked_card_number\030\007 \001(\t\022\023\n\013expiry_dat" +
-      "e\030\010 \001(\t\022&\n\006status\030\t \001(\0162\026.atm.Transactio" +
-      "nStatus\022\032\n\022session_expires_at\030\n \001(\003\"u\n\017W" +
-      "ithdrawRequest\022\025\n\rsession_token\030\001 \001(\t\022\033\n" +
+      "\001(\t\022\016\n\006expiry\030\003 \001(\t\022\020\n\010cvv_hash\030\004 \001(\t\"\300\002" +
+      "\n\020AuthInitResponse\022\025\n\rsession_token\030\001 \001(" +
+      "\t\022\030\n\020card_holder_name\030\002 \001(\t\022&\n\014account_t" +
+      "ype\030\003 \001(\0162\020.atm.AccountType\022\026\n\016account_n" +
+      "umber\030\004 \001(\t\022 \n\tcard_type\030\005 \001(\0162\r.atm.Car" +
+      "dType\022$\n\013card_status\030\006 \001(\0162\017.atm.CardSta" +
+      "tus\022\032\n\022masked_card_number\030\007 \001(\t\022\023\n\013expir" +
+      "y_date\030\010 \001(\t\022&\n\006status\030\t \001(\0162\026.atm.Trans" +
+      "actionStatus\022\032\n\022session_expires_at\030\n \001(\003" +
+      "\"u\n\017WithdrawRequest\022\025\n\rsession_token\030\001 \001" +
+      "(\t\022\033\n\006amount\030\002 \001(\0132\013.atm.Amount\022\027\n\017idemp" +
+      "otency_key\030\003 \001(\t\022\025\n\rencrypted_pin\030\004 \001(\t\"" +
+      "\302\001\n\020WithdrawResponse\022&\n\006status\030\001 \001(\0162\026.a" +
+      "tm.TransactionStatus\022\026\n\016transaction_id\030\002" +
+      " \001(\t\022\021\n\ttimestamp\030\003 \001(\003\022\034\n\007balance\030\004 \001(\013" +
+      "2\013.atm.Amount\022\026\n\016account_number\030\005 \001(\t\022%\n" +
+      "\020withdrawn_amount\030\006 \001(\0132\013.atm.Amount\"t\n\016" +
+      "DepositRequest\022\025\n\rsession_token\030\001 \001(\t\022\033\n" +
       "\006amount\030\002 \001(\0132\013.atm.Amount\022\027\n\017idempotenc" +
-      "y_key\030\003 \001(\t\022\025\n\rencrypted_pin\030\004 \001(\t\"\302\001\n\020W" +
-      "ithdrawResponse\022&\n\006status\030\001 \001(\0162\026.atm.Tr" +
-      "ansactionStatus\022\026\n\016transaction_id\030\002 \001(\t\022" +
-      "\021\n\ttimestamp\030\003 \001(\003\022\034\n\007balance\030\004 \001(\0132\013.at" +
-      "m.Amount\022\026\n\016account_number\030\005 \001(\t\022%\n\020with" +
-      "drawn_amount\030\006 \001(\0132\013.atm.Amount\"t\n\016Depos" +
-      "itRequest\022\025\n\rsession_token\030\001 \001(\t\022\033\n\006amou" +
-      "nt\030\002 \001(\0132\013.atm.Amount\022\027\n\017idempotency_key" +
-      "\030\003 \001(\t\022\025\n\rencrypted_pin\030\004 \001(\t\"\277\001\n\017Deposi" +
-      "tResponse\022&\n\006status\030\001 \001(\0162\026.atm.Transact" +
-      "ionStatus\022\026\n\016transaction_id\030\002 \001(\t\022\021\n\ttim" +
-      "estamp\030\003 \001(\003\022\034\n\007balance\030\004 \001(\0132\013.atm.Amou" +
-      "nt\022\026\n\016account_number\030\005 \001(\t\022#\n\016deposit_am" +
-      "ount\030\006 \001(\0132\013.atm.Amount\"\300\001\n\017TransferRequ" +
-      "est\022\025\n\rsession_token\030\001 \001(\t\022 \n\030recipient_" +
-      "account_number\030\002 \001(\t\022\026\n\016recipient_ifsc\030\003" +
-      " \001(\t\022\033\n\006amount\030\004 \001(\0132\013.atm.Amount\022\017\n\007rem" +
-      "arks\030\005 \001(\t\022\027\n\017idempotency_key\030\006 \001(\t\022\025\n\re" +
-      "ncrypted_pin\030\007 \001(\t\"\337\001\n\020TransferResponse\022" +
-      "&\n\006status\030\001 \001(\0162\026.atm.TransactionStatus\022" +
-      "\026\n\016transaction_id\030\002 \001(\t\022\021\n\ttimestamp\030\003 \001" +
-      "(\003\022\034\n\007balance\030\004 \001(\0132\013.atm.Amount\022\026\n\016send" +
-      "er_account\030\005 \001(\t\022\031\n\021recipient_account\030\006 " +
-      "\001(\t\022\'\n\022transferred_amount\030\007 \001(\0132\013.atm.Am" +
-      "ount\">\n\016BalanceRequest\022\025\n\rsession_token\030" +
-      "\001 \001(\t\022\025\n\rencrypted_pin\030\002 \001(\t\"\277\001\n\017Balance" +
-      "Response\022&\n\021available_balance\030\001 \001(\0132\013.at" +
-      "m.Amount\022\"\n\rtotal_balance\030\002 \001(\0132\013.atm.Am" +
-      "ount\022 \n\013hold_amount\030\003 \001(\0132\013.atm.Amount\022&" +
-      "\n\014account_type\030\004 \001(\0162\020.atm.AccountType\022\026" +
-      "\n\016account_number\030\005 \001(\t\"_\n\020PinChangeReque" +
-      "st\022\025\n\rsession_token\030\001 \001(\t\022\031\n\021encrypted_o" +
-      "ld_pin\030\002 \001(\t\022\031\n\021encrypted_new_pin\030\003 \001(\t\"" +
-      "L\n\021PinChangeResponse\022&\n\006status\030\001 \001(\0162\026.a" +
-      "tm.TransactionStatus\022\017\n\007message\030\002 \001(\t\"*\n" +
-      "\021EndSessionRequest\022\025\n\rsession_token\030\001 \001(" +
-      "\t\"M\n\022EndSessionResponse\022&\n\006status\030\001 \001(\0162" +
-      "\026.atm.TransactionStatus\022\017\n\007message\030\002 \001(\t" +
-      "*<\n\010CardType\022\031\n\025CARD_TYPE_UNSPECIFIED\020\000\022" +
-      "\n\n\006CREDIT\020\001\022\t\n\005DEBIT\020\002*\202\001\n\nCardStatus\022\033\n" +
-      "\027CARD_STATUS_UNSPECIFIED\020\000\022\n\n\006ACTIVE\020\001\022\r" +
-      "\n\tSUSPENDED\020\002\022\n\n\006CLOSED\020\003\022\013\n\007EXPIRED\020\004\022\013" +
-      "\n\007BLOCKED\020\005\022\026\n\022PENDING_ACTIVATION\020\006*Q\n\013A" +
-      "ccountType\022\034\n\030ACCOUNT_TYPE_UNSPECIFIED\020\000" +
-      "\022\013\n\007SAVINGS\020\001\022\013\n\007CURRENT\020\002\022\n\n\006SALARY\020\003*\207" +
-      "\001\n\021TransactionStatus\022\"\n\036TRANSACTION_STAT" +
-      "US_UNSPECIFIED\020\000\022\013\n\007PENDING\020\001\022\014\n\010APPROVE" +
-      "D\020\002\022\014\n\010DECLINED\020\003\022\n\n\006FAILED\020\004\022\014\n\010REVERSE" +
-      "D\020\005\022\013\n\007FLAGGED\020\0062\241\003\n\nAtmService\0227\n\010InitA" +
-      "uth\022\024.atm.AuthInitRequest\032\025.atm.AuthInit" +
-      "Response\0227\n\010Withdraw\022\024.atm.WithdrawReque" +
-      "st\032\025.atm.WithdrawResponse\0224\n\007Deposit\022\023.a" +
-      "tm.DepositRequest\032\024.atm.DepositResponse\022" +
-      "7\n\010Transfer\022\024.atm.TransferRequest\032\025.atm." +
-      "TransferResponse\0227\n\nGetBalance\022\023.atm.Bal" +
-      "anceRequest\032\024.atm.BalanceResponse\022:\n\tCha" +
-      "ngePin\022\025.atm.PinChangeRequest\032\026.atm.PinC" +
-      "hangeResponse\022=\n\nEndSession\022\026.atm.EndSes" +
-      "sionRequest\032\027.atm.EndSessionResponseB?\n*" +
-      "com.finsync.bankingsystem.gateway.grpc.a" +
-      "tmB\017AtmServiceProtoP\001b\006proto3"
+      "y_key\030\003 \001(\t\022\025\n\rencrypted_pin\030\004 \001(\t\"\277\001\n\017D" +
+      "epositResponse\022&\n\006status\030\001 \001(\0162\026.atm.Tra" +
+      "nsactionStatus\022\026\n\016transaction_id\030\002 \001(\t\022\021" +
+      "\n\ttimestamp\030\003 \001(\003\022\034\n\007balance\030\004 \001(\0132\013.atm" +
+      ".Amount\022\026\n\016account_number\030\005 \001(\t\022#\n\016depos" +
+      "it_amount\030\006 \001(\0132\013.atm.Amount\"\300\001\n\017Transfe" +
+      "rRequest\022\025\n\rsession_token\030\001 \001(\t\022 \n\030recip" +
+      "ient_account_number\030\002 \001(\t\022\026\n\016recipient_i" +
+      "fsc\030\003 \001(\t\022\033\n\006amount\030\004 \001(\0132\013.atm.Amount\022\017" +
+      "\n\007remarks\030\005 \001(\t\022\027\n\017idempotency_key\030\006 \001(\t" +
+      "\022\025\n\rencrypted_pin\030\007 \001(\t\"\337\001\n\020TransferResp" +
+      "onse\022&\n\006status\030\001 \001(\0162\026.atm.TransactionSt" +
+      "atus\022\026\n\016transaction_id\030\002 \001(\t\022\021\n\ttimestam" +
+      "p\030\003 \001(\003\022\034\n\007balance\030\004 \001(\0132\013.atm.Amount\022\026\n" +
+      "\016sender_account\030\005 \001(\t\022\031\n\021recipient_accou" +
+      "nt\030\006 \001(\t\022\'\n\022transferred_amount\030\007 \001(\0132\013.a" +
+      "tm.Amount\">\n\016BalanceRequest\022\025\n\rsession_t" +
+      "oken\030\001 \001(\t\022\025\n\rencrypted_pin\030\002 \001(\t\"\277\001\n\017Ba" +
+      "lanceResponse\022&\n\021available_balance\030\001 \001(\013" +
+      "2\013.atm.Amount\022\"\n\rtotal_balance\030\002 \001(\0132\013.a" +
+      "tm.Amount\022 \n\013hold_amount\030\003 \001(\0132\013.atm.Amo" +
+      "unt\022&\n\014account_type\030\004 \001(\0162\020.atm.AccountT" +
+      "ype\022\026\n\016account_number\030\005 \001(\t\"_\n\020PinChange" +
+      "Request\022\025\n\rsession_token\030\001 \001(\t\022\031\n\021encryp" +
+      "ted_old_pin\030\002 \001(\t\022\031\n\021encrypted_new_pin\030\003" +
+      " \001(\t\"L\n\021PinChangeResponse\022&\n\006status\030\001 \001(" +
+      "\0162\026.atm.TransactionStatus\022\017\n\007message\030\002 \001" +
+      "(\t\"*\n\021EndSessionRequest\022\025\n\rsession_token" +
+      "\030\001 \001(\t\"M\n\022EndSessionResponse\022&\n\006status\030\001" +
+      " \001(\0162\026.atm.TransactionStatus\022\017\n\007message\030" +
+      "\002 \001(\t*<\n\010CardType\022\031\n\025CARD_TYPE_UNSPECIFI" +
+      "ED\020\000\022\n\n\006CREDIT\020\001\022\t\n\005DEBIT\020\002*\202\001\n\nCardStat" +
+      "us\022\033\n\027CARD_STATUS_UNSPECIFIED\020\000\022\n\n\006ACTIV" +
+      "E\020\001\022\r\n\tSUSPENDED\020\002\022\n\n\006CLOSED\020\003\022\013\n\007EXPIRE" +
+      "D\020\004\022\013\n\007BLOCKED\020\005\022\026\n\022PENDING_ACTIVATION\020\006" +
+      "*Q\n\013AccountType\022\034\n\030ACCOUNT_TYPE_UNSPECIF" +
+      "IED\020\000\022\013\n\007SAVINGS\020\001\022\013\n\007CURRENT\020\002\022\n\n\006SALAR" +
+      "Y\020\003*\207\001\n\021TransactionStatus\022\"\n\036TRANSACTION" +
+      "_STATUS_UNSPECIFIED\020\000\022\013\n\007PENDING\020\001\022\014\n\010AP" +
+      "PROVED\020\002\022\014\n\010DECLINED\020\003\022\n\n\006FAILED\020\004\022\014\n\010RE" +
+      "VERSED\020\005\022\013\n\007FLAGGED\020\0062\241\003\n\nAtmService\0227\n\010" +
+      "InitAuth\022\024.atm.AuthInitRequest\032\025.atm.Aut" +
+      "hInitResponse\0227\n\010Withdraw\022\024.atm.Withdraw" +
+      "Request\032\025.atm.WithdrawResponse\0224\n\007Deposi" +
+      "t\022\023.atm.DepositRequest\032\024.atm.DepositResp" +
+      "onse\0227\n\010Transfer\022\024.atm.TransferRequest\032\025" +
+      ".atm.TransferResponse\0227\n\nGetBalance\022\023.at" +
+      "m.BalanceRequest\032\024.atm.BalanceResponse\022:" +
+      "\n\tChangePin\022\025.atm.PinChangeRequest\032\026.atm" +
+      ".PinChangeResponse\022=\n\nEndSession\022\026.atm.E" +
+      "ndSessionRequest\032\027.atm.EndSessionRespons" +
+      "eB?\n*com.finsync.bankingsystem.gateway.g" +
+      "rpc.atmB\017AtmServiceProtoP\001b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -190,7 +190,7 @@ public final class AtmServiceProto {
     internal_static_atm_AuthInitRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_atm_AuthInitRequest_descriptor,
-        new java.lang.String[] { "AtmId", "CardNumber", "Expiry", "Cvv", });
+        new java.lang.String[] { "AtmId", "CardNumber", "Expiry", "CvvHash", });
     internal_static_atm_AuthInitResponse_descriptor =
       getDescriptor().getMessageTypes().get(2);
     internal_static_atm_AuthInitResponse_fieldAccessorTable = new

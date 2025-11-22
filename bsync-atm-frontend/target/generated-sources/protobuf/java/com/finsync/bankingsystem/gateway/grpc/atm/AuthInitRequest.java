@@ -25,7 +25,7 @@ private static final long serialVersionUID = 0L;
     atmId_ = "";
     cardNumber_ = "";
     expiry_ = "";
-    cvv_ = "";
+    cvvHash_ = "";
   }
 
   @java.lang.Override
@@ -165,39 +165,47 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int CVV_FIELD_NUMBER = 4;
+  public static final int CVV_HASH_FIELD_NUMBER = 4;
   @SuppressWarnings("serial")
-  private volatile java.lang.Object cvv_ = "";
+  private volatile java.lang.Object cvvHash_ = "";
   /**
-   * <code>string cvv = 4;</code>
-   * @return The cvv.
+   * <pre>
+   * SHA-256 hash of CVV for secure validation
+   * </pre>
+   *
+   * <code>string cvv_hash = 4;</code>
+   * @return The cvvHash.
    */
   @java.lang.Override
-  public java.lang.String getCvv() {
-    java.lang.Object ref = cvv_;
+  public java.lang.String getCvvHash() {
+    java.lang.Object ref = cvvHash_;
     if (ref instanceof java.lang.String) {
       return (java.lang.String) ref;
     } else {
       com.google.protobuf.ByteString bs = 
           (com.google.protobuf.ByteString) ref;
       java.lang.String s = bs.toStringUtf8();
-      cvv_ = s;
+      cvvHash_ = s;
       return s;
     }
   }
   /**
-   * <code>string cvv = 4;</code>
-   * @return The bytes for cvv.
+   * <pre>
+   * SHA-256 hash of CVV for secure validation
+   * </pre>
+   *
+   * <code>string cvv_hash = 4;</code>
+   * @return The bytes for cvvHash.
    */
   @java.lang.Override
   public com.google.protobuf.ByteString
-      getCvvBytes() {
-    java.lang.Object ref = cvv_;
+      getCvvHashBytes() {
+    java.lang.Object ref = cvvHash_;
     if (ref instanceof java.lang.String) {
       com.google.protobuf.ByteString b = 
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
-      cvv_ = b;
+      cvvHash_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -227,8 +235,8 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(expiry_)) {
       com.google.protobuf.GeneratedMessageV3.writeString(output, 3, expiry_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cvv_)) {
-      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, cvv_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cvvHash_)) {
+      com.google.protobuf.GeneratedMessageV3.writeString(output, 4, cvvHash_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -248,8 +256,8 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(expiry_)) {
       size += com.google.protobuf.GeneratedMessageV3.computeStringSize(3, expiry_);
     }
-    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cvv_)) {
-      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, cvv_);
+    if (!com.google.protobuf.GeneratedMessageV3.isStringEmpty(cvvHash_)) {
+      size += com.google.protobuf.GeneratedMessageV3.computeStringSize(4, cvvHash_);
     }
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
@@ -272,8 +280,8 @@ private static final long serialVersionUID = 0L;
         .equals(other.getCardNumber())) return false;
     if (!getExpiry()
         .equals(other.getExpiry())) return false;
-    if (!getCvv()
-        .equals(other.getCvv())) return false;
+    if (!getCvvHash()
+        .equals(other.getCvvHash())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -291,8 +299,8 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getCardNumber().hashCode();
     hash = (37 * hash) + EXPIRY_FIELD_NUMBER;
     hash = (53 * hash) + getExpiry().hashCode();
-    hash = (37 * hash) + CVV_FIELD_NUMBER;
-    hash = (53 * hash) + getCvv().hashCode();
+    hash = (37 * hash) + CVV_HASH_FIELD_NUMBER;
+    hash = (53 * hash) + getCvvHash().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -432,7 +440,7 @@ private static final long serialVersionUID = 0L;
       atmId_ = "";
       cardNumber_ = "";
       expiry_ = "";
-      cvv_ = "";
+      cvvHash_ = "";
       return this;
     }
 
@@ -476,7 +484,7 @@ private static final long serialVersionUID = 0L;
         result.expiry_ = expiry_;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.cvv_ = cvv_;
+        result.cvvHash_ = cvvHash_;
       }
     }
 
@@ -539,8 +547,8 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000004;
         onChanged();
       }
-      if (!other.getCvv().isEmpty()) {
-        cvv_ = other.cvv_;
+      if (!other.getCvvHash().isEmpty()) {
+        cvvHash_ = other.cvvHash_;
         bitField0_ |= 0x00000008;
         onChanged();
       }
@@ -586,7 +594,7 @@ private static final long serialVersionUID = 0L;
               break;
             } // case 26
             case 34: {
-              cvv_ = input.readStringRequireUtf8();
+              cvvHash_ = input.readStringRequireUtf8();
               bitField0_ |= 0x00000008;
               break;
             } // case 34
@@ -823,73 +831,93 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object cvv_ = "";
+    private java.lang.Object cvvHash_ = "";
     /**
-     * <code>string cvv = 4;</code>
-     * @return The cvv.
+     * <pre>
+     * SHA-256 hash of CVV for secure validation
+     * </pre>
+     *
+     * <code>string cvv_hash = 4;</code>
+     * @return The cvvHash.
      */
-    public java.lang.String getCvv() {
-      java.lang.Object ref = cvv_;
+    public java.lang.String getCvvHash() {
+      java.lang.Object ref = cvvHash_;
       if (!(ref instanceof java.lang.String)) {
         com.google.protobuf.ByteString bs =
             (com.google.protobuf.ByteString) ref;
         java.lang.String s = bs.toStringUtf8();
-        cvv_ = s;
+        cvvHash_ = s;
         return s;
       } else {
         return (java.lang.String) ref;
       }
     }
     /**
-     * <code>string cvv = 4;</code>
-     * @return The bytes for cvv.
+     * <pre>
+     * SHA-256 hash of CVV for secure validation
+     * </pre>
+     *
+     * <code>string cvv_hash = 4;</code>
+     * @return The bytes for cvvHash.
      */
     public com.google.protobuf.ByteString
-        getCvvBytes() {
-      java.lang.Object ref = cvv_;
+        getCvvHashBytes() {
+      java.lang.Object ref = cvvHash_;
       if (ref instanceof String) {
         com.google.protobuf.ByteString b = 
             com.google.protobuf.ByteString.copyFromUtf8(
                 (java.lang.String) ref);
-        cvv_ = b;
+        cvvHash_ = b;
         return b;
       } else {
         return (com.google.protobuf.ByteString) ref;
       }
     }
     /**
-     * <code>string cvv = 4;</code>
-     * @param value The cvv to set.
+     * <pre>
+     * SHA-256 hash of CVV for secure validation
+     * </pre>
+     *
+     * <code>string cvv_hash = 4;</code>
+     * @param value The cvvHash to set.
      * @return This builder for chaining.
      */
-    public Builder setCvv(
+    public Builder setCvvHash(
         java.lang.String value) {
       if (value == null) { throw new NullPointerException(); }
-      cvv_ = value;
+      cvvHash_ = value;
       bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
     /**
-     * <code>string cvv = 4;</code>
+     * <pre>
+     * SHA-256 hash of CVV for secure validation
+     * </pre>
+     *
+     * <code>string cvv_hash = 4;</code>
      * @return This builder for chaining.
      */
-    public Builder clearCvv() {
-      cvv_ = getDefaultInstance().getCvv();
+    public Builder clearCvvHash() {
+      cvvHash_ = getDefaultInstance().getCvvHash();
       bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
     /**
-     * <code>string cvv = 4;</code>
-     * @param value The bytes for cvv to set.
+     * <pre>
+     * SHA-256 hash of CVV for secure validation
+     * </pre>
+     *
+     * <code>string cvv_hash = 4;</code>
+     * @param value The bytes for cvvHash to set.
      * @return This builder for chaining.
      */
-    public Builder setCvvBytes(
+    public Builder setCvvHashBytes(
         com.google.protobuf.ByteString value) {
       if (value == null) { throw new NullPointerException(); }
       checkByteStringIsUtf8(value);
-      cvv_ = value;
+      cvvHash_ = value;
       bitField0_ |= 0x00000008;
       onChanged();
       return this;

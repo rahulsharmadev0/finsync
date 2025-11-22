@@ -1,36 +1,55 @@
 package com.finsync.bsync_atm.logic.service;
 
-import java.util.Base64;
+import com.finsync.bsync_atm.logic.config.AtmConfig;
+
+import java.util.Arrays;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 
 /**
  * Service for encrypting PIN before sending to Gateway.
- * In production, this would use proper HSM encryption.
- * For now, using simple Base64 encoding as placeholder.
+ * Uses HSM Module with AES-256-GCM encryption for secure PIN transmission.
+ * 
+ * Security Features:
+ * - PINs handled as char[] (wiped after use)
+ * - AAD binding with ATM ID prevents tampering
+ * - Uses the same masterTransactionDemoKey as the gateway
  */
 public class PinEncryptionService {
     
-    /**
-     * Encrypt PIN for transmission to Gateway.
-     * TODO: Replace with actual HSM encryption in production
-     * 
-     * @param pin Plain text PIN
-     * @return Encrypted PIN string
-     */
-    public static String encryptPin(String pin) {
-        // PLACEHOLDER: In production, this should use HSM to encrypt the PIN
-        // For now, just Base64 encode it (NOT SECURE - for demo only)
-        return Base64.getEncoder().encodeToString(pin.getBytes());
-    }
+    private static final Logger log = Logger.getLogger(PinEncryptionService.class.getName());
     
     /**
-     * Decrypt PIN (for testing purposes only).
-     * In production, decryption happens only at HSM level.
+     * Encrypt PIN for transmission to Gateway using HSM.
      * 
-     * @param encryptedPin Encrypted PIN string
-     * @return Decrypted PIN
+     * @param pin Plain text PIN
+     * @return Encrypted PIN string (Base64-encoded IV||ciphertext)
      */
-    public static String decryptPin(String encryptedPin) {
-        // PLACEHOLDER: For testing only
-        return new String(Base64.getDecoder().decode(encryptedPin));
+    public static String encryptPin(String pin) {
+        char[] pinChars = null;
+        try {
+            // Convert PIN to char array
+            pinChars = pin.toCharArray();
+            
+            // Get ATM ID from configuration
+            AtmConfig config = AtmConfig.getInstance();
+            String atmId = config.getAtmId();
+            
+            // Encrypt using HSM
+            HsmService hsmService = HsmService.getInstance();
+            String encryptedPin = hsmService.encryptPinForAtmTransaction(pinChars, atmId);
+            
+            log.fine("PIN encrypted for ATM transaction");
+            return encryptedPin;
+            
+        } catch (Exception e) {
+            log.log(Level.SEVERE, "Failed to encrypt PIN", e);
+            throw new RuntimeException("PIN encryption failed: " + e.getMessage(), e);
+        } finally {
+            // Wipe PIN from memory
+            if (pinChars != null) {
+                Arrays.fill(pinChars, '\0');
+            }
+        }
     }
 }

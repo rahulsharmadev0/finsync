@@ -1,0 +1,76 @@
+package com.finsync.bsync_atm.logic.config;
+
+import com.banking.hsm.HsmException;
+import com.banking.hsm.HsmModule;
+
+import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Properties;
+import java.util.logging.Logger;
+import java.util.logging.Level;
+
+/**
+ * HSM Configuration for ATM Frontend.
+ * 
+ * Manages the ATM transaction master key used for PIN encryption before
+ * sending to the gateway. This key must match the masterTransactionDemoKey
+ * configured in the gateway.
+ * 
+ * Security Notes:
+ * - Key is stored as byte[] for memory wiping capability
+ * - Key is loaded from atm.properties file
+ * - Key is wiped from memory on application shutdown
+ */
+public class HsmConfig {
+    
+    private static final Logger log = Logger.getLogger(HsmConfig.class.getName());
+    private static HsmConfig instance;
+    
+    private byte[] masterTransactionDemoKey;
+    
+    private HsmConfig() {
+        try {
+            Properties props = new Properties();
+            try (InputStream input = getClass().getClassLoader().getResourceAsStream("atm.properties")) {
+                if (input == null) {
+                    throw new RuntimeException("Unable to find atm.properties");
+                }
+                props.load(input);
+            }
+            
+            String transactionKeyBase64 = props.getProperty("hsm.master-transaction-demo-key");
+            if (transactionKeyBase64 == null || transactionKeyBase64.isEmpty()) {
+                throw new RuntimeException("hsm.master-transaction-demo-key not configured in atm.properties");
+            }
+            
+            this.masterTransactionDemoKey = HsmModule.decodeKey(transactionKeyBase64);
+            log.info("HSM Configuration initialized for ATM");
+            log.info("Transaction key size: " + this.masterTransactionDemoKey.length + " bytes");
+            
+        } catch (Exception e) {
+            log.log(Level.SEVERE, "Failed to initialize HSM configuration", e);
+            throw new RuntimeException("HSM initialization failed", e);
+        }
+    }
+    
+    public byte[] getMasterTransactionDemoKey() {
+        return masterTransactionDemoKey;
+    }
+    
+    public static synchronized HsmConfig getInstance() {
+        if (instance == null) {
+            instance = new HsmConfig();
+        }
+        return instance;
+    }
+    
+    /**
+     * Wipe keys from memory on application shutdown for security.
+     */
+    public void destroy() {
+        log.info("Wiping HSM keys from memory");
+        if (masterTransactionDemoKey != null) {
+            Arrays.fill(masterTransactionDemoKey, (byte) 0);
+        }
+    }
+}

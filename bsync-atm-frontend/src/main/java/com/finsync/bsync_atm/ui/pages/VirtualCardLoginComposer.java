@@ -14,6 +14,7 @@ import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
+import com.finsync.bsync_atm.logic.util.HashUtil;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
@@ -107,8 +108,15 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 
 		// Clean input values
 		String cleanCardNumber = cardNum.replaceAll("[^0-9]", "");
-		String cleanExpiry = exp.replaceAll("[^0-9]", "");
 		String cleanCvv = cvvVal;
+		
+		// Format expiry to MM/yyyy format
+		String cleanExpiry = exp.replaceAll("[^0-9]", "");
+		String formattedExpiry = "";
+		if (cleanExpiry.length() >= 6) {
+			// Convert MMYYYY to MM/yyyy
+			formattedExpiry = cleanExpiry.substring(0, 2) + "/" + cleanExpiry.substring(2, 6);
+		}
 
 		// Validate inputs locally first
 		if (cleanCardNumber.isEmpty() || cleanCardNumber.length() != 16) {
@@ -116,7 +124,7 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 			return;
 		}
 		
-		if (cleanExpiry.isEmpty() || cleanExpiry.length() != 6) {
+		if (formattedExpiry.isEmpty() || !formattedExpiry.matches("\\d{2}/\\d{4}")) {
 			Messagebox.show("Please enter a valid expiry date (MMYYYY)", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
 			return;
 		}
@@ -132,23 +140,24 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		// Call Gateway API to verify card
 		try {
 			AtmConfig config = AtmConfig.getInstance();
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-			AtmSessionManager sessionManager = AtmSessionManager.getInstance();
+		GatewayGrpcClient client = GatewayGrpcClient.getInstance();
+		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 
-			// Create auth init request using proto builder
-			AuthInitRequest authRequest = AuthInitRequest.newBuilder()
-				.setAtmId(config.getAtmId())
-				.setCardNumber(cleanCardNumber)
-				.setExpiry(cleanExpiry)
-				.setCvv(cleanCvv)
-				.build();
+		// Hash the CVV using SHA-256
+		String cvvHash = HashUtil.hashCvv(cleanCvv);
 
-			// Call Gateway gRPC API
+		// Create auth init request using proto builder
+		AuthInitRequest authRequest = AuthInitRequest.newBuilder()
+			.setAtmId(config.getAtmId())
+			.setCardNumber(cleanCardNumber)
+			.setExpiry(formattedExpiry)
+			.setCvvHash(cvvHash)
+			.build();			// Call Gateway gRPC API
 			AuthInitResponse authResponse = client.initAuth(authRequest);
 
 			// Store card info and auth response in session
 			sessionManager.setAuthResponse(authResponse);
-			sessionManager.setCardDetails(cleanCardNumber, cleanExpiry, cleanCvv);
+			sessionManager.setCardDetails(cleanCardNumber, formattedExpiry, cleanCvv);
 
 			// Check if session token was provided (means card is valid)
 			if (!authResponse.getSessionToken().isEmpty()) {

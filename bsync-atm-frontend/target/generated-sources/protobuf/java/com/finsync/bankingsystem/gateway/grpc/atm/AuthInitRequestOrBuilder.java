@@ -45,14 +45,22 @@ public interface AuthInitRequestOrBuilder extends
       getExpiryBytes();
 
   /**
-   * <code>string cvv = 4;</code>
-   * @return The cvv.
+   * <pre>
+   * SHA-256 hash of CVV for secure validation
+   * </pre>
+   *
+   * <code>string cvv_hash = 4;</code>
+   * @return The cvvHash.
    */
-  java.lang.String getCvv();
+  java.lang.String getCvvHash();
   /**
-   * <code>string cvv = 4;</code>
-   * @return The bytes for cvv.
+   * <pre>
+   * SHA-256 hash of CVV for secure validation
+   * </pre>
+   *
+   * <code>string cvv_hash = 4;</code>
+   * @return The bytes for cvvHash.
    */
   com.google.protobuf.ByteString
-      getCvvBytes();
+      getCvvHashBytes();
 }
