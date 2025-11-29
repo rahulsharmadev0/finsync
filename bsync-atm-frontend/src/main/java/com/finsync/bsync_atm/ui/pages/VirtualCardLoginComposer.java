@@ -6,7 +6,6 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.config.AtmConfig;
@@ -16,6 +15,7 @@ import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.util.HashUtil;
 import com.finsync.bsync_atm.ui.macros.Numpad;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
 
@@ -120,22 +120,22 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 
 		// Validate inputs locally first
 		if (cleanCardNumber.isEmpty() || cleanCardNumber.length() != 16) {
-			Messagebox.show("Please enter a valid 16-digit card number", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid 16-digit card number", "Invalid Input");
 			return;
 		}
 		
 		if (formattedExpiry.isEmpty() || !formattedExpiry.matches("\\d{2}/\\d{4}")) {
-			Messagebox.show("Please enter a valid expiry date (MMYYYY)", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid expiry date (MMYYYY)", "Invalid Input");
 			return;
 		}
 		
 		if (cleanCvv.isEmpty() || cleanCvv.length() != 3) {
-			Messagebox.show("Please enter a valid 3-digit CVV", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid 3-digit CVV", "Invalid Input");
 			return;
 		}
 
 		// Show loading message
-		Messagebox.show("Verifying card details...", "Please Wait", Messagebox.OK, Messagebox.INFORMATION);
+		AtmMessageBox.showInfo("Verifying card details...", "Please Wait");
 
 		// Call Gateway API to verify card
 		try {
@@ -162,12 +162,12 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 			// Check if session token was provided (means card is valid)
 			if (!authResponse.getSessionToken().isEmpty()) {
 				// Card verified successfully - redirect to PIN entry
-				Messagebox.show(
+				AtmMessageBox.show(
 					"Card verified successfully!\nCardholder: " + authResponse.getCardHolderName() + 
 					"\nAccount: " + authResponse.getAccountNumber(),
 					"Success",
-					Messagebox.OK,
-					Messagebox.INFORMATION,
+					AtmMessageBox.OK,
+					AtmMessageBox.SUCCESS,
 					evt -> {
 						// Proceed to PIN verification page
 						Executions.sendRedirect("virtual-card-login-otp.zul");
@@ -175,37 +175,29 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 				);
 			} else {
 				// Card validation failed
-				Messagebox.show(
+				AtmMessageBox.showError(
 					"Card validation failed. Please check your card details.",
-					"Validation Failed",
-					Messagebox.OK,
-					Messagebox.ERROR
+					"Validation Failed"
 				);
 			}
 
 		} catch (AuthenticationException e) {
 			// Authentication failed - invalid card details
-			Messagebox.show(
+			AtmMessageBox.showError(
 				"Invalid card details: " + e.getMessage(),
-				"Authentication Failed",
-				Messagebox.OK,
-				Messagebox.ERROR
+				"Authentication Failed"
 			);
 		} catch (NetworkException e) {
 			// Network error
-			Messagebox.show(
+			AtmMessageBox.showError(
 				"Network error: " + e.getMessage() + "\nPlease check your connection and try again.",
-				"Network Error",
-				Messagebox.OK,
-				Messagebox.ERROR
+				"Network Error"
 			);
 		} catch (Exception e) {
 			// Unexpected error
-			Messagebox.show(
+			AtmMessageBox.showError(
 				"An unexpected error occurred: " + e.getMessage(),
-				"Error",
-				Messagebox.OK,
-				Messagebox.ERROR
+				"Error"
 			);
 			e.printStackTrace();
 		}
@@ -218,10 +210,9 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 
 	@Listen("onClick = #exitBtn")
 	public void onExit(Event event) {
-		Messagebox.show("Are you sure you want to exit?", "Confirm Exit", Messagebox.YES | Messagebox.NO,
-				Messagebox.QUESTION, evt -> {
-					if (Messagebox.ON_YES.equals(evt.getName()))
-						Executions.sendRedirect("index.zul");
-				});
+		AtmMessageBox.showConfirm("Are you sure you want to exit?", "Confirm Exit", evt -> {
+			if (AtmMessageBox.ON_YES.equals(evt.getName()))
+				Executions.sendRedirect("index.zul");
+		});
 	}
 }

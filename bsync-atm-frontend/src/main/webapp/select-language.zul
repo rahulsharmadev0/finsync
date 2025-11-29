@@ -1,0 +1,40 @@
+<?page title="Select Language" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<zk>
+    <window apply="com.finsync.bsync_atm.ui.pages.SelectLanguageComposer" height="100%">
+        <!-- header component start -->
+        <header id="headerComp" /> 
+        <!-- header component end -->
+
+        <!-- Language Selection Page start-->
+        <div sclass="virtualCardContainer" style="background: linear-gradient(180deg, #14306d 0%, #0d2a67 45%, #0b2a7a 100%);">
+            <!-- main card -->
+            <div class="atm-main">
+                <div>
+                    <label sclass="atm-welcome">WELCOME !</label>
+                </div>
+                <div class="atm-subtitle">Please select your preferred language</div>
+        
+                <!-- language buttons grid -->
+                <div class="lang-grid">
+                    <!-- Row 1 -->
+                    <button id="btnEnglish" label="English" sclass="lang-btn" />
+                    <button id="btnTelugu" label="తెలుగు" sclass="lang-btn" />
+        
+                    <!-- Row 2 -->
+                    <button id="btnTamil" label="தமிழ்" sclass="lang-btn" />
+                    <button id="btnGujarati" label="ગુજરાતી" sclass="lang-btn" />
+        
+                    <!-- Row 3 -->
+                    <button id="btnHindi" label="हिन्दी" sclass="lang-btn" />
+                    <button id="btnKannada" label="ಕನ್ನಡ" sclass="lang-btn" />
+                </div>
+            </div>
+        </div>
+        <!-- Language Selection Page end -->
+
+        <!-- footer component start-->
+        <footer id="footerComp" /> 
+        <!-- footer end -->
+    </window>
+</zk>

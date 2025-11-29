@@ -6,12 +6,12 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 
 /**
  * PIN verification page composer.
@@ -36,7 +36,7 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 		if (sessionManager.getAuthResponse() == null || !sessionManager.isAuthenticated()) {
 			// No auth response or session token, redirect back to card entry
-			Messagebox.show("Please verify your card first", "Error", Messagebox.OK, Messagebox.ERROR,
+			AtmMessageBox.show("Please verify your card first", "Error", AtmMessageBox.OK, AtmMessageBox.ERROR,
 				evt -> Executions.sendRedirect("virtual-card-login.zul"));
 		}
 		
@@ -69,7 +69,7 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 		
 		// Validate PIN locally
 		if (pin.isEmpty() || pin.length() != 4) {
-			Messagebox.show("Please enter a valid 4-digit PIN", "Invalid PIN", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
 			return;
 		}
 		
@@ -87,11 +87,11 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 			
 			// PIN stored successfully - redirect to main menu
 			String cardHolderName = sessionManager.getAuthResponse().getCardHolderName();
-			Messagebox.show(
+			AtmMessageBox.show(
 				"Welcome " + cardHolderName + "!",
 				"Success",
-				Messagebox.OK,
-				Messagebox.INFORMATION,
+				AtmMessageBox.OK,
+				AtmMessageBox.SUCCESS,
 				evt -> {
 					// Navigate to main menu
 					Executions.sendRedirect("main-menu.zul");
@@ -100,11 +100,9 @@ public class VirtualCardLoginOtpComposer extends SelectorComposer<Component> {
 			
 		} catch (Exception e) {
 			// Unexpected error
-			Messagebox.show(
+			AtmMessageBox.showError(
 				"An unexpected error occurred: " + e.getMessage(),
-				"Error",
-				Messagebox.OK,
-				Messagebox.ERROR
+				"Error"
 			);
 			e.printStackTrace();
 		}

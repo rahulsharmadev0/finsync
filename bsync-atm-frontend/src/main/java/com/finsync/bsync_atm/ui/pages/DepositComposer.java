@@ -8,7 +8,6 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
@@ -17,6 +16,7 @@ import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
@@ -95,12 +95,12 @@ public class DepositComposer extends SelectorComposer<Component> {
 		
 		// Validate inputs
 		if (amountStr.isEmpty()) {
-			Messagebox.show("Please enter deposit amount", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter deposit amount", "Invalid Input");
 			return;
 		}
 		
 		if (pin.isEmpty() || pin.length() != 4) {
-			Messagebox.show("Please enter a valid 4-digit PIN", "Invalid PIN", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
 			return;
 		}
 		
@@ -108,25 +108,23 @@ public class DepositComposer extends SelectorComposer<Component> {
 			double amount = Double.parseDouble(amountStr);
 			
 			if (amount <= 0) {
-				Messagebox.show("Amount must be greater than zero", "Invalid Amount", Messagebox.OK, Messagebox.ERROR);
+				AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");
 				return;
 			}
 			
 			// Confirm deposit
-			Messagebox.show(
+			AtmMessageBox.showConfirm(
 				"Deposit ₹" + String.format("%.2f", amount) + "?",
 				"Confirm Deposit",
-				Messagebox.YES | Messagebox.NO,
-				Messagebox.QUESTION,
 				evt -> {
-					if (Messagebox.ON_YES.equals(evt.getName())) {
+					if (AtmMessageBox.ON_YES.equals(evt.getName())) {
 						processDeposit(amount, pin);
 					}
 				}
 			);
 			
 		} catch (NumberFormatException e) {
-			Messagebox.show("Invalid amount format", "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Invalid amount format", "Error");
 		}
 	}
 	
@@ -165,20 +163,18 @@ public class DepositComposer extends SelectorComposer<Component> {
 				// Redirect to receipt page
 				Executions.sendRedirect("receipt.zul");
 			} else {
-				Messagebox.show(
+				AtmMessageBox.showError(
 					"Deposit failed: " + response.getStatus().name(),
-					"Transaction Failed",
-					Messagebox.OK,
-					Messagebox.ERROR
+					"Transaction Failed"
 				);
 			}
 			
 		} catch (AuthenticationException e) {
-			Messagebox.show("Authentication failed: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
-			Messagebox.show("Network error: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			Messagebox.show("Error processing deposit: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Error processing deposit: " + e.getMessage(), "Error");
 			e.printStackTrace();
 		}
 	}

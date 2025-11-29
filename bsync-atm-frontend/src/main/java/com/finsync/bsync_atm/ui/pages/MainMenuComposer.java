@@ -7,12 +7,12 @@ import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Label;
-import org.zkoss.zul.Messagebox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
@@ -90,7 +90,7 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 	
 	@Listen("onClick = #statementBtn")
 	public void onStatement(Event event) {
-		Messagebox.show("Bank Statement feature coming soon!", "Info", Messagebox.OK, Messagebox.INFORMATION);
+		AtmMessageBox.showInfo("Bank Statement feature coming soon!", "Info");
 	}
 	
 	@Listen("onClick = #pinChangeBtn")
@@ -104,7 +104,7 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 		String encryptedPin = sessionManager.getEncryptedPin();
 		
 		if (encryptedPin == null || encryptedPin.isEmpty()) {
-			Messagebox.show("Please authenticate again to view balance", "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please authenticate again to view balance", "Error");
 			return;
 		}
 		
@@ -126,11 +126,11 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 			}
 			
 		} catch (AuthenticationException e) {
-			Messagebox.show("Authentication failed: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
-			Messagebox.show("Network error: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			Messagebox.show("Error fetching balance: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Error fetching balance: " + e.getMessage(), "Error");
 			e.printStackTrace();
 		}
 	}

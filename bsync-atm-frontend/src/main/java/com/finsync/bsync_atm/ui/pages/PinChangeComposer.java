@@ -6,8 +6,9 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
+
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
@@ -113,40 +114,38 @@ public class PinChangeComposer extends SelectorComposer<Component> {
 		
 		// Validate inputs
 		if (oldPin.isEmpty() || oldPin.length() != 4) {
-			Messagebox.show("Please enter valid old PIN (4 digits)", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter valid old PIN (4 digits)", "Invalid Input");
 			return;
 		}
 		
 		if (newPin.isEmpty() || newPin.length() != 4) {
-			Messagebox.show("Please enter valid new PIN (4 digits)", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter valid new PIN (4 digits)", "Invalid Input");
 			return;
 		}
 		
 		if (confirmPin.isEmpty() || confirmPin.length() != 4) {
-			Messagebox.show("Please confirm new PIN (4 digits)", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please confirm new PIN (4 digits)", "Invalid Input");
 			return;
 		}
 		
 		// Check if new PIN and confirm PIN match
 		if (!newPin.equals(confirmPin)) {
-			Messagebox.show("New PIN and confirm PIN do not match", "PIN Mismatch", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("New PIN and confirm PIN do not match", "PIN Mismatch");
 			return;
 		}
 		
 		// Check if new PIN is same as old PIN
 		if (oldPin.equals(newPin)) {
-			Messagebox.show("New PIN must be different from old PIN", "Invalid PIN", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("New PIN must be different from old PIN", "Invalid PIN");
 			return;
 		}
 		
 		// Confirm PIN change
-		Messagebox.show(
+		AtmMessageBox.showConfirm(
 			"Are you sure you want to change your PIN?",
 			"Confirm PIN Change",
-			Messagebox.YES | Messagebox.NO,
-			Messagebox.QUESTION,
 			evt -> {
-				if (Messagebox.ON_YES.equals(evt.getName())) {
+				if (AtmMessageBox.ON_YES.equals(evt.getName())) {
 					processPinChange(oldPin, newPin);
 				}
 			}
@@ -183,31 +182,29 @@ public class PinChangeComposer extends SelectorComposer<Component> {
 				// Update stored encrypted PIN with new one
 				sessionManager.setEncryptedPin(encryptedNewPin);
 				
-				Messagebox.show(
+				AtmMessageBox.show(
 					"PIN changed successfully!",
 					"Success",
-					Messagebox.OK,
-					Messagebox.INFORMATION,
+					AtmMessageBox.OK,
+					AtmMessageBox.SUCCESS,
 					evt -> {
 						// Redirect to main menu
 						Executions.sendRedirect("main-menu.zul");
 					}
 				);
 			} else {
-				Messagebox.show(
+				AtmMessageBox.showError(
 					"PIN change failed: " + response.getMessage(),
-					"Failed",
-					Messagebox.OK,
-					Messagebox.ERROR
+					"Failed"
 				);
 			}
 			
 		} catch (AuthenticationException e) {
-			Messagebox.show("Authentication failed: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
-			Messagebox.show("Network error: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			Messagebox.show("Error changing PIN: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Error changing PIN: " + e.getMessage(), "Error");
 			e.printStackTrace();
 		}
 	}

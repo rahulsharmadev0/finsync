@@ -10,10 +10,10 @@ import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Label;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Row;
 
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransferResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
@@ -63,7 +63,7 @@ public class ReceiptComposer extends SelectorComposer<Component> {
 		Object transaction = sessionManager.getLastTransaction();
 		
 		if (transaction == null) {
-			Messagebox.show("No transaction found", "Error", Messagebox.OK, Messagebox.ERROR,
+			AtmMessageBox.show("No transaction found", "Error", AtmMessageBox.OK, AtmMessageBox.ERROR,
 				evt -> Executions.sendRedirect("main-menu.zul"));
 			return;
 		}
@@ -167,7 +167,7 @@ public class ReceiptComposer extends SelectorComposer<Component> {
 	
 	@Listen("onClick = #printBtn")
 	public void onPrint(Event event) {
-		Messagebox.show("Print functionality will be available soon", "Info", Messagebox.OK, Messagebox.INFORMATION);
+		AtmMessageBox.showInfo("Print functionality will be available soon", "Info");
 	}
 	
 	@Listen("onClick = #doneBtn")

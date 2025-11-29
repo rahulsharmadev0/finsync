@@ -1,5 +1,6 @@
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/pages/ReceiptComposer.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/logic/util/HttpClient.java
+/Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/pages/SelectLanguageComposer.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/DepositResponseOrBuilder.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/BalanceRequest.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/PinChangeResponseOrBuilder.java
@@ -11,6 +12,7 @@
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/logic/service/HsmService.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/TransactionStatus.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/CardType.java
+/Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/util/AtmMessageBox.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/WithdrawResponseOrBuilder.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/WithdrawResponse.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/AtmServiceProto.java

@@ -7,7 +7,6 @@ import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Label;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vbox;
 
@@ -17,6 +16,7 @@ import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
 
@@ -93,7 +93,7 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 		
 		// Validate PIN
 		if (pin.isEmpty() || pin.length() != 4) {
-			Messagebox.show("Please enter a valid 4-digit PIN", "Invalid PIN", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
 			return;
 		}
 		
@@ -126,11 +126,11 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 			pinBox.setValue("");
 			
 		} catch (AuthenticationException e) {
-			Messagebox.show("Authentication failed: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
-			Messagebox.show("Network error: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			Messagebox.show("Error fetching balance: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Error fetching balance: " + e.getMessage(), "Error");
 			e.printStackTrace();
 		}
 	}

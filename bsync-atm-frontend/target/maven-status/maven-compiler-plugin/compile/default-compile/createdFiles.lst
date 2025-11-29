@@ -15,6 +15,7 @@ com/finsync/bankingsystem/gateway/grpc/atm/WithdrawResponseOrBuilder.class
 com/finsync/bankingsystem/gateway/grpc/atm/BalanceRequest$Builder.class
 com/finsync/bankingsystem/gateway/grpc/atm/BalanceRequest$1.class
 com/finsync/bankingsystem/gateway/grpc/atm/WithdrawResponse$Builder.class
+com/finsync/bsync_atm/ui/util/AtmMessageBox.class
 com/finsync/bankingsystem/gateway/grpc/atm/WithdrawRequest$Builder.class
 com/finsync/bankingsystem/gateway/grpc/atm/BalanceRequest.class
 com/finsync/bankingsystem/gateway/grpc/atm/PinChangeRequestOrBuilder.class
@@ -71,6 +72,7 @@ com/finsync/bankingsystem/gateway/grpc/atm/EndSessionResponse$Builder.class
 com/finsync/bankingsystem/gateway/grpc/atm/AtmServiceGrpc$AtmServiceImplBase.class
 com/finsync/bankingsystem/gateway/grpc/atm/BalanceResponse.class
 com/finsync/bankingsystem/gateway/grpc/atm/BalanceResponse$1.class
+com/finsync/bsync_atm/ui/pages/SelectLanguageComposer.class
 com/finsync/bankingsystem/gateway/grpc/atm/AtmServiceGrpc$3.class
 com/finsync/bankingsystem/gateway/grpc/atm/DepositRequest$Builder.class
 com/finsync/bankingsystem/gateway/grpc/atm/DepositResponseOrBuilder.class

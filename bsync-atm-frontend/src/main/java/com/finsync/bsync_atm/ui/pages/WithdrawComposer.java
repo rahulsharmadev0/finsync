@@ -8,7 +8,6 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zul.Messagebox;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
@@ -17,6 +16,7 @@ import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest;
@@ -126,12 +126,12 @@ public class WithdrawComposer extends SelectorComposer<Component> {
 		
 		// Validate inputs
 		if (amountStr.isEmpty()) {
-			Messagebox.show("Please enter withdrawal amount", "Invalid Input", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter withdrawal amount", "Invalid Input");
 			return;
 		}
 		
 		if (pin.isEmpty() || pin.length() != 4) {
-			Messagebox.show("Please enter a valid 4-digit PIN", "Invalid PIN", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
 			return;
 		}
 		
@@ -139,30 +139,28 @@ public class WithdrawComposer extends SelectorComposer<Component> {
 			double amount = Double.parseDouble(amountStr);
 			
 			if (amount <= 0) {
-				Messagebox.show("Amount must be greater than zero", "Invalid Amount", Messagebox.OK, Messagebox.ERROR);
+				AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");
 				return;
 			}
 			
 			if (amount % 100 != 0) {
-				Messagebox.show("Amount must be in multiples of ₹100", "Invalid Amount", Messagebox.OK, Messagebox.ERROR);
+				AtmMessageBox.showError("Amount must be in multiples of ₹100", "Invalid Amount");
 				return;
 			}
 			
 			// Confirm withdrawal
-			Messagebox.show(
+			AtmMessageBox.showConfirm(
 				"Withdraw ₹" + String.format("%.2f", amount) + "?",
 				"Confirm Withdrawal",
-				Messagebox.YES | Messagebox.NO,
-				Messagebox.QUESTION,
 				evt -> {
-					if (Messagebox.ON_YES.equals(evt.getName())) {
+					if (AtmMessageBox.ON_YES.equals(evt.getName())) {
 						processWithdrawal(amount, pin);
 					}
 				}
 			);
 			
 		} catch (NumberFormatException e) {
-			Messagebox.show("Invalid amount format", "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Invalid amount format", "Error");
 		}
 	}
 	
@@ -201,20 +199,18 @@ public class WithdrawComposer extends SelectorComposer<Component> {
 				// Redirect to receipt page
 				Executions.sendRedirect("receipt.zul");
 			} else {
-				Messagebox.show(
+				AtmMessageBox.showError(
 					"Withdrawal failed: " + response.getStatus().name(),
-					"Transaction Failed",
-					Messagebox.OK,
-					Messagebox.ERROR
+					"Transaction Failed"
 				);
 			}
 			
 		} catch (AuthenticationException e) {
-			Messagebox.show("Authentication failed: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
-			Messagebox.show("Network error: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			Messagebox.show("Error processing withdrawal: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+			AtmMessageBox.showError("Error processing withdrawal: " + e.getMessage(), "Error");
 			e.printStackTrace();
 		}
 	}

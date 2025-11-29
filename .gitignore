@@ -3,7 +3,9 @@
 /target/
 
 HELP.md
-target/
+**/target/
+**/build/
+**/logs/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
