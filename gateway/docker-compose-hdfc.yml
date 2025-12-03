@@ -1,0 +1,40 @@
+services:
+  mysql-hdfc:
+    image: mysql:8.0
+    container_name: hdfc_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: banking_system
+      MYSQL_ROOT_HOST: '%'
+    ports:
+      - '3301:3306'
+    volumes:
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis-hdfc:
+    image: redis:7-alpine
+    container_name: hdfc_redis
+    restart: unless-stopped
+    ports:
+      - '6301:6379'
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db-init-hdfc:
+    image: mysql:8.0
+    depends_on:
+      mysql-hdfc:
+        condition: service_healthy
+    volumes:
+      - ./src/main/resources/schema.sql:/scripts/01-schema.sql:ro
+    entrypoint: ["/bin/sh", "-c", "echo 'Applying HDFC schema.sql (idempotent)'; mysql -h mysql-hdfc -P 3306 -uroot -proot banking_system < /scripts/01-schema.sql || true; echo 'HDFC schema apply finished'"]
+    restart: 'no'

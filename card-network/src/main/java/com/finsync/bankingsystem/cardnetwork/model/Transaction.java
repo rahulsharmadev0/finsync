@@ -20,10 +20,10 @@ import java.time.LocalDateTime;
 public class Transaction {
     
     @Id
-    private Long id;
+    private String transactionId; // UUID primary key
     
-    private String transactionId;
     private String requestId;
+    private String externalTransactionId; // External/reference transaction ID
     private String cardNumber;
     private TransactionType transactionType;
     private Double amount;

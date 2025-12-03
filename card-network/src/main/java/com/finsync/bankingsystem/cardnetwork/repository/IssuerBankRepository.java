@@ -12,7 +12,7 @@ import java.util.Optional;
  * Repository for IssuerBank entity
  */
 @Repository
-public interface IssuerBankRepository extends CrudRepository<IssuerBank, Long> {
+public interface IssuerBankRepository extends CrudRepository<IssuerBank, String> {
     
     Optional<IssuerBank> findByBankId(String bankId);
     

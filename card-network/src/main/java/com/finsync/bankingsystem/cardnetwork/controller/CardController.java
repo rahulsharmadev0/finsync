@@ -41,22 +41,22 @@ public class CardController {
         return ResponseEntity.ok(saved);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Card> updateCard(@PathVariable Long id, @RequestBody Card card) {
-        if (!cardRepository.existsById(id)) {
+    @PutMapping("/{cardId}")
+    public ResponseEntity<Card> updateCard(@PathVariable String cardId, @RequestBody Card card) {
+        if (!cardRepository.existsById(cardId)) {
             return ResponseEntity.notFound().build();
         }
-        card.setId(id);
+        card.setCardId(cardId);
         Card updated = cardRepository.save(card);
         return ResponseEntity.ok(updated);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCard(@PathVariable Long id) {
-        if (!cardRepository.existsById(id)) {
+    @DeleteMapping("/{cardId}")
+    public ResponseEntity<Void> deleteCard(@PathVariable String cardId) {
+        if (!cardRepository.existsById(cardId)) {
             return ResponseEntity.notFound().build();
         }
-        cardRepository.deleteById(id);
+        cardRepository.deleteById(cardId);
         return ResponseEntity.noContent().build();
     }
 }

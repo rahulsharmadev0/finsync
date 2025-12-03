@@ -20,13 +20,12 @@ import java.time.LocalDateTime;
 public class Card {
     
     @Id
-    private Long id;
+    private String cardId; // UUID
     
     private String cardNumber;
     private String cardType; // VISA, MASTERCARD, RUPAY
     private String expiryDate;
-    private String cvv;
-    private String cvvHash; // SHA-256 hash for validation
+    private String cvvHash; // SHA-256 hash of CVV for secure validation
     private String issuerBankId;
     private String issuerBankName;
     private String accountNumber;

@@ -48,22 +48,22 @@ public class IssuerBankController {
         return ResponseEntity.ok(saved);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<IssuerBank> updateBank(@PathVariable Long id, @RequestBody IssuerBank bank) {
-        if (!issuerBankRepository.existsById(id)) {
+    @PutMapping("/{bankId}")
+    public ResponseEntity<IssuerBank> updateBank(@PathVariable String bankId, @RequestBody IssuerBank bank) {
+        if (!issuerBankRepository.existsById(bankId)) {
             return ResponseEntity.notFound().build();
         }
-        bank.setId(id);
+        bank.setBankId(bankId);
         IssuerBank updated = issuerBankRepository.save(bank);
         return ResponseEntity.ok(updated);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBank(@PathVariable Long id) {
-        if (!issuerBankRepository.existsById(id)) {
+    @DeleteMapping("/{bankId}")
+    public ResponseEntity<Void> deleteBank(@PathVariable String bankId) {
+        if (!issuerBankRepository.existsById(bankId)) {
             return ResponseEntity.notFound().build();
         }
-        issuerBankRepository.deleteById(id);
+        issuerBankRepository.deleteById(bankId);
         return ResponseEntity.noContent().build();
     }
 }
