@@ -23,7 +23,11 @@ service IssuerBankService {
   
   // Check account balance
   rpc CheckBalance(BalanceInquiryRequest) returns (BalanceInquiryResponse);
+  
+  // Change card PIN
+  rpc ChangePin(PinChangeRequest) returns (PinChangeResponse);
 }
+
 
 // Issuer Bank Withdrawal Request (from Card Network)
 message IssuerWithdrawalRequest {
@@ -129,4 +133,24 @@ message BalanceInquiryResponse {
   string response_code = 6;
   string response_message = 7;
   string request_id = 8;
+}
+
+// PIN Change Request
+message PinChangeRequest {
+  string card_number = 1;
+  string account_number = 2;
+  string encrypted_old_pin = 3;
+  string encrypted_new_pin = 4;
+  string atm_id = 5;
+  string request_id = 6;
+  int64 timestamp = 7;
+}
+
+// PIN Change Response
+message PinChangeResponse {
+  bool success = 1;
+  string response_code = 2;
+  string response_message = 3;
+  string request_id = 4;
+  int64 timestamp = 5;
 }

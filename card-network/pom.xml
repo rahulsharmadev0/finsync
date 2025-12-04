@@ -113,8 +113,16 @@
 			<groupId>com.fasterxml.jackson.datatype</groupId>
 			<artifactId>jackson-datatype-jsr310</artifactId>
 		</dependency>
+		
+		<!-- Gateway Dependency (for issuer_bank.proto classes) -->
+		<dependency>
+			<groupId>com.finsync.bankingsystem</groupId>
+			<artifactId>gateway</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
 
 		<!-- Database -->
+
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
