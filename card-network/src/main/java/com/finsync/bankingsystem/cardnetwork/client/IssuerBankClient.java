@@ -357,10 +357,9 @@ public class IssuerBankClient {
 
                         BalanceInquiryRequest request = BalanceInquiryRequest.newBuilder()
                                         .setCardNumber(cardNumber)
+                                        .setAccountNumber(accountNumber)
                                         .setEncryptedPin(encryptedPin)
-                                        .setAtmId("CARD_NETWORK")
                                         .setRequestId(requestId)
-                                        .setTimestamp(System.currentTimeMillis())
                                         .build();
 
                         BalanceInquiryResponse response = stub

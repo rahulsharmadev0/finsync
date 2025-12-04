@@ -69,8 +69,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                     .requestId(request.getRequestId())
                     .cardNumber(request.getCardNumber())
                     .transactionType(TransactionType.WITHDRAWAL)
-                    .amount(request.getAmount())
-                    .currency(request.getCurrency())
+                    .amount(request.getAmount().getValue())
+                    .currency(request.getAmount().getCurrency())
                     .atmId(request.getAtmId())
                     .status(TransactionStatus.PENDING)
                     .createdAt(LocalDateTime.now())
@@ -137,8 +137,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                     .requestId(request.getRequestId())
                     .cardNumber(request.getCardNumber())
                     .transactionType(TransactionType.DEPOSIT)
-                    .amount(request.getAmount())
-                    .currency(request.getCurrency())
+                    .amount(request.getAmount().getValue())
+                    .currency(request.getAmount().getCurrency())
                     .atmId(request.getAtmId())
                     .status(TransactionStatus.PENDING)
                     .createdAt(LocalDateTime.now())
@@ -201,8 +201,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                     .requestId(request.getRequestId())
                     .cardNumber(request.getSenderCardNumber())
                     .transactionType(TransactionType.FUND_TRANSFER)
-                    .amount(request.getAmount())
-                    .currency(request.getCurrency())
+                    .amount(request.getAmount().getValue())
+                    .currency(request.getAmount().getCurrency())
                     .atmId(request.getAtmId())
                     .recipientBankId(request.getRecipientBankIfsc()) // Store IFSC code
                     .recipientAccountNumber(request.getRecipientAccountNumber())
@@ -305,7 +305,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
 
     @Override
     public void processBalanceInquiry(BalanceInquiryRequest request,
-            StreamObserver<BalanceInquiryResponse> responseObserver) {
+            StreamObserver<com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse> responseObserver) {
         log.info("Processing balance inquiry - RequestID: {}, Card: ****{}",
                 request.getRequestId(),
                 request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
@@ -315,7 +315,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             Optional<Card> cardOpt = cardRepository.findActiveCardByCardNumber(request.getCardNumber());
 
             if (cardOpt.isEmpty()) {
-                BalanceInquiryResponse response = BalanceInquiryResponse.newBuilder()
+                com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse response = com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse
+                        .newBuilder()
                         .setSuccess(false)
                         .setResponseCode("CARD_NOT_FOUND")
                         .setResponseMessage("Card not found or inactive")
@@ -330,9 +331,10 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             Card card = cardOpt.get();
 
             // Route to issuer bank for balance inquiry
-            BalanceInquiryResponse response = transactionRoutingService.routeBalanceInquiry(
-                    card.getIssuerBankId(),
-                    request);
+            com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse response = transactionRoutingService
+                    .routeBalanceInquiry(
+                            card.getIssuerBankId(),
+                            request);
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -347,7 +349,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
     }
 
     @Override
-    public void processPinChange(PinChangeRequest request, StreamObserver<PinChangeResponse> responseObserver) {
+    public void processPinChange(PinChangeRequest request,
+            StreamObserver<com.finsync.bankingsystem.gateway.grpc.PinChangeResponse> responseObserver) {
         log.info("Processing PIN change - RequestID: {}, Card: ****{}",
                 request.getRequestId(),
                 request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
@@ -357,7 +360,8 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             Optional<Card> cardOpt = cardRepository.findActiveCardByCardNumber(request.getCardNumber());
 
             if (cardOpt.isEmpty()) {
-                PinChangeResponse response = PinChangeResponse.newBuilder()
+                com.finsync.bankingsystem.gateway.grpc.PinChangeResponse response = com.finsync.bankingsystem.gateway.grpc.PinChangeResponse
+                        .newBuilder()
                         .setSuccess(false)
                         .setResponseCode("CARD_NOT_FOUND")
                         .setResponseMessage("Card not found or inactive")
@@ -372,9 +376,10 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
             Card card = cardOpt.get();
 
             // Route to issuer bank for PIN change
-            PinChangeResponse response = transactionRoutingService.routePinChange(
-                    card.getIssuerBankId(),
-                    request);
+            com.finsync.bankingsystem.gateway.grpc.PinChangeResponse response = transactionRoutingService
+                    .routePinChange(
+                            card.getIssuerBankId(),
+                            request);
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -439,7 +444,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
     }
 
     private TransactionResponse buildFailureResponse(String transactionId, String requestId,
-            String responseCode, String message, double amount) {
+            String responseCode, String message, com.finsync.bankingsystem.cardnetwork.grpc.Amount amount) {
         return TransactionResponse.newBuilder()
                 .setSuccess(false)
                 .setTransactionId(transactionId)
@@ -447,7 +452,10 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                 .setResponseCode(responseCode)
                 .setResponseMessage(message)
                 .setAmount(amount)
-                .setBalance(0.0)
+                .setBalance(com.finsync.bankingsystem.cardnetwork.grpc.Amount.newBuilder()
+                        .setValue(0.0)
+                        .setCurrency(amount.getCurrency())
+                        .build())
                 .setTimestamp(System.currentTimeMillis())
                 .build();
     }

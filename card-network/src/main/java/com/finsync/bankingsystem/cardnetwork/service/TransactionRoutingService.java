@@ -55,8 +55,8 @@ public class TransactionRoutingService {
                     bank.getGrpcEndpoint(),
                     request.getCardNumber(),
                     accountNumber,
-                    request.getAmount(),
-                    request.getCurrency(),
+                    request.getAmount().getValue(),
+                    request.getAmount().getCurrency(),
                     request.getAtmId(),
                     transaction.getTransactionId(),
                     request.getRequestId(),
@@ -72,7 +72,10 @@ public class TransactionRoutingService {
                         .setResponseCode(issuerResponse.getResponseCode())
                         .setResponseMessage(issuerResponse.getResponseMessage())
                         .setAmount(request.getAmount())
-                        .setBalance(issuerResponse.getBalanceAfter())
+                        .setBalance(com.finsync.bankingsystem.cardnetwork.grpc.Amount.newBuilder()
+                                .setValue(issuerResponse.getBalanceAfter())
+                                .setCurrency(request.getAmount().getCurrency())
+                                .build())
                         .setTimestamp(System.currentTimeMillis())
                         .setDetails(TransactionDetails.newBuilder()
                                 .setAccountNumber(issuerResponse.getDetails().getAccountNumber())
@@ -130,8 +133,8 @@ public class TransactionRoutingService {
                     bank.getGrpcEndpoint(),
                     request.getCardNumber(),
                     accountNumber,
-                    request.getAmount(),
-                    request.getCurrency(),
+                    request.getAmount().getValue(),
+                    request.getAmount().getCurrency(),
                     request.getAtmId(),
                     transaction.getTransactionId(),
                     request.getRequestId(),
@@ -147,7 +150,10 @@ public class TransactionRoutingService {
                         .setResponseCode(issuerResponse.getResponseCode())
                         .setResponseMessage(issuerResponse.getResponseMessage())
                         .setAmount(request.getAmount())
-                        .setBalance(issuerResponse.getBalanceAfter())
+                        .setBalance(com.finsync.bankingsystem.cardnetwork.grpc.Amount.newBuilder()
+                                .setValue(issuerResponse.getBalanceAfter())
+                                .setCurrency(request.getAmount().getCurrency())
+                                .build())
                         .setTimestamp(System.currentTimeMillis())
                         .setDetails(TransactionDetails.newBuilder()
                                 .setAccountNumber(issuerResponse.getDetails().getAccountNumber())
@@ -252,8 +258,8 @@ public class TransactionRoutingService {
                     request.getRecipientAccountNumber(),
                     recipientBank.getBankId(),
                     recipientIfscCode,
-                    request.getAmount(),
-                    request.getCurrency(),
+                    request.getAmount().getValue(),
+                    request.getAmount().getCurrency(),
                     transaction.getTransactionId(), // Use same transaction ID
                     request.getRequestId(),
                     request.getRemarks(),
@@ -288,7 +294,10 @@ public class TransactionRoutingService {
                     .setResponseCode("SUCCESS")
                     .setResponseMessage("Fund transfer completed successfully")
                     .setAmount(request.getAmount())
-                    .setBalance(recipientResponse.getBalanceAfter())
+                    .setBalance(com.finsync.bankingsystem.cardnetwork.grpc.Amount.newBuilder()
+                            .setValue(recipientResponse.getBalanceAfter())
+                            .setCurrency(request.getAmount().getCurrency())
+                            .build())
                     .setTimestamp(System.currentTimeMillis())
                     .setDetails(TransactionDetails.newBuilder()
                             .setAccountNumber(request.getRecipientAccountNumber())
@@ -324,7 +333,8 @@ public class TransactionRoutingService {
     /**
      * Route balance inquiry to issuer bank using real gRPC call.
      */
-    public BalanceInquiryResponse routeBalanceInquiry(String issuerBankId, BalanceInquiryRequest request) {
+    public com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse routeBalanceInquiry(String issuerBankId,
+            BalanceInquiryRequest request) {
         log.info("Routing balance inquiry to issuer bank: {} for card: ****{}",
                 issuerBankId, request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
 
@@ -332,7 +342,7 @@ public class TransactionRoutingService {
 
         if (bankOpt.isEmpty()) {
             log.error("Issuer bank not found or inactive: {}", issuerBankId);
-            return BalanceInquiryResponse.newBuilder()
+            return com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse.newBuilder()
                     .setSuccess(false)
                     .setResponseCode("BANK_NOT_FOUND")
                     .setResponseMessage("Issuer bank not found or unavailable")
@@ -363,7 +373,7 @@ public class TransactionRoutingService {
 
         } catch (IssuerBankClient.IssuerBankException e) {
             log.error("Failed to communicate with issuer bank: {}", issuerBankId, e);
-            return BalanceInquiryResponse.newBuilder()
+            return com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse.newBuilder()
                     .setSuccess(false)
                     .setResponseCode(e.getErrorCode())
                     .setResponseMessage("Bank communication error: " + e.getMessage())
@@ -371,7 +381,7 @@ public class TransactionRoutingService {
                     .build();
         } catch (Exception e) {
             log.error("Error routing balance inquiry to bank: {}", issuerBankId, e);
-            return BalanceInquiryResponse.newBuilder()
+            return com.finsync.bankingsystem.gateway.grpc.BalanceInquiryResponse.newBuilder()
                     .setSuccess(false)
                     .setResponseCode("ROUTING_ERROR")
                     .setResponseMessage("Error communicating with issuer bank")
@@ -383,7 +393,8 @@ public class TransactionRoutingService {
     /**
      * Route PIN change to issuer bank using real gRPC call.
      */
-    public PinChangeResponse routePinChange(String issuerBankId, PinChangeRequest request) {
+    public com.finsync.bankingsystem.gateway.grpc.PinChangeResponse routePinChange(String issuerBankId,
+            PinChangeRequest request) {
         log.info("Routing PIN change to issuer bank: {} for card: ****{}",
                 issuerBankId, request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
 
@@ -391,7 +402,7 @@ public class TransactionRoutingService {
 
         if (bankOpt.isEmpty()) {
             log.error("Issuer bank not found or inactive: {}", issuerBankId);
-            return PinChangeResponse.newBuilder()
+            return com.finsync.bankingsystem.gateway.grpc.PinChangeResponse.newBuilder()
                     .setSuccess(false)
                     .setResponseCode("BANK_NOT_FOUND")
                     .setResponseMessage("Issuer bank not found or unavailable")
@@ -423,7 +434,7 @@ public class TransactionRoutingService {
 
         } catch (IssuerBankClient.IssuerBankException e) {
             log.error("Failed to communicate with issuer bank: {}", issuerBankId, e);
-            return PinChangeResponse.newBuilder()
+            return com.finsync.bankingsystem.gateway.grpc.PinChangeResponse.newBuilder()
                     .setSuccess(false)
                     .setResponseCode(e.getErrorCode())
                     .setResponseMessage("Bank communication error: " + e.getMessage())
@@ -431,7 +442,7 @@ public class TransactionRoutingService {
                     .build();
         } catch (Exception e) {
             log.error("Error routing PIN change to bank: {}", issuerBankId, e);
-            return PinChangeResponse.newBuilder()
+            return com.finsync.bankingsystem.gateway.grpc.PinChangeResponse.newBuilder()
                     .setSuccess(false)
                     .setResponseCode("ROUTING_ERROR")
                     .setResponseMessage("Error communicating with issuer bank")
@@ -442,7 +453,7 @@ public class TransactionRoutingService {
 
     private TransactionResponse buildFailureResponse(String transactionId, String requestId,
 
-            String responseCode, String message, double amount) {
+            String responseCode, String message, com.finsync.bankingsystem.cardnetwork.grpc.Amount amount) {
         return TransactionResponse.newBuilder()
                 .setSuccess(false)
                 .setTransactionId(transactionId)
@@ -450,7 +461,10 @@ public class TransactionRoutingService {
                 .setResponseCode(responseCode)
                 .setResponseMessage(message)
                 .setAmount(amount)
-                .setBalance(0.0)
+                .setBalance(com.finsync.bankingsystem.cardnetwork.grpc.Amount.newBuilder()
+                        .setValue(0.0)
+                        .setCurrency(amount.getCurrency())
+                        .build())
                 .setTimestamp(System.currentTimeMillis())
                 .build();
     }
