@@ -1,0 +1,9 @@
+# TODO
+
+1. Test is card network integration work correctly in banking gateway
+2. integrate async mail module in banking gateway
+3. Working on mini-statement feature
+4. ATM ui improvements
+
+----
+1. setup the netbanking zk frontend project
