@@ -44,7 +44,7 @@ public class CardNetworkClient {
         try {
             // Hash CVV before sending to card network for enhanced security
             String cvvHash = hashCvv(cvv);
-            
+
             CardValidationRequest request = CardValidationRequest.newBuilder()
                     .setCardNumber(cardNumber)
                     .setExpiryDate(expiryDate)
@@ -82,7 +82,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if transaction fails or network error occurs
      */
-        public TransactionResponse processWithdrawal(String cardNumber, String encryptedPin,
+    public TransactionResponse processWithdrawal(String cardNumber, String encryptedPin,
             double amount, String atmId, String currency) {
         String requestId = generateRequestId();
 
@@ -93,9 +93,12 @@ public class CardNetworkClient {
             WithdrawalRequest request = WithdrawalRequest.newBuilder()
                     .setCardNumber(cardNumber)
                     .setEncryptedPin(encryptedPin)
-                    .setAmount(amount)
+                    .setAmount(Amount.newBuilder()
+                            .setValue(amount)
+                            .setCurrency(currency)
+                            .build())
                     .setAtmId(atmId)
-                    .setCurrency(currency)
+
                     .setRequestId(requestId)
                     .setTimestamp(Instant.now().toEpochMilli())
                     .build();
@@ -103,7 +106,8 @@ public class CardNetworkClient {
             TransactionResponse response = cardNetworkStub.processWithdrawal(request);
 
             log.info("Withdrawal response - RequestId: {}, Success: {}, TxnId: {}, Code: {}",
-                    requestId, response.getSuccess(), response.getTransactionId(), response.getResponseCode());
+                    requestId, response.getStatus() == TransactionStatus.APPROVED, response.getTransactionId(),
+                    response.getResponseCode());
 
             return response;
 
@@ -129,7 +133,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if transaction fails or network error occurs
      */
-        public TransactionResponse processDeposit(String transactionId, String cardNumber, String encryptedPin,
+    public TransactionResponse processDeposit(String transactionId, String cardNumber, String encryptedPin,
             double amount, String atmId, String currency) {
         String requestId = generateRequestId();
 
@@ -141,9 +145,12 @@ public class CardNetworkClient {
                     .setTransactionId(transactionId)
                     .setCardNumber(cardNumber)
                     .setEncryptedPin(encryptedPin)
-                    .setAmount(amount)
+                    .setAmount(Amount.newBuilder()
+                            .setValue(amount)
+                            .setCurrency(currency)
+                            .build())
                     .setAtmId(atmId)
-                    .setCurrency(currency)
+
                     .setRequestId(requestId)
                     .setTimestamp(Instant.now().toEpochMilli())
                     .build();
@@ -151,7 +158,8 @@ public class CardNetworkClient {
             TransactionResponse response = cardNetworkStub.processDeposit(request);
 
             log.info("Deposit response - RequestId: {}, Success: {}, TxnId: {}, Code: {}",
-                    requestId, response.getSuccess(), response.getTransactionId(), response.getResponseCode());
+                    requestId, response.getStatus() == TransactionStatus.APPROVED, response.getTransactionId(),
+                    response.getResponseCode());
 
             return response;
 
@@ -196,7 +204,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if transfer fails or network error occurs
      */
-        public TransactionResponse processFundTransfer(String transactionId, String senderCardNumber, String encryptedPin,
+    public TransactionResponse processFundTransfer(String transactionId, String senderCardNumber, String encryptedPin,
             String recipientAccountNumber, String recipientBankIfsc,
             double amount, String currency, String atmId,
             String remarks) {
@@ -213,8 +221,11 @@ public class CardNetworkClient {
                     .setEncryptedPin(encryptedPin)
                     .setRecipientAccountNumber(recipientAccountNumber)
                     .setRecipientBankIfsc(recipientBankIfsc)
-                    .setAmount(amount)
-                    .setCurrency(currency)
+                    .setAmount(Amount.newBuilder()
+                            .setValue(amount)
+                            .setCurrency(currency)
+                            .build())
+
                     .setAtmId(atmId)
                     .setRequestId(requestId)
                     .setTimestamp(Instant.now().toEpochMilli())
@@ -224,7 +235,8 @@ public class CardNetworkClient {
             TransactionResponse response = cardNetworkStub.processFundTransfer(request);
 
             log.info("Fund transfer response - TxnId: {}, RequestId: {}, Success: {}, NetworkTxnId: {}, Code: {}",
-                    transactionId, requestId, response.getSuccess(), response.getTransactionId(),
+                    transactionId, requestId, response.getStatus() == TransactionStatus.APPROVED,
+                    response.getTransactionId(),
                     response.getResponseCode());
 
             return response;
@@ -322,7 +334,7 @@ public class CardNetworkClient {
     private String generateRequestId() {
         return "REQ-" + UUID.randomUUID().toString();
     }
-    
+
     /**
      * Hash CVV using SHA-256 for secure transmission.
      * 
@@ -333,7 +345,7 @@ public class CardNetworkClient {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(cvv.getBytes(StandardCharsets.UTF_8));
-            
+
             // Convert byte array to hex string
             StringBuilder hexString = new StringBuilder();
             for (byte b : hash) {

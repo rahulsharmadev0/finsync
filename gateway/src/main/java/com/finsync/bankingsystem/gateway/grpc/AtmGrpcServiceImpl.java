@@ -10,7 +10,22 @@ import com.finsync.bankingsystem.gateway.service.atm.AtmAuthService;
 import com.finsync.bankingsystem.gateway.service.atm.AtmTransactionService;
 
 // gRPC imports - generated from proto files
-import com.finsync.bankingsystem.gateway.grpc.atm.*;
+import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.BalanceRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.DepositRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.EndSessionResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.PinChangeRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
+import com.finsync.bankingsystem.gateway.grpc.atm.TransferRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.TransferResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.AtmServiceGrpc;
 
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -25,33 +40,36 @@ import java.util.stream.Collectors;
 
 /**
  * gRPC Service Implementation for ATM operations.
- * NEW FLOW: Implements single-step authentication with PIN validation per transaction.
- * UPDATED: Now uses MapStruct for DTO mapping and Bean Validation for validation.
+ * NEW FLOW: Implements single-step authentication with PIN validation per
+ * transaction.
+ * UPDATED: Now uses MapStruct for DTO mapping and Bean Validation for
+ * validation.
  * 
  * Flow:
  * 1. InitAuth - Validates card and creates session immediately
  * 2. Withdraw/Deposit/Transfer - Requires session_token + encrypted_pin
- * 3. GetBalance - Requires session_token + encrypted_pin  
+ * 3. GetBalance - Requires session_token + encrypted_pin
  * 4. ChangePin - Requires session_token + encrypted pins
  * 5. EndSession - Closes the session
  * 
- * All business logic remains in the service layer - this is purely a protocol adapter.
+ * All business logic remains in the service layer - this is purely a protocol
+ * adapter.
  */
 @Slf4j
 @GrpcService
 @RequiredArgsConstructor
 public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
-    
+
     private final AtmAuthService authService;
     private final AtmTransactionService transactionService;
     private final AtmSessionRepository sessionRepository;
     // Using static mapper methods now (AtmGrpcMapper)
-    private final Validator validator;   // Bean Validation validator
-    
+    private final Validator validator; // Bean Validation validator
+
     // ============================================================================
     // Authentication Operations
     // ============================================================================
-    
+
     /**
      * NEW FLOW: InitAuth now validates card AND creates session immediately.
      * Returns session_token and expiry timestamp for subsequent operations.
@@ -60,33 +78,33 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void initAuth(AuthInitRequest request, StreamObserver<AuthInitResponse> responseObserver) {
         try {
             log.info("gRPC InitAuth called: atmId={}, cardNumber=***{}",
-                request.getAtmId(),
-                maskCardNumber(request.getCardNumber()));
-            
+                    request.getAtmId(),
+                    maskCardNumber(request.getCardNumber()));
+
             // Convert gRPC request to DTO using manual mapper
             AuthInitDto.AuthInitRequestDto dtoRequest = AtmGrpcMapper.toDto(request);
-            
+
             // Validate DTO
             validateDto(dtoRequest);
-            
+
             // Call service logic - NEW: now creates session immediately
             var dtoResponse = authService.initAuth(dtoRequest, null);
-            
+
             // Convert DTO response to gRPC response using manual mapper
             AuthInitResponse response = AtmGrpcMapper.toGrpc(dtoResponse);
-            
-            log.info("InitAuth successful: sessionToken={}, expiresAt={}", 
-                dtoResponse.getSessionToken(), dtoResponse.getSessionExpiresAt());
-            
+
+            log.info("InitAuth successful: sessionToken={}, expiresAt={}",
+                    dtoResponse.getSessionToken(), dtoResponse.getSessionExpiresAt());
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
             log.error("InitAuth failed: atmId={}, error={}", request.getAtmId(), e.getMessage());
             responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
         }
     }
-    
+
     /**
      * EndSession - Closes the ATM session.
      * NEW FLOW: No longer requires atmId parameter.
@@ -95,32 +113,32 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void endSession(EndSessionRequest request, StreamObserver<EndSessionResponse> responseObserver) {
         try {
             log.info("gRPC EndSession called: sessionToken={}", request.getSessionToken());
-            
+
             // Call service logic - NEW: no atmId required
             authService.endSession(request.getSessionToken());
-            
+
             EndSessionResponse response = EndSessionResponse.newBuilder()
-                .setStatus(TransactionStatus.APPROVED)
-                .setMessage("Session ended successfully")
-                .build();
-            
+                    .setStatus(TransactionStatus.APPROVED)
+                    .setMessage("Session ended successfully")
+                    .build();
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
-            log.error("EndSession failed: sessionToken={}, error={}", 
-                request.getSessionToken(), e.getMessage());
+            log.error("EndSession failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
             responseObserver.onError(Status.INTERNAL
-                .withDescription(e.getMessage())
-                .withCause(e)
-                .asRuntimeException());
+                    .withDescription(e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
         }
     }
-    
+
     // ============================================================================
     // Transaction Operations
     // ============================================================================
-    
+
     /**
      * Withdraw - Process cash withdrawal.
      * NEW FLOW: Requires encrypted_pin on every transaction.
@@ -129,36 +147,36 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void withdraw(WithdrawRequest request, StreamObserver<WithdrawResponse> responseObserver) {
         try {
             log.info("gRPC Withdraw called: sessionToken={}, amount={}",
-                request.getSessionToken(), request.getAmount().getValue());
-            
+                    request.getSessionToken(), request.getAmount().getValue());
+
             // Extract atmId from session
             String atmId = getAtmIdFromSession(request.getSessionToken());
-            
+
             // Convert gRPC request to DTO using manual mapper
             var dtoRequest = AtmGrpcMapper.toWithdrawDto(request, atmId);
-            
+
             // Validate DTO
             validateDto(dtoRequest);
-            
+
             // Call service logic
             var dtoResponse = transactionService.withdraw(dtoRequest, request.getIdempotencyKey());
-            
+
             // Convert DTO response to gRPC response using manual mapper
             WithdrawResponse response = AtmGrpcMapper.toWithdrawGrpc(dtoResponse);
-            
-            log.info("Withdraw successful: txnId={}, amount={}", 
-                dtoResponse.getTransactionId(), dtoResponse.getAmount());
-            
+
+            log.info("Withdraw successful: txnId={}, amount={}",
+                    dtoResponse.getTransactionId(), dtoResponse.getAmount());
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
-            log.error("Withdraw failed: sessionToken={}, error={}", 
-                request.getSessionToken(), e.getMessage());
+            log.error("Withdraw failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
             responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
         }
     }
-    
+
     /**
      * Deposit - Process cash deposit.
      * NEW FLOW: Requires encrypted_pin on every transaction.
@@ -167,35 +185,35 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void deposit(DepositRequest request, StreamObserver<DepositResponse> responseObserver) {
         try {
             log.info("gRPC Deposit called: sessionToken={}, amount={}",
-                request.getSessionToken(), request.getAmount().getValue());
-            
+                    request.getSessionToken(), request.getAmount().getValue());
+
             String atmId = getAtmIdFromSession(request.getSessionToken());
-            
+
             // Convert gRPC request to DTO using manual mapper
             var dtoRequest = AtmGrpcMapper.toDepositDto(request, atmId);
-            
+
             // Validate DTO
             validateDto(dtoRequest);
-            
+
             // Call service logic
             var dtoResponse = transactionService.deposit(dtoRequest, request.getIdempotencyKey());
-            
+
             // Convert DTO response to gRPC response using manual mapper
             DepositResponse response = AtmGrpcMapper.toDepositGrpc(dtoResponse);
-            
-            log.info("Deposit successful: txnId={}, amount={}", 
-                dtoResponse.getTransactionId(), dtoResponse.getAmount());
-            
+
+            log.info("Deposit successful: txnId={}, amount={}",
+                    dtoResponse.getTransactionId(), dtoResponse.getAmount());
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
-            log.error("Deposit failed: sessionToken={}, error={}", 
-                request.getSessionToken(), e.getMessage());
+            log.error("Deposit failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
             responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
         }
     }
-    
+
     /**
      * Transfer - Process fund transfer.
      * NEW FLOW: Requires encrypted_pin on every transaction.
@@ -204,36 +222,36 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void transfer(TransferRequest request, StreamObserver<TransferResponse> responseObserver) {
         try {
             log.info("gRPC Transfer called: sessionToken={}, recipient={}, amount={}",
-                request.getSessionToken(), request.getRecipientAccountNumber(),
-                request.getAmount().getValue());
-            
+                    request.getSessionToken(), request.getRecipientAccountNumber(),
+                    request.getAmount().getValue());
+
             String atmId = getAtmIdFromSession(request.getSessionToken());
-            
+
             // Convert gRPC request to DTO using manual mapper
             var dtoRequest = AtmGrpcMapper.toTransferDto(request, atmId);
-            
+
             // Validate DTO
             validateDto(dtoRequest);
-            
+
             // Call service logic
             var dtoResponse = transactionService.transfer(dtoRequest, request.getIdempotencyKey());
-            
+
             // Convert DTO response to gRPC response using manual mapper
             TransferResponse response = AtmGrpcMapper.toTransferGrpc(dtoResponse);
-            
-            log.info("Transfer successful: txnId={}, amount={}", 
-                dtoResponse.getTransactionId(), dtoResponse.getAmount());
-            
+
+            log.info("Transfer successful: txnId={}, amount={}",
+                    dtoResponse.getTransactionId(), dtoResponse.getAmount());
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
-            log.error("Transfer failed: sessionToken={}, error={}", 
-                request.getSessionToken(), e.getMessage());
+            log.error("Transfer failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
             responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
         }
     }
-    
+
     /**
      * GetBalance - Retrieve account balance.
      * NEW FLOW: Now requires encrypted_pin for security.
@@ -242,40 +260,38 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void getBalance(BalanceRequest request, StreamObserver<BalanceResponse> responseObserver) {
         try {
             log.info("gRPC GetBalance called: sessionToken={}", request.getSessionToken());
-            
+
             String atmId = getAtmIdFromSession(request.getSessionToken());
-            
+
             // Call service logic - NEW: requires encrypted_pin
-            com.finsync.bankingsystem.gateway.dto.BalanceResponseDto dtoResponse =
-                transactionService.getBalance(
-                    request.getSessionToken(), 
+            com.finsync.bankingsystem.gateway.dto.BalanceResponseDto dtoResponse = transactionService.getBalance(
+                    request.getSessionToken(),
                     atmId,
-                    request.getEncryptedPin()
-                );
-            
+                    request.getEncryptedPin());
+
             // Convert DTO response to gRPC response using manual mapper
             BalanceResponse response = AtmGrpcMapper.toBalanceGrpc(dtoResponse);
-            
-            log.info("GetBalance successful: accountNumber={}, balance={}", 
-                dtoResponse.getAccountNumber(), dtoResponse.getBalance());
-            
+
+            log.info("GetBalance successful: accountNumber={}, balance={}",
+                    dtoResponse.getAccountNumber(), dtoResponse.getBalance());
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
-            log.error("GetBalance failed: sessionToken={}, error={}", 
-                request.getSessionToken(), e.getMessage());
-            
+            log.error("GetBalance failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
+
             if (e.getMessage() != null && e.getMessage().contains("SESSION_EXPIRED")) {
                 responseObserver.onError(Status.UNAUTHENTICATED
-                    .withDescription(e.getMessage())
-                    .asRuntimeException());
+                        .withDescription(e.getMessage())
+                        .asRuntimeException());
             } else {
                 responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
             }
         }
     }
-    
+
     /**
      * ChangePin - Change ATM PIN.
      * NEW FLOW: Uses encrypted_old_pin and encrypted_new_pin.
@@ -284,57 +300,57 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
     public void changePin(PinChangeRequest request, StreamObserver<PinChangeResponse> responseObserver) {
         try {
             log.info("gRPC ChangePin called: sessionToken={}", request.getSessionToken());
-            
+
             String atmId = getAtmIdFromSession(request.getSessionToken());
-            
+
             // Convert gRPC request to DTO using manual mapper
             var dtoRequest = AtmGrpcMapper.toPinChangeDto(request, atmId);
-            
+
             // Validate DTO
             validateDto(dtoRequest);
-            
+
             // Call service logic
             var dtoResponse = transactionService.changePIN(dtoRequest);
-            
+
             // Convert DTO response to gRPC response using manual mapper
             PinChangeResponse response = AtmGrpcMapper.toPinChangeGrpc(dtoResponse);
-            
+
             log.info("ChangePin successful");
-            
+
             responseObserver.onNext(response);
             responseObserver.onCompleted();
-            
+
         } catch (Exception e) {
-            log.error("ChangePin failed: sessionToken={}, error={}", 
-                request.getSessionToken(), e.getMessage());
-            
-            if (e.getMessage() != null && 
-                (e.getMessage().contains("SESSION_EXPIRED") || 
-                 e.getMessage().contains("INCORRECT") ||
-                 e.getMessage().contains("PIN"))) {
+            log.error("ChangePin failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
+
+            if (e.getMessage() != null &&
+                    (e.getMessage().contains("SESSION_EXPIRED") ||
+                            e.getMessage().contains("INCORRECT") ||
+                            e.getMessage().contains("PIN"))) {
                 responseObserver.onError(Status.UNAUTHENTICATED
-                    .withDescription(e.getMessage())
-                    .asRuntimeException());
+                        .withDescription(e.getMessage())
+                        .asRuntimeException());
             } else {
                 responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
             }
         }
     }
-    
+
     // ============================================================================
     // Helper Methods
     // ============================================================================
-    
+
     /**
      * Extract ATM ID from session.
      * NEW: atmId is no longer passed in request, retrieved from session instead.
      */
     private String getAtmIdFromSession(String sessionToken) {
         AtmSession session = sessionRepository.findBySessionId(sessionToken)
-            .orElseThrow(() -> new RuntimeException("SESSION_EXPIRED"));
+                .orElseThrow(() -> new RuntimeException("SESSION_EXPIRED"));
         return session.getAtmId();
     }
-    
+
     /**
      * Validate DTO using Bean Validation.
      * Throws jakarta.validation.ConstraintViolationException if validation fails.
@@ -343,19 +359,20 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
         Set<ConstraintViolation<T>> violations = validator.validate(dto);
         if (!violations.isEmpty()) {
             String errorMsg = violations.stream()
-                .map(v -> v.getPropertyPath() + ": " + v.getMessage())
-                .collect(Collectors.joining(", "));
+                    .map(v -> v.getPropertyPath() + ": " + v.getMessage())
+                    .collect(Collectors.joining(", "));
             throw new jakarta.validation.ConstraintViolationException(
-                "Validation failed: " + errorMsg, violations);
+                    "Validation failed: " + errorMsg, violations);
         }
     }
-    
+
     /**
-     * Map exception to appropriate gRPC Status with enhanced custom exception handling.
+     * Map exception to appropriate gRPC Status with enhanced custom exception
+     * handling.
      * Now uses specific exception types instead of parsing error messages.
      */
     private Status mapExceptionToGrpcStatus(Exception e) {
-        
+
         // Handle custom ATM exceptions
         if (e instanceof AtmException) {
             if (e instanceof CardNotFoundException) {
@@ -376,31 +393,31 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             // Default for other AtmException
             return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
         }
-        
+
         // Fallback for other exceptions
         String message = e.getMessage();
-        
+
         if (message == null) {
             return Status.INTERNAL.withDescription("Internal server error").withCause(e);
         }
-        
+
         // Handle Bean Validation errors
         if (e instanceof jakarta.validation.ConstraintViolationException) {
             return Status.INVALID_ARGUMENT
-                .withDescription("Validation failed: " + message)
-                .withCause(e);
+                    .withDescription("Validation failed: " + message)
+                    .withCause(e);
         }
-        
+
         // Handle validation errors from ValidatorSuite (legacy)
         if (e instanceof com.rahulsharmadev.validatorsuite.core.ValidationException) {
             return Status.INVALID_ARGUMENT
-                .withDescription("Validation failed: " + message)
-                .withCause(e);
+                    .withDescription("Validation failed: " + message)
+                    .withCause(e);
         }
-        
+
         return Status.INTERNAL.withDescription(message).withCause(e);
     }
-    
+
     /**
      * Mask card number for logging.
      */

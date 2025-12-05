@@ -111,9 +111,20 @@ message FundTransferRequest {
   string transaction_id = 10; // Pre-generated transaction ID from initiating bank - Card Network will use this ID
 }
 
+// Transaction Status Enum (matches atm_service.proto)
+enum TransactionStatus {
+  TRANSACTION_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  APPROVED = 2;
+  DECLINED = 3;
+  FAILED = 4;
+  REVERSED = 5;
+  FLAGGED = 6;
+}
+
 // Generic Transaction Response
 message TransactionResponse {
-  bool success = 1;
+  TransactionStatus status = 1;
   string transaction_id = 2;
   string response_code = 3;
   string response_message = 4;
@@ -141,7 +152,7 @@ message TransactionStatusRequest {
 // Transaction Status Response
 message TransactionStatusResponse {
   string transaction_id = 1;
-  string status = 2; // PENDING, SUCCESS, FAILED, REVERSED
+  TransactionStatus status = 2;
   string response_message = 3;
   int64 timestamp = 4;
   TransactionDetails details = 5;
@@ -210,4 +221,3 @@ message PinChangeResponse {
   string response_message = 3;
   string request_id = 4;
 }
-

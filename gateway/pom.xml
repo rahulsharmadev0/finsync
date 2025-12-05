@@ -33,7 +33,22 @@
 		<grpc.version>1.62.2</grpc.version>
 		<protobuf.version>3.25.3</protobuf.version>
 		<grpc-spring-boot-starter.version>3.1.0.RELEASE</grpc-spring-boot-starter.version>
+		<proto.classifier>${os.detected.classifier}</proto.classifier>
 	</properties>
+	<profiles>
+		<profile>
+			<id>apple-silicon</id>
+			<activation>
+				<os>
+					<family>mac</family>
+					<arch>aarch64</arch>
+				</os>
+			</activation>
+			<properties>
+				<proto.classifier>osx-x86_64</proto.classifier>
+			</properties>
+		</profile>
+	</profiles>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -180,10 +195,6 @@
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>3.14.0</version>
 				<configuration>
-					<!-- Use a forked javac process to avoid in-process javac/Lombok incompatibilities -->
-					<fork>true</fork>
-					<!-- Use system javac on PATH to avoid issues with spaces in JAVA_HOME path -->
-					<executable>javac</executable>
 					<source>${java.version}</source>
 					<target>${java.version}</target>
 					<compilerArgs>
@@ -196,8 +207,6 @@
 							<version>${lombok.version}</version>
 						</path>
 					</annotationProcessorPaths>
-					<!-- Disable incremental compilation to avoid argfile path quoting issues on macOS with spaces in paths -->
-					<useIncrementalCompilation>false</useIncrementalCompilation>
 				</configuration>
 			</plugin>
 			<!-- Protobuf Plugin -->
@@ -207,15 +216,10 @@
 				<version>0.6.1</version>
 				<configuration>
 					<protocArtifact>
-						com.google.protobuf:protoc:${protobuf.version}:exe:${os.detected.classifier}</protocArtifact>
+						com.google.protobuf:protoc:${protobuf.version}:exe:${proto.classifier}</protocArtifact>
 					<pluginId>grpc-java</pluginId>
 					<pluginArtifact>
-						io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${os.detected.classifier}</pluginArtifact>
-					<!-- Include other modules' proto directories so shared/imported protos are found when building this module alone -->
-					<protoSourceRoot>${project.basedir}/src/main/proto</protoSourceRoot>
-					<additionalProtoPathElements>
-						<additionalProtoPathElement>${project.basedir}/../card-network/src/main/proto</additionalProtoPathElement>
-					</additionalProtoPathElements>
+						io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${proto.classifier}</pluginArtifact>
 				</configuration>
 				<executions>
 					<execution>
@@ -239,7 +243,7 @@
 					</excludes>
 				</configuration>
 			</plugin>
-			<!-- Ensure generated protobuf sources are added to project source folders for IDEs -->
+			<!-- Ensure generated protobuf sources are added to project source folders -->
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>
 				<artifactId>build-helper-maven-plugin</artifactId>
