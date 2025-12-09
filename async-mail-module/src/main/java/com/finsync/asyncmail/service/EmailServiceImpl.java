@@ -72,4 +72,14 @@ public class EmailServiceImpl implements EmailService {
             throw new RuntimeException("Failed to prepare statement attachment", e);
         }
     }
+
+    @Override
+    public void sendTransactionAlert(String to, String transactionType, String amount, String balance, String details) {
+        String body = templateEngine.render("transaction-alert.html", Map.of(
+                "transactionType", transactionType,
+                "amount", amount,
+                "balance", balance,
+                "details", details));
+        reactor.submit(new MailEvent(to, "Transaction Alert: " + transactionType, body, null));
+    }
 }

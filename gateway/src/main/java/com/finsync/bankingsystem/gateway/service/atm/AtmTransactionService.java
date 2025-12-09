@@ -61,7 +61,10 @@ public class AtmTransactionService {
         private final ObjectMapper objectMapper;
         private final TransactionService transactionService;
         private final ExternalAuditEventRepository externalAuditEventRepository;
+
         private final HsmService hsmService; // HSM-based PIN verification
+        private final com.finsync.asyncmail.service.EmailService emailService;
+        private final CustomerRepository customerRepository;
 
         /**
          * Process cash withdrawal with idempotency.
@@ -180,6 +183,10 @@ public class AtmTransactionService {
                         // Persist idempotency success using created txn id and DTO response
                         storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                                         response.getTransactionId(), response);
+
+                        // ASYNC MAIL: Send alert
+                        sendTransactionEmail(card.getAccountId(), "WITHDRAWAL", request.getAmount(),
+                                        response.getSenderBalanceAfter(), "ATM Withdrawal at " + request.getAtmId());
 
                         return com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto.builder()
                                         .transactionId(response.getTransactionId())
@@ -403,6 +410,10 @@ public class AtmTransactionService {
                         // Persist idempotency success
                         storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                                         response.getTransactionId(), response);
+
+                        // ASYNC MAIL: Send alert
+                        sendTransactionEmail(card.getAccountId(), "DEPOSIT", request.getAmount(),
+                                        response.getReceiverBalanceAfter(), "ATM Deposit at " + request.getAtmId());
 
                         return com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto.builder()
                                         .transactionId(response.getTransactionId())
@@ -666,6 +677,15 @@ public class AtmTransactionService {
                                         .balanceAfter(transferResult.getSenderBalanceAfter())
                                         .message("Transfer successful (same bank)")
                                         .build();
+
+                        // ASYNC MAIL: Send alert to Sender
+                        sendTransactionEmail(senderAccountId, "TRANSFER_SENT", request.getAmount(),
+                                        transferResult.getSenderBalanceAfter(),
+                                        "Transfer to " + receiverAccount.getAccountNumber());
+                        // ASYNC MAIL: Send alert to Receiver
+                        sendTransactionEmail(receiverAccountId, "TRANSFER_RECEIVED", request.getAmount(),
+                                        transferResult.getReceiverBalanceAfter(),
+                                        "Transfer from " + senderAccount.getAccountNumber());
 
                         storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                                         transaction.getTransactionId(), response);
@@ -1272,6 +1292,27 @@ public class AtmTransactionService {
                         // Mark as failed in DB and cleanup Redis on error
                         handleTransactionFailure(atmId, idempotencyKey, e);
                         throw e;
+                }
+        }
+
+        private void sendTransactionEmail(String accountId, String type, BigDecimal amount, BigDecimal balance,
+                        String details) {
+                try {
+                        accountRepository.findById(accountId).ifPresent(account -> {
+                                customerRepository.findById(account.getCustomerId()).ifPresent(customer -> {
+                                        if (customer.getEmail() != null && !customer.getEmail().isBlank()) {
+                                                emailService.sendTransactionAlert(
+                                                                customer.getEmail(),
+                                                                type,
+                                                                amount + " INR",
+                                                                balance + " INR",
+                                                                details);
+                                        }
+                                });
+                        });
+                } catch (Exception e) {
+                        log.error("Failed to send transaction email alert: {}", e.getMessage());
+                        // Swallow exception - don't fail transaction because email failed
                 }
         }
 }

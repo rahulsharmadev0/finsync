@@ -10,9 +10,10 @@ public record MailConfig(
         String username,
         String password,
         boolean auth,
-        boolean startTls) {
+        boolean startTls,
+        boolean mock) {
     // Factory method for Gmail defaults
     public static MailConfig gmail(String username, String password) {
-        return new MailConfig("smtp.gmail.com", 587, username, password, true, true);
+        return new MailConfig("smtp.gmail.com", 587, username, password, true, true, false);
     }
 }

@@ -20,4 +20,6 @@ public interface EmailService {
     void sendCardBlocked(String to, String last4, String reason);
 
     void sendStatement(String to, byte[] pdf, String period);
+
+    void sendTransactionAlert(String to, String transactionType, String amount, String balance, String details);
 }
