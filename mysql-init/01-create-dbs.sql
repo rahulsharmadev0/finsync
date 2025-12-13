@@ -1,0 +1,4 @@
+-- 01-create-dbs.sql
+CREATE DATABASE IF NOT EXISTS sbi_db;
+CREATE DATABASE IF NOT EXISTS hdfc_db;
+CREATE DATABASE IF NOT EXISTS card_network_db;
