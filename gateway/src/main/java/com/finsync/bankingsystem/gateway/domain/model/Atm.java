@@ -22,11 +22,11 @@ import lombok.NoArgsConstructor;
  * ATM entity mapped to the `atm` table.
  * 
  * Represents an ATM machine with location, status, and capabilities.
+ * Address and GPS coordinates are normalized in separate `address` table.
  * 
  * Fields:
  * - atmId: Primary key (e.g., ATM-BLR-001).
- * - address: Physical address.
- * - geoCoordinates: GPS coordinates as string (latitude,longitude).
+ * - addressId: Foreign key reference to address table (includes GPS coordinates).
  * - ifscCode: IFSC code of the branch (null for offsite ATMs serving multiple banks).
  * - atmType: ONSITE (branch ATM) or OFFSITE (standalone).
  * - atmStatus: ONLINE, OFFLINE, MAINTENANCE, or OUT_OF_SERVICE.
@@ -41,6 +41,9 @@ import lombok.NoArgsConstructor;
  * - nextMaintenanceAt: Next scheduled maintenance.
  * - lastCashRefilledAt: Last cash refill timestamp.
  * - createdAt, updatedAt: Audit timestamps.
+ * 
+ * Related Tables:
+ * - address: ATM physical location and GPS coordinates (via addressId FK).
  * 
  * Operational Notes:
  * - ATM goes OFFLINE when cash balance is low.
@@ -66,16 +69,9 @@ public class Atm implements Persistable<String> {
 	@Transient
 	private boolean isNew = true;
 
-	// Location
-	@Column("address")
-	private String address;
-
-	// Latitude and Longitude split for better spatial handling
-	@Column("latitude")
-	private BigDecimal latitude;
-
-	@Column("longitude")
-	private BigDecimal longitude;
+	// Address (Foreign Key to address table)
+	@Column("address_id")
+	private String addressId;
 
 	// IFSC code (nullable for offsite ATMs)
 	@Column("ifsc_code")

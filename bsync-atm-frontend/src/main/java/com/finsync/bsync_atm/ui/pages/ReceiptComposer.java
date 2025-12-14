@@ -14,60 +14,63 @@ import org.zkoss.zul.Row;
 
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransferResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
 
 /**
- * Receipt page composer - displays transaction receipt after successful transaction.
+ * Receipt page composer - displays transaction receipt after successful
+ * transaction.
+ * Forces re-compile.
  */
 public class ReceiptComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
 
 	@Wire
 	private Label transactionTypeLabel;
-	
+
 	@Wire
 	private Label transactionIdLabel;
-	
+
 	@Wire
 	private Label dateTimeLabel;
-	
+
 	@Wire
 	private Label amountLabel;
-	
+
 	@Wire
 	private Label accountLabel;
-	
+
 	@Wire
 	private Label balanceLabel;
-	
+
 	@Wire
 	private Row accountRow;
-	
+
 	@Wire
 	private Row balanceRow;
-	
+
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
-		
+
 		// Check authentication
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 		if (!sessionManager.isAuthenticated()) {
 			Executions.sendRedirect("virtual-card-login.zul");
 			return;
 		}
-		
+
 		// Get last transaction
 		Object transaction = sessionManager.getLastTransaction();
-		
+
 		if (transaction == null) {
 			AtmMessageBox.show("No transaction found", "Error", AtmMessageBox.OK, AtmMessageBox.ERROR,
-				evt -> Executions.sendRedirect("main-menu.zul"));
+					evt -> Executions.sendRedirect("main-menu.zul"));
 			return;
 		}
-		
+
 		// Display transaction details based on type
 		if (transaction instanceof WithdrawResponse) {
 			displayWithdrawalReceipt((WithdrawResponse) transaction);
@@ -77,104 +80,103 @@ public class ReceiptComposer extends SelectorComposer<Component> {
 			displayTransferReceipt((TransferResponse) transaction);
 		}
 	}
-	
+
 	private void displayWithdrawalReceipt(WithdrawResponse response) {
 		if (transactionTypeLabel != null) {
 			transactionTypeLabel.setValue("Cash Withdrawal");
 		}
-		
+
 		if (transactionIdLabel != null) {
 			transactionIdLabel.setValue(response.getTransactionId());
 		}
-		
+
 		if (dateTimeLabel != null) {
 			dateTimeLabel.setValue(formatTimestamp(response.getTimestamp()));
 		}
-		
+
 		if (amountLabel != null && response.hasWithdrawnAmount()) {
-			amountLabel.setValue("₹ " + String.format("%.2f", response.getWithdrawnAmount().getValue()));
+			amountLabel.setValue(FormatUtil.formatAmount(response.getWithdrawnAmount().getValue()));
 		}
-		
+
 		if (accountLabel != null) {
 			accountLabel.setValue(response.getAccountNumber());
 		}
-		
+
 		if (balanceLabel != null && response.hasBalance()) {
-			balanceLabel.setValue("₹ " + String.format("%.2f", response.getBalance().getValue()));
+			balanceLabel.setValue(FormatUtil.formatAmount(response.getBalance().getValue()));
 		}
 	}
-	
+
 	private void displayDepositReceipt(DepositResponse response) {
 		if (transactionTypeLabel != null) {
 			transactionTypeLabel.setValue("Cash Deposit");
 		}
-		
+
 		if (transactionIdLabel != null) {
 			transactionIdLabel.setValue(response.getTransactionId());
 		}
-		
+
 		if (dateTimeLabel != null) {
 			dateTimeLabel.setValue(formatTimestamp(response.getTimestamp()));
 		}
-		
+
 		if (amountLabel != null && response.hasDepositAmount()) {
-			amountLabel.setValue("₹ " + String.format("%.2f", response.getDepositAmount().getValue()));
+			amountLabel.setValue(FormatUtil.formatAmount(response.getDepositAmount().getValue()));
 		}
-		
+
 		if (accountLabel != null) {
 			accountLabel.setValue(response.getAccountNumber());
 		}
-		
+
 		if (balanceLabel != null && response.hasBalance()) {
-			balanceLabel.setValue("₹ " + String.format("%.2f", response.getBalance().getValue()));
+			balanceLabel.setValue(FormatUtil.formatAmount(response.getBalance().getValue()));
 		}
 	}
-	
+
 	private void displayTransferReceipt(TransferResponse response) {
 		if (transactionTypeLabel != null) {
 			transactionTypeLabel.setValue("Fund Transfer");
 		}
-		
+
 		if (transactionIdLabel != null) {
 			transactionIdLabel.setValue(response.getTransactionId());
 		}
-		
+
 		if (dateTimeLabel != null) {
 			dateTimeLabel.setValue(formatTimestamp(response.getTimestamp()));
 		}
-		
+
 		if (amountLabel != null && response.hasTransferredAmount()) {
-			amountLabel.setValue("₹ " + String.format("%.2f", response.getTransferredAmount().getValue()));
+			amountLabel.setValue(FormatUtil.formatAmount(response.getTransferredAmount().getValue()));
 		}
-		
+
 		if (accountLabel != null) {
 			// For transfer, show both sender and recipient
 			accountLabel.setValue(
-				"From: " + response.getSenderAccount() + 
-				"\nTo: " + response.getRecipientAccount()
-			);
+					"From: " + response.getSenderAccount() +
+							"\nTo: " + response.getRecipientAccount());
 		}
-		
+
 		if (balanceLabel != null && response.hasBalance()) {
-			balanceLabel.setValue("₹ " + String.format("%.2f", response.getBalance().getValue()));
+			balanceLabel.setValue(FormatUtil.formatAmount(response.getBalance().getValue()));
 		}
 	}
-	
+
 	private String formatTimestamp(long timestamp) {
 		SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy, hh:mm:ss a");
 		return sdf.format(new Date(timestamp));
 	}
-	
+
 	@Listen("onClick = #printBtn")
 	public void onPrint(Event event) {
 		AtmMessageBox.showInfo("Print functionality will be available soon", "Info");
 	}
-	
+
 	@Listen("onClick = #doneBtn")
 	public void onDone(Event event) {
 		// Clear last transaction
 		AtmSessionManager.getInstance().setLastTransaction(null);
-		
+
 		// Redirect to main menu
 		Executions.sendRedirect("main-menu.zul");
 	}

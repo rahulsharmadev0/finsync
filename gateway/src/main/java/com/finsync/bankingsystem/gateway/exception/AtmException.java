@@ -3,97 +3,55 @@ package com.finsync.bankingsystem.gateway.exception;
 import org.springframework.http.HttpStatus;
 
 /**
- * Base exception for all ATM-related operations.
- * Implements ApiException directly for type-safe error handling.
+ * ATM-related exceptions.
  */
-public class AtmException extends RuntimeException {
-    public AtmException(HttpStatus httpStatus, String message) {
-        super(message);
+public enum AtmException implements ApiException {
+
+    // 503 Service Unavailable
+    ATM_OUT_OF_CASH(HttpStatus.SERVICE_UNAVAILABLE, "Insufficient cash in ATM"),
+    SERVICE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "ATM service unavailable"),
+
+    // 403 Forbidden
+    CARD_BLOCKED(HttpStatus.FORBIDDEN, "Card is blocked"),
+    ATM_LOCKED(HttpStatus.FORBIDDEN, "ATM is locked"),
+
+    // 404 Not Found
+    CARD_NOT_FOUND(HttpStatus.NOT_FOUND, "Card not found"),
+
+    // 402 Payment Required
+    INSUFFICIENT_FUNDS(HttpStatus.PAYMENT_REQUIRED, "Insufficient funds"),
+
+    // 401 Unauthorized
+    INVALID_PIN(HttpStatus.UNAUTHORIZED, "Invalid PIN"),
+    SESSION_EXPIRED(HttpStatus.UNAUTHORIZED, "Session has expired"),
+
+    // 500 Internal Server Error
+    ATM_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "ATM error occurred"),
+
+    // 400 Bad Request
+    TRANSACTION_FAILED(HttpStatus.BAD_REQUEST, "Transaction failed"),
+    INVALID_AMOUNT(HttpStatus.BAD_REQUEST, "Invalid amount");
+
+    private final HttpStatus status;
+    private final String message;
+
+    AtmException(HttpStatus status, String message) {
+        this.status = status;
+        this.message = message;
     }
 
-    public AtmException(HttpStatus httpStatus, String message, Throwable cause) {
-        super(message, cause);
+    @Override
+    public HttpStatus getHttpStatus() {
+        return status;
     }
 
-    //--------------------------------------------------------------
-    // Nested Exceptions
-    //--------------------------------------------------------------
-
-    /**
-     * Thrown when an ATM does not have sufficient cash.
-     */
-    public static class AtmOutOfCashException extends AtmException {
-        public AtmOutOfCashException() {
-            super(HttpStatus.SERVICE_UNAVAILABLE, "Insufficient cash in ATM");
-        }
-        
-        public AtmOutOfCashException(String customMessage) {
-            super(HttpStatus.SERVICE_UNAVAILABLE, customMessage);
-        }
+    @Override
+    public String getMessage() {
+        return message;
     }
 
-    /**
-     * Thrown when a card is blocked.
-     */
-    public static class CardBlockedException extends AtmException {
-        public CardBlockedException() {
-            super(HttpStatus.FORBIDDEN, "Card is blocked");
-        }
-        
-        public CardBlockedException(String customMessage) {
-            super(HttpStatus.FORBIDDEN, customMessage);
-        }
-    }
-
-    /**
-     * Thrown when a card is not found.
-     */
-    public static class CardNotFoundException extends AtmException {
-        public CardNotFoundException() {
-            super(HttpStatus.NOT_FOUND, "Card not found");
-        }
-        
-        public CardNotFoundException(String customMessage) {
-            super(HttpStatus.NOT_FOUND, customMessage);
-        }
-    }
-
-    /**
-     * Thrown when an account has insufficient funds for a transaction.
-     */
-    public static class InsufficientFundsException extends AtmException {
-        public InsufficientFundsException() {
-            super(HttpStatus.PAYMENT_REQUIRED, "Insufficient funds");
-        }
-        
-        public InsufficientFundsException(String customMessage) {
-            super(HttpStatus.PAYMENT_REQUIRED, customMessage);
-        }
-    }
-
-    /**
-     * Thrown when an invalid PIN is provided.
-     */
-    public static class InvalidPinException extends AtmException {
-        public InvalidPinException() {
-            super(HttpStatus.UNAUTHORIZED, "Invalid PIN");
-        }
-        
-        public InvalidPinException(String customMessage) {
-            super(HttpStatus.UNAUTHORIZED, customMessage);
-        }
-    }
-
-    /**
-     * Thrown when an ATM session has expired.
-     */
-    public static class SessionExpiredException extends AtmException {
-        public SessionExpiredException() {
-            super(HttpStatus.UNAUTHORIZED, "Session has expired");
-        }
-        
-        public SessionExpiredException(String customMessage) {
-            super(HttpStatus.UNAUTHORIZED, customMessage);
-        }
+    @Override
+    public int getCode() {
+        return status.value();
     }
 }

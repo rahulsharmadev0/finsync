@@ -31,14 +31,11 @@ import com.finsync.bankingsystem.gateway.domain.model.Account;
 @Service
 @RequiredArgsConstructor
 public class TransactionService {
-    
+
     private final TransactionRepository transactionRepository;
     private final com.finsync.bankingsystem.gateway.domain.repository.TransactionRepositoryCustom transactionRepositoryCustom;
     private final AccountJdbcRepository accountJdbcRepository;
     private final AccountRepository accountRepository;
-    
-
-
 
     /**
      * Get transaction by ID.
@@ -50,19 +47,19 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public TransactionResponseDto getTransactionById(String transactionId) {
         log.info("Fetching transaction: {}", transactionId);
-        
+
         if (transactionId == null || transactionId.isBlank()) {
             throw new RuntimeException(TransactionException.INVALID_TRANSACTION_ID.getMessage());
         }
-        
+
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new RuntimeException(TransactionException.TRANSACTION_NOT_FOUND.getMessage()));
-        
+
         log.info("Transaction found: {} with status: {}", transactionId, transaction.getTransactionStatus());
-        
+
         return TransactionResponseDto.fromEntity(transaction);
     }
-    
+
     /**
      * Get transaction status by ID.
      * 
@@ -73,19 +70,19 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public TransactionStatusResponseDto getTransactionStatus(String transactionId) {
         log.info("Fetching transaction status: {}", transactionId);
-        
+
         if (transactionId == null || transactionId.isBlank()) {
             throw new RuntimeException(TransactionException.INVALID_TRANSACTION_ID.getMessage());
         }
-        
+
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new RuntimeException(TransactionException.TRANSACTION_NOT_FOUND.getMessage()));
-        
+
         log.info("Transaction status: {} is {}", transactionId, transaction.getTransactionStatus());
-        
+
         return TransactionStatusResponseDto.fromEntity(transaction);
     }
-    
+
     /**
      * Get transaction history for an account.
      * Returns the last 50 transactions by default.
@@ -96,25 +93,25 @@ public class TransactionService {
     @Transactional(readOnly = true)
     public List<TransactionResponseDto> getTransactionHistory(String accountId) {
         log.info("Fetching transaction history for account: {}", accountId);
-        
+
         if (accountId == null || accountId.isBlank()) {
             throw new RuntimeException("Account ID is required");
         }
-        
+
         // Delegate to custom repository for data access
         List<Transaction> transactions = transactionRepositoryCustom.findByAccount(accountId, 50);
-        
+
         if (transactions.isEmpty()) {
             log.warn("No transactions found for account: {}", accountId);
         } else {
             log.info("Found {} transactions for account: {}", transactions.size(), accountId);
         }
-        
+
         return transactions.stream()
                 .map(TransactionResponseDto::fromEntity)
                 .toList();
     }
-    
+
     /**
      * Search transactions with multiple filters and pagination.
      * 
@@ -126,22 +123,22 @@ public class TransactionService {
     public com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponseDto> searchTransactions(
             TransactionSearchRequestDto searchRequest) {
         log.info("Searching transactions with criteria: {}", searchRequest);
-        
+
         // Validate search criteria
         validateSearchRequest(searchRequest);
-        
+
         // Delegate to custom repository for complex query
-        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<Transaction> paginatedResult = 
-                transactionRepositoryCustom.searchTransactions(searchRequest);
-        
+        com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<Transaction> paginatedResult = transactionRepositoryCustom
+                .searchTransactions(searchRequest);
+
         // Convert to DTOs
         List<TransactionResponseDto> responses = paginatedResult.getData().stream()
                 .map(TransactionResponseDto::fromEntity)
                 .toList();
-        
-        log.info("Found {} transactions out of {} total matching search criteria", 
+
+        log.info("Found {} transactions out of {} total matching search criteria",
                 responses.size(), paginatedResult.getTotalRecords());
-        
+
         // Return strongly-typed paginated response
         return com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse.<TransactionResponseDto>builder()
                 .data(responses)
@@ -151,7 +148,7 @@ public class TransactionService {
                 .totalPages(paginatedResult.getTotalPages())
                 .build();
     }
-    
+
     /**
      * Validate search request parameters.
      */
@@ -160,25 +157,25 @@ public class TransactionService {
         if (request.getSize() != null && (request.getSize() < 1 || request.getSize() > 100)) {
             throw new RuntimeException(TransactionException.INVALID_PAGE_SIZE.getMessage());
         }
-        
+
         // Validate page number
         if (request.getPage() != null && request.getPage() < 0) {
             throw new RuntimeException(TransactionException.INVALID_PAGE_NUMBER.getMessage());
         }
-        
+
         // Validate date range
         if (request.getStartDate() != null && request.getEndDate() != null) {
             if (request.getStartDate().isAfter(request.getEndDate())) {
                 throw new RuntimeException(TransactionException.INVALID_DATE_RANGE.getMessage());
             }
-            
+
             // Check if date range exceeds 1 year
             long daysBetween = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate());
             if (daysBetween > 365) {
                 throw new RuntimeException(TransactionException.DATE_RANGE_TOO_LARGE.getMessage());
             }
         }
-        
+
         // Validate amount range
         if (request.getMinAmount() != null && request.getMaxAmount() != null) {
             if (request.getMinAmount().compareTo(request.getMaxAmount()) > 0) {
@@ -188,13 +185,15 @@ public class TransactionService {
     }
 
     /**
-     * Create and persist a debit transaction (withdrawal-like) and update account balance atomically.
+     * Create and persist a debit transaction (withdrawal-like) and update account
+     * balance atomically.
      * Returns the created TransactionResponse.
      */
     @Transactional
     public TransactionResponseDto createDebitTransaction(String accountId, BigDecimal amount, String currency,
             Transaction.ChannelType channelType, String channelId, String remarks) {
-        log.info("Creating debit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount, channelType, channelId);
+        log.info("Creating debit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount,
+                channelType, channelId);
 
         if (accountId == null || accountId.isBlank()) {
             throw new RuntimeException("Account ID is required for debit");
@@ -239,12 +238,14 @@ public class TransactionService {
     }
 
     /**
-     * Create and persist a credit transaction (deposit-like) and update account balance atomically.
+     * Create and persist a credit transaction (deposit-like) and update account
+     * balance atomically.
      */
     @Transactional
     public TransactionResponseDto createCreditTransaction(String accountId, BigDecimal amount, String currency,
             Transaction.ChannelType channelType, String channelId, String remarks) {
-        log.info("Creating credit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount, channelType, channelId);
+        log.info("Creating credit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount,
+                channelType, channelId);
 
         if (accountId == null || accountId.isBlank()) {
             throw new RuntimeException("Account ID is required for credit");
@@ -282,5 +283,5 @@ public class TransactionService {
 
         return TransactionResponseDto.fromEntity(txn);
     }
-    
+
 }

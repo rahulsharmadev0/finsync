@@ -17,66 +17,68 @@ import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
 
 /**
- * Balance Inquiry page composer - displays account balance after PIN verification.
+ * Balance Inquiry page composer - displays account balance after PIN
+ * verification.
  */
 public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
 
 	@Wire
 	private Textbox pinBox;
-	
+
 	@Wire
 	private Numpad mainNumpad;
-	
+
 	@Wire
 	private Vbox pinInputSection;
-	
+
 	@Wire
 	private Vbox balanceDisplaySection;
-	
+
 	@Wire
 	private Label availableBalanceLabel;
-	
+
 	@Wire
 	private Label totalBalanceLabel;
-	
+
 	@Wire
 	private Label holdAmountLabel;
-	
+
 	@Wire
 	private Label accountTypeLabel;
-	
+
 	@Wire
 	private Label accountNumberLabel;
-	
+
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
-		
+
 		// Check authentication
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 		if (!sessionManager.isAuthenticated()) {
 			Executions.sendRedirect("virtual-card-login.zul");
 			return;
 		}
-		
+
 		// Set initial numpad target
 		if (mainNumpad != null) {
 			mainNumpad.setDynamicProperty("targetId", "pinBox");
 		}
 	}
-	
+
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinBoxActivate(Event event) {
 		if (mainNumpad != null) {
 			mainNumpad.setDynamicProperty("targetId", "pinBox");
 		}
 	}
-	
+
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
 		String value = pinBox.getValue();
@@ -86,45 +88,45 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 		}
 		pinBox.setValue(digitsOnly);
 	}
-	
+
 	@Listen("onClick = #checkBalanceBtn")
 	public void onCheckBalance(Event event) {
 		String pin = pinBox.getValue();
-		
+
 		// Validate PIN
 		if (pin.isEmpty() || pin.length() != 4) {
 			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
 			return;
 		}
-		
+
 		// Process balance inquiry
 		fetchBalance(pin);
 	}
-	
+
 	private void fetchBalance(String pin) {
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		
+
 		try {
 			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-			
+
 			// Encrypt PIN
 			String encryptedPin = PinEncryptionService.encryptPin(pin);
-			
+
 			// Create balance request
 			BalanceRequest request = BalanceRequest.newBuilder()
-				.setSessionToken(sessionManager.getSessionToken())
-				.setEncryptedPin(encryptedPin)
-				.build();
-			
+					.setSessionToken(sessionManager.getSessionToken())
+					.setEncryptedPin(encryptedPin)
+					.build();
+
 			// Call Gateway API
 			BalanceResponse response = client.getBalance(request);
-			
+
 			// Display balance information
 			displayBalance(response);
-			
+
 			// Clear PIN
 			pinBox.setValue("");
-			
+
 		} catch (AuthenticationException e) {
 			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
@@ -134,44 +136,46 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 			e.printStackTrace();
 		}
 	}
-	
+
 	private void displayBalance(BalanceResponse response) {
 		// Update balance labels
 		if (availableBalanceLabel != null && response.hasAvailableBalance()) {
-			availableBalanceLabel.setValue("₹ " + String.format("%.2f", response.getAvailableBalance().getValue()));
+			double amount = response.getAvailableBalance().getValue();
+			AtmSessionManager.getInstance().setCachedBalance(amount); // Cache the balance
+			availableBalanceLabel.setValue(FormatUtil.formatAmount(amount));
 		}
-		
+
 		if (totalBalanceLabel != null && response.hasTotalBalance()) {
-			totalBalanceLabel.setValue("₹ " + String.format("%.2f", response.getTotalBalance().getValue()));
+			totalBalanceLabel.setValue(FormatUtil.formatAmount(response.getTotalBalance().getValue()));
 		}
-		
+
 		if (holdAmountLabel != null && response.hasHoldAmount()) {
 			holdAmountLabel.setValue("₹ " + String.format("%.2f", response.getHoldAmount().getValue()));
 		}
-		
+
 		if (accountTypeLabel != null) {
 			accountTypeLabel.setValue(response.getAccountType().name());
 		}
-		
+
 		if (accountNumberLabel != null) {
 			accountNumberLabel.setValue(response.getAccountNumber());
 		}
-		
+
 		// Hide PIN input section and show balance display section
 		if (pinInputSection != null) {
 			pinInputSection.setVisible(false);
 		}
-		
+
 		if (balanceDisplaySection != null) {
 			balanceDisplaySection.setVisible(true);
 		}
 	}
-	
+
 	@Listen("onClick = #doneBtn")
 	public void onDone(Event event) {
 		Executions.sendRedirect("main-menu.zul");
 	}
-	
+
 	@Listen("onClick = #backBtn")
 	public void onBack(Event event) {
 		Executions.sendRedirect("main-menu.zul");

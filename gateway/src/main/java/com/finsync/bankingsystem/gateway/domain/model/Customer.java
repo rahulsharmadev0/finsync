@@ -19,8 +19,9 @@ import lombok.NoArgsConstructor;
 /**
  * Customer entity mapped to the `customer` table.
  * 
- * Represents a bank customer with personal, contact, address, and KYC
- * information.
+ * Represents a bank customer with personal information and contact details.
+ * Address is normalized in separate `address` table.
+ * KYC/verification is handled by `identity_verification` table.
  * 
  * Fields:
  * - customerId: Primary key (UUID).
@@ -30,17 +31,17 @@ import lombok.NoArgsConstructor;
  * - gender: MALE, FEMALE, or OTHER.
  * - email: Unique email address.
  * - phone: Unique phone number.
- * - address, city, state, postalCode, country: Address details.
- * - kycStatus: KYC verification status (PENDING, APPROVED, REJECTED,
- * INCOMPLETE).
- * - kycApprovedDate: KYC approval timestamp.
- * - kycDocumentType: Document type used (AADHAAR, PAN, PASSPORT, etc.).
- * - kycDocumentNumber: Document number (sensitive - encrypted in production).
+ * - addressId: Foreign key reference to address table (optional during registration).
  * - customerStatus: Account status (ACTIVE, INACTIVE, SUSPENDED, CLOSED).
  * - createdAt, updatedAt: Audit timestamps.
  * 
- * Uses Spring Data JDBC with nested static enums (Gender, KycStatus,
- * CustomerStatus).
+ * Related Tables:
+ * - address: Customer's address details (via addressId FK).
+ * - identity_verification: Customer's KYC and verification records (polymorphic relationship).
+ * 
+ * Uses Spring Data JDBC with nested static enums (Gender, CustomerStatus).
+ * 
+ * Note: KycStatus enum removed - use IdentityVerification.VerificationStatus instead.
  */
 @Data
 @Builder
@@ -79,35 +80,9 @@ public class Customer implements Persistable<String> {
 	@Column("phone")
 	private String phone;
 
-	// Address Information
-	@Column("address")
-	private String address;
-
-	@Column("city")
-	private String city;
-
-	@Column("state")
-	private String state;
-
-	@Column("postal_code")
-	private String postalCode;
-
-	@Column("country")
-	private String country;
-
-	// KYC Information
-	@Column("kyc_status")
-	@Builder.Default
-	private KycStatus kycStatus = KycStatus.PENDING;
-
-	@Column("kyc_approved_date")
-	private LocalDateTime kycApprovedDate;
-
-	@Column("kyc_document_type")
-	private String kycDocumentType;
-
-	@Column("kyc_document_number")
-	private String kycDocumentNumber;
+	// Address (Foreign Key to address table)
+	@Column("address_id")
+	private String addressId;
 
 	// Customer Status
 	@Column("customer_status")
@@ -128,12 +103,18 @@ public class Customer implements Persistable<String> {
 		MALE, FEMALE, OTHER
 	}
 
-	public static enum KycStatus {
-		PENDING, APPROVED, REJECTED, INCOMPLETE
-	}
-
 	public static enum CustomerStatus {
 		ACTIVE, INACTIVE, SUSPENDED, CLOSED
+	}
+	
+	/**
+	 * @deprecated Use IdentityVerification.VerificationStatus instead.
+	 * This enum is kept for backwards compatibility during migration.
+	 * Will be removed in future version.
+	 */
+	@Deprecated(since = "3.0", forRemoval = true)
+	public static enum KycStatus {
+		PENDING, APPROVED, REJECTED, INCOMPLETE
 	}
 
 	// Implement Persistable interface to control insert vs update

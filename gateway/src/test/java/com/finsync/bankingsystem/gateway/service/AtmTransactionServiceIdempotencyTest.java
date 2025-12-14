@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -24,12 +25,14 @@ import java.util.concurrent.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Integration tests for AtmTransactionService focusing on idempotency guarantees.
+ * Integration tests for AtmTransactionService focusing on idempotency
+ * guarantees.
  * Tests the complete flow from service layer through repositories.
  */
 @SpringBootTest
 @ActiveProfiles("test")
-class AtmTransactionServiceIdempotencyTest {
+@Transactional
+public class AtmTransactionServiceIdempotencyTest {
 
     @Autowired
     private AtmTransactionService transactionService;
@@ -48,6 +51,9 @@ class AtmTransactionServiceIdempotencyTest {
 
     @Autowired
     private AtmRepository atmRepository;
+
+    @Autowired
+    private AddressRepository addressRepository;
 
     @Autowired
     private AtmSessionRepository sessionRepository;
@@ -82,7 +88,6 @@ class AtmTransactionServiceIdempotencyTest {
                 .email("test@example.com")
                 .phone("1234567890")
                 .customerStatus(Customer.CustomerStatus.ACTIVE)
-                .kycStatus(Customer.KycStatus.APPROVED)
                 .build();
         customerRepository.save(customer);
 
@@ -115,11 +120,25 @@ class AtmTransactionServiceIdempotencyTest {
                 .build();
         cardRepository.save(card);
 
-        // Create test ATM
+        // Create test ATM with Address
         testAtmId = "TEST-ATM-" + UUID.randomUUID();
+
+        // Create Address for ATM
+        String testAddressId = "TEST-ADDR-" + UUID.randomUUID();
+        Address address = Address.builder()
+                .addressId(testAddressId)
+                .addressLine1("Test ATM Location")
+                .city("Test City")
+                .state("Test State")
+                .postalCode("000000")
+                .country("India")
+                .isVerified(true)
+                .build();
+        addressRepository.save(address);
+
         Atm atm = Atm.builder()
                 .atmId(testAtmId)
-                .address("Test ATM Location")
+                .addressId(testAddressId)
                 .atmType(Atm.AtmType.OFFSITE)
                 .atmStatus(Atm.AtmStatus.ONLINE)
                 .currentCashBalance(new BigDecimal("500000.00"))
@@ -151,7 +170,7 @@ class AtmTransactionServiceIdempotencyTest {
             // Clean in reverse order of dependencies
             jdbcTemplate.execute("DELETE FROM idempotency_record WHERE atm_id LIKE 'TEST-%'");
             jdbcTemplate.execute("DELETE FROM transaction WHERE channel_id LIKE 'TEST-%'");
-            
+
             // Clean sessions - Note: AtmSessionRepository stores in Redis, not DB
             // We'll handle cleanup differently
             jdbcTemplate.execute("DELETE FROM atm WHERE atm_id LIKE 'TEST-%'");
@@ -227,7 +246,7 @@ class AtmTransactionServiceIdempotencyTest {
                     return transactionService.withdraw(request, idempotencyKey);
                 } catch (RuntimeException e) {
                     // Expected for concurrent requests
-                    if (e.getMessage().contains("REQUEST_IN_PROGRESS")) {
+                    if (e.getMessage().contains("Concurrent request in progress")) {
                         return null;
                     }
                     throw e;
@@ -317,8 +336,9 @@ class AtmTransactionServiceIdempotencyTest {
         });
 
         // Then
-        assertTrue(exception.getMessage().contains("Insufficient balance") ||
-                   exception.getMessage().contains("concurrent modification"));
+        assertTrue(exception.getMessage().contains("Insufficient cash") ||
+                exception.getMessage().contains("sufficient cash") ||
+                exception.getMessage().contains("concurrent modification"));
 
         // Verify failed record exists
         var failedRecord = idempotencyJdbcRepository.findByAtmIdAndKey(testAtmId, idempotencyKey);
@@ -326,7 +346,7 @@ class AtmTransactionServiceIdempotencyTest {
 
         // When - Retry with valid amount after adding funds
         accountJdbcRepository.incrementBalance(testAccountId, new BigDecimal("200000.00"));
-        
+
         // Need to cleanup failed record first
         if (failedRecord.isPresent() && "FAILED".equals(failedRecord.get().getStatus())) {
             idempotencyJdbcRepository.deleteByAtmIdAndKey(testAtmId, idempotencyKey);
@@ -402,14 +422,12 @@ class AtmTransactionServiceIdempotencyTest {
 
         // Manually expire the idempotency record
         jdbcTemplate.update(
-            "UPDATE idempotency_record SET expires_at = ? WHERE atm_id = ? AND idempotency_key = ?",
-            LocalDateTime.now().minusHours(1), testAtmId, idempotencyKey
-        );
+                "UPDATE idempotency_record SET expires_at = ? WHERE atm_id = ? AND idempotency_key = ?",
+                LocalDateTime.now().minusHours(1), testAtmId, idempotencyKey);
 
         // Simulate cleanup of expired records
         jdbcTemplate.execute(
-            "DELETE FROM idempotency_record WHERE expires_at < NOW()"
-        );
+                "DELETE FROM idempotency_record WHERE expires_at < NOW()");
 
         // When - New transaction with expired key
         WithdrawRequestDto newRequest = new WithdrawRequestDto();
@@ -428,7 +446,7 @@ class AtmTransactionServiceIdempotencyTest {
     void redisFailure_shouldStillWork_dbIsSourceOfTruth() {
         // Given - Simulate Redis failure by using invalid Redis connection
         // In real scenario, Redis would be down, but DB still works
-        
+
         String idempotencyKey = "TEST-REDIS-FAIL-" + UUID.randomUUID();
         WithdrawRequestDto request = new WithdrawRequestDto();
         request.setSessionToken(testSessionToken);

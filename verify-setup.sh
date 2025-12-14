@@ -76,7 +76,7 @@ fi
 if ! check_port 8082 "SBI HTTP"; then
     app_ports_ready=false
 fi
-if ! check_port 9092 "SBI gRPC"; then
+if ! check_port 9093 "SBI gRPC"; then
     app_ports_ready=false
 fi
 

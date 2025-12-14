@@ -2,13 +2,14 @@ package com.finsync.bankingsystem.gateway.service;
 
 import com.finsync.bankingsystem.gateway.domain.model.Account;
 import com.finsync.bankingsystem.gateway.domain.model.Customer;
+import com.finsync.bankingsystem.gateway.domain.model.IdentityVerification;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
+import com.finsync.bankingsystem.gateway.domain.repository.IdentityVerificationRepository;
 import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequestDto;
 import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequestDto;
 import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequestDto;
 import com.finsync.bankingsystem.gateway.exception.AccountException;
-import com.finsync.bankingsystem.gateway.exception.BusinessException;
 import com.finsync.bankingsystem.gateway.exception.CustomerException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class AccountService {
 
     private final AccountRepository accountRepository;
     private final CustomerRepository customerRepository;
+    private final IdentityVerificationRepository identityVerificationRepository;
 
     // Minimum balance requirements
     private static final BigDecimal SAVINGS_MIN_BALANCE = new BigDecimal("1000.00");
@@ -47,7 +49,7 @@ public class AccountService {
 
         // 1. Verify customer exists and is eligible
         Customer customer = customerRepository.findById(request.getCustomerId())
-                .orElseThrow(() -> new BusinessException(CustomerException.CUSTOMER_NOT_FOUND));
+                .orElseThrow(() -> CustomerException.CUSTOMER_NOT_FOUND.toException());
 
         validateCustomerEligibility(customer);
 
@@ -90,8 +92,7 @@ public class AccountService {
         log.info("Fetching account details: accountId={}", accountId);
 
         return accountRepository.findById(accountId)
-                .orElseThrow(() -> new BusinessException(AccountException.ACCOUNT_NOT_FOUND,
-                        Map.of("accountId", accountId)));
+                .orElseThrow(() -> AccountException.ACCOUNT_NOT_FOUND.toException("Account not found: " + accountId));
     }
 
     /**
@@ -103,14 +104,13 @@ public class AccountService {
 
         // 1. Fetch existing account
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new BusinessException(AccountException.ACCOUNT_NOT_FOUND,
-                        Map.of("accountId", accountId)));
+                .orElseThrow(() -> AccountException.ACCOUNT_NOT_FOUND.toException("Account not found: " + accountId));
 
         account.markPersisted();
 
         // 2. Validate account is not closed
         if (account.getAccountStatus() == Account.AccountStatus.CLOSED) {
-            throw new BusinessException(AccountException.ACCOUNT_ALREADY_CLOSED);
+            throw AccountException.ACCOUNT_ALREADY_CLOSED.toException();
         }
 
         // 3. Update fields
@@ -126,14 +126,14 @@ public class AccountService {
 
             // Prevent direct closure via update endpoint
             if (newStatus == Account.AccountStatus.CLOSED) {
-                throw new BusinessException(AccountException.ACCOUNT_UPDATE_FORBIDDEN,
+                throw AccountException.ACCOUNT_UPDATE_FORBIDDEN.toException(
                         "Use the close account endpoint to close an account");
             }
 
             // Validate status change reason for FROZEN/INACTIVE
             if ((newStatus == Account.AccountStatus.FROZEN || newStatus == Account.AccountStatus.INACTIVE)
                     && request.getStatusChangeReason() == null) {
-                throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA,
+                throw AccountException.INVALID_ACCOUNT_DATA.toException(
                         "Status change reason is required");
             }
 
@@ -163,8 +163,7 @@ public class AccountService {
 
         // 1. Fetch account
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new BusinessException(AccountException.ACCOUNT_NOT_FOUND,
-                        Map.of("accountId", accountId)));
+                .orElseThrow(() -> AccountException.ACCOUNT_NOT_FOUND.toException("Account not found: " + accountId));
         account.markPersisted();
 
         // 2. Validate account can be closed
@@ -173,17 +172,16 @@ public class AccountService {
         // 3. Check if balance needs to be transferred
         if (account.getBalance().compareTo(BigDecimal.ZERO) > 0) {
             if (request.getTransferToAccountId() == null) {
-                throw new BusinessException(AccountException.ACCOUNT_HAS_BALANCE,
+                throw AccountException.ACCOUNT_HAS_BALANCE.toException(
                         "Transfer remaining balance before closing account");
             }
 
             // Verify target account exists and is active
             Account targetAccount = accountRepository.findById(request.getTransferToAccountId())
-                    .orElseThrow(() -> new BusinessException(AccountException.ACCOUNT_NOT_FOUND,
-                            "Target account not found"));
+                    .orElseThrow(() -> AccountException.ACCOUNT_NOT_FOUND.toException("Target account not found"));
 
             if (targetAccount.getAccountStatus() != Account.AccountStatus.ACTIVE) {
-                throw new BusinessException(AccountException.ACCOUNT_NOT_ACTIVE,
+                throw AccountException.ACCOUNT_NOT_ACTIVE.toException(
                         "Target account is not active");
             }
 
@@ -212,8 +210,7 @@ public class AccountService {
 
         // Verify customer exists
         if (!customerRepository.existsById(customerId)) {
-            throw new BusinessException(CustomerException.CUSTOMER_NOT_FOUND,
-                    Map.of("customerId", customerId));
+            throw CustomerException.CUSTOMER_NOT_FOUND.toException("Customer not found: " + customerId);
         }
 
         return accountRepository.findByCustomerId(customerId);
@@ -222,15 +219,20 @@ public class AccountService {
     // ===== Validation Methods =====
 
     private void validateCustomerEligibility(Customer customer) {
-        // Check KYC status
-        if (customer.getKycStatus() != Customer.KycStatus.APPROVED) {
-            throw new BusinessException(CustomerException.KYC_NOT_APPROVED,
-                    "Customer KYC must be approved to open an account");
+        // Check KYC status via identity_verification table
+        boolean hasValidKYC = identityVerificationRepository.hasValidVerification(
+                IdentityVerification.EntityType.CUSTOMER,
+                customer.getCustomerId(),
+                IdentityVerification.VerificationType.KYC);
+
+        if (!hasValidKYC) {
+            throw CustomerException.KYC_NOT_APPROVED.toException(
+                    "Customer KYC must be verified to open an account");
         }
 
         // Check customer status
         if (customer.getCustomerStatus() != Customer.CustomerStatus.ACTIVE) {
-            throw new BusinessException(CustomerException.CUSTOMER_INACTIVE,
+            throw CustomerException.CUSTOMER_INACTIVE.toException(
                     "Customer account must be active");
         }
     }
@@ -243,29 +245,27 @@ public class AccountService {
         };
 
         if (initialDeposit.compareTo(minBalance) < 0) {
-            throw new BusinessException(AccountException.MINIMUM_BALANCE_REQUIRED,
-                    Map.of(
-                            "accountType", accountType.name(),
-                            "minimumBalance", minBalance,
-                            "providedDeposit", initialDeposit));
+            throw AccountException.MINIMUM_BALANCE_REQUIRED.toException(
+                    String.format("Minimum balance required: %s for %s account (provided: %s)",
+                            minBalance, accountType.name(), initialDeposit));
         }
     }
 
     private void validateAccountClosure(Account account, CloseAccountRequestDto request) {
         // Check if already closed
         if (account.getAccountStatus() == Account.AccountStatus.CLOSED) {
-            throw new BusinessException(AccountException.ACCOUNT_ALREADY_CLOSED);
+            throw AccountException.ACCOUNT_ALREADY_CLOSED.toException();
         }
 
         // Check for customer acknowledgement
         if (request.getCustomerAcknowledgement() == null || !request.getCustomerAcknowledgement()) {
-            throw new BusinessException(AccountException.ACCOUNT_CLOSURE_FORBIDDEN,
+            throw AccountException.ACCOUNT_CLOSURE_FORBIDDEN.toException(
                     "Customer acknowledgement required for account closure");
         }
 
         // Check reason is provided
         if (request.getReason() == null || request.getReason().isBlank()) {
-            throw new BusinessException(AccountException.INVALID_ACCOUNT_DATA,
+            throw AccountException.INVALID_ACCOUNT_DATA.toException(
                     "Reason for closure is required");
         }
 

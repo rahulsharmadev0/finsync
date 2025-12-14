@@ -8,7 +8,6 @@
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/pages/FundTransferComposer.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/logic/util/JsonUtil.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/PinChangeRequest.java
-/Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/pages/VirtualCardLoginOtpComposer.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/logic/service/HsmService.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/TransactionStatus.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/CardType.java

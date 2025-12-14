@@ -1,4 +1,5 @@
 package com.finsync.bankingsystem.gateway.service;
+
 import com.banking.hsm.HsmModule;
 import com.finsync.bankingsystem.gateway.config.HsmConfig;
 import com.finsync.bankingsystem.gateway.exception.CardException;
@@ -20,7 +21,8 @@ import java.util.Arrays;
  * 
  * Key Management:
  * - Card PINs: Encrypted with masterKey + AAD (card_number|key_version)
- * - ATM Transaction PINs: Encrypted with masterTransactionDemoKey + AAD (atm_id)
+ * - ATM Transaction PINs: Encrypted with masterTransactionDemoKey + AAD
+ * (atm_id)
  * 
  * Security Features:
  * - PINs handled as char[] (wiped after use)
@@ -40,7 +42,7 @@ public class HsmService {
     /**
      * Encrypt PIN for card storage (used during card issuance).
      * 
-     * @param pin PIN as char array (will be wiped by HsmModule)
+     * @param pin        PIN as char array (will be wiped by HsmModule)
      * @param cardNumber Card number for AAD binding
      * @param keyVersion Key version for AAD binding
      * @return Base64-encoded encrypted PIN block (IV||ciphertext)
@@ -49,31 +51,31 @@ public class HsmService {
         try {
             byte[] aad = buildCardAad(cardNumber, keyVersion);
             String encrypted = HsmModule.encryptPINBlock(hsmConfig.getMasterKey(), pin, aad);
-            log.debug("PIN encrypted for card: ***{}, keyVersion: {}", 
-                maskCardNumber(cardNumber), keyVersion);
+            log.debug("PIN encrypted for card: ***{}, keyVersion: {}",
+                    maskCardNumber(cardNumber), keyVersion);
             return encrypted;
         } catch (Exception e) {
             log.error("Failed to encrypt PIN for card storage", e);
-            throw new CardException.PinEncryptionFailedException();
+            throw CardException.PIN_ENCRYPTION_FAILED.toException();
         }
     }
 
     /**
      * Verify PIN against stored encrypted PIN (used during authentication).
      * 
-     * @param inputPin User-entered PIN (will be wiped by HsmModule)
+     * @param inputPin           User-entered PIN (will be wiped by HsmModule)
      * @param storedEncryptedPin Encrypted PIN from database (Base64 string)
-     * @param cardNumber Card number for AAD binding
-     * @param keyVersion Key version for AAD binding
+     * @param cardNumber         Card number for AAD binding
+     * @param keyVersion         Key version for AAD binding
      * @return true if PIN matches
      */
-    public boolean verifyPinForCard(char[] inputPin, String storedEncryptedPin, 
-                                     String cardNumber, int keyVersion) {
+    public boolean verifyPinForCard(char[] inputPin, String storedEncryptedPin,
+            String cardNumber, int keyVersion) {
         try {
             byte[] aad = buildCardAad(cardNumber, keyVersion);
             boolean valid = HsmModule.verifyPIN(hsmConfig.getMasterKey(), inputPin, storedEncryptedPin, aad);
-            log.debug("PIN verification for card: ***{} - result: {}", 
-                maskCardNumber(cardNumber), valid);
+            log.debug("PIN verification for card: ***{} - result: {}",
+                    maskCardNumber(cardNumber), valid);
             return valid;
         } catch (Exception e) {
             log.error("PIN verification failed for card: {}", maskCardNumber(cardNumber), e);
@@ -81,14 +83,15 @@ public class HsmService {
         }
     }
 
-    // ==================== ATM Transaction PIN Operations [commonly juice at ATM site] ====================
+    // ==================== ATM Transaction PIN Operations [commonly juice at ATM
+    // site] ====================
 
     /**
      * 
      * Encrypt PIN for ATM transaction (ATM → Bank transmission).
      * This simulates ATM-side encryption using the shared masterTransactionDemoKey.
      * 
-     * @param pin PIN as char array (will be wiped by HsmModule)
+     * @param pin   PIN as char array (will be wiped by HsmModule)
      * @param atmId ATM identifier for AAD binding
      * @return Base64-encoded encrypted PIN block (IV||ciphertext)
      */
@@ -100,7 +103,7 @@ public class HsmService {
             return encrypted;
         } catch (Exception e) {
             log.error("Failed to encrypt PIN for ATM transaction", e);
-            throw new CardException.PinEncryptionFailedException();
+            throw CardException.PIN_ENCRYPTION_FAILED.toException();
         }
     }
 
@@ -111,7 +114,7 @@ public class HsmService {
      * SECURITY: Caller MUST wipe returned char[] after use!
      * 
      * @param encryptedPin Encrypted PIN from ATM request (Base64 string)
-     * @param atmId ATM identifier for AAD verification
+     * @param atmId        ATM identifier for AAD verification
      * @return Decrypted PIN as char[] (CALLER MUST WIPE AFTER USE)
      */
     public char[] decryptPinFromAtmTransaction(String encryptedPin, String atmId) {
@@ -125,10 +128,11 @@ public class HsmService {
             // identify mismatches without exposing secrets.
             String masked = encryptedPin == null ? "<null>" : maskBase64Prefix(encryptedPin, 12);
             int aadLen = atmId == null ? 0 : buildAtmAad(atmId).length;
-            int keyLen = (hsmConfig.getMasterTransactionDemoKey() == null) ? 0 : hsmConfig.getMasterTransactionDemoKey().length;
+            int keyLen = (hsmConfig.getMasterTransactionDemoKey() == null) ? 0
+                    : hsmConfig.getMasterTransactionDemoKey().length;
             log.error("Failed to decrypt PIN from ATM transaction: atmId={}, maskedPrefix={}, aadLen={}, txKeyLen={}",
                     atmId, masked, aadLen, keyLen, e);
-            throw new CardException.PinDecryptionFailedException();
+            throw CardException.PIN_DECRYPTION_FAILED.toException();
         }
     }
 
@@ -136,17 +140,18 @@ public class HsmService {
      * Verify ATM transaction PIN (decrypt + verify against card storage).
      * This is the complete ATM transaction PIN verification flow:
      * 1. Decrypt PIN from ATM transaction (using masterTransactionDemoKey + atm_id)
-     * 2. Verify decrypted PIN against card storage (using masterKey + card_number|key_version)
+     * 2. Verify decrypted PIN against card storage (using masterKey +
+     * card_number|key_version)
      * 
-     * @param atmEncryptedPin Encrypted PIN from ATM request
-     * @param atmId ATM identifier for transaction decryption
+     * @param atmEncryptedPin    Encrypted PIN from ATM request
+     * @param atmId              ATM identifier for transaction decryption
      * @param storedEncryptedPin Encrypted PIN from card database
-     * @param cardNumber Card number for storage verification
-     * @param keyVersion Key version for storage verification
+     * @param cardNumber         Card number for storage verification
+     * @param keyVersion         Key version for storage verification
      * @return true if PIN matches
      */
     public boolean verifyAtmTransactionPin(String atmEncryptedPin, String atmId,
-                                           String storedEncryptedPin, String cardNumber, int keyVersion) {
+            String storedEncryptedPin, String cardNumber, int keyVersion) {
         char[] decryptedPin = null;
         try {
             // Step 1: Decrypt PIN from ATM transaction
@@ -160,8 +165,11 @@ public class HsmService {
             int atmAadLen = buildAtmAad(atmId).length;
             int cardAadLen = buildCardAad(cardNumber, keyVersion).length;
             int masterKeyLen = (hsmConfig.getMasterKey() == null) ? 0 : hsmConfig.getMasterKey().length;
-            log.info("HSM verify result: atmMasked={}, storedMasked={}, atmAadLen={}, cardAadLen={}, txKeyLen={}, masterKeyLen={}, result={}",
-                    atmMasked, storedMasked, atmAadLen, cardAadLen, (hsmConfig.getMasterTransactionDemoKey() == null ? 0 : hsmConfig.getMasterTransactionDemoKey().length), masterKeyLen, valid);
+            log.info(
+                    "HSM verify result: atmMasked={}, storedMasked={}, atmAadLen={}, cardAadLen={}, txKeyLen={}, masterKeyLen={}, result={}",
+                    atmMasked, storedMasked, atmAadLen, cardAadLen, (hsmConfig.getMasterTransactionDemoKey() == null ? 0
+                            : hsmConfig.getMasterTransactionDemoKey().length),
+                    masterKeyLen, valid);
             return valid;
 
         } finally {
@@ -174,11 +182,14 @@ public class HsmService {
 
     /**
      * Mask Base64 string by showing only a small prefix and suffix (if available).
-     * This avoids logging secrets while making it easier to correlate values during debugging.
+     * This avoids logging secrets while making it easier to correlate values during
+     * debugging.
      */
     private String maskBase64Prefix(String b64, int prefixLen) {
-        if (b64 == null) return "<null>";
-        if (b64.length() <= prefixLen) return b64;
+        if (b64 == null)
+            return "<null>";
+        if (b64.length() <= prefixLen)
+            return b64;
         return b64.substring(0, prefixLen) + "..." + b64.substring(Math.max(b64.length() - 4, prefixLen));
     }
 

@@ -3,8 +3,10 @@ package com.finsync.bankingsystem.gateway.grpc;
 import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmSessionRepository;
 import com.finsync.bankingsystem.gateway.dto.AuthInitDto;
+import com.finsync.bankingsystem.gateway.exception.ApiException;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
-import com.finsync.bankingsystem.gateway.exception.AtmException.*;
+import com.finsync.bankingsystem.gateway.exception.CardException;
+import com.finsync.bankingsystem.gateway.exception.CardNetworkException;
 import com.finsync.bankingsystem.gateway.mapper.AtmGrpcMapper;
 import com.finsync.bankingsystem.gateway.service.atm.AtmAuthService;
 import com.finsync.bankingsystem.gateway.service.atm.AtmTransactionService;
@@ -373,25 +375,79 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
      */
     private Status mapExceptionToGrpcStatus(Exception e) {
 
-        // Handle custom ATM exceptions
-        if (e instanceof AtmException) {
-            if (e instanceof CardNotFoundException) {
-                return Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
+        // Check for ApiException (wrapped or direct)
+        ApiException apiException = null;
+        if (e instanceof ApiException.Wrapper) {
+            apiException = ((ApiException.Wrapper) e).getApiException();
+        } else if (e instanceof ApiException) {
+            apiException = (ApiException) e;
+        }
+
+        if (apiException != null) {
+            // Handle specific AtmException cases
+            if (apiException instanceof AtmException) {
+                switch ((AtmException) apiException) {
+                    case CARD_NOT_FOUND:
+                        return Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
+                    case INVALID_PIN:
+                    case SESSION_EXPIRED:
+                        return Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
+                    case CARD_BLOCKED:
+                    case ATM_LOCKED:
+                        return Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
+                    case INSUFFICIENT_FUNDS:
+                        return Status.FAILED_PRECONDITION.withDescription(e.getMessage()).withCause(e);
+                    case ATM_OUT_OF_CASH:
+                        return Status.RESOURCE_EXHAUSTED.withDescription(e.getMessage()).withCause(e);
+                    case TRANSACTION_FAILED:
+                    case INVALID_AMOUNT:
+                        return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
+                    default:
+                        return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
+                }
             }
-            if (e instanceof InvalidPinException || e instanceof SessionExpiredException) {
-                return Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
+
+            // Handle CardException cases
+            if (apiException instanceof CardException) {
+                switch ((CardException) apiException) {
+                    case CARD_NOT_FOUND:
+                    case NO_CARDS_FOUND:
+                        return Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
+                    case CARD_BLOCKED:
+                    case CARD_NOT_ACTIVE:
+                    case CARD_SUSPENDED:
+                    case CARD_PENDING_ACTIVATION:
+                        return Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
+                    case INCORRECT_PIN:
+                        return Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
+                    default:
+                        return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e); // Most
+                                                                                                     // CardExceptions
+                                                                                                     // are bad requests
+                }
             }
-            if (e instanceof CardBlockedException) {
-                return Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
+
+            // Handle CardNetworkException cases
+            if (apiException instanceof CardNetworkException) {
+                switch ((CardNetworkException) apiException) {
+                    case CONNECTION_FAILED:
+                    case TIMEOUT:
+                        return Status.UNAVAILABLE.withDescription(e.getMessage()).withCause(e);
+                    case DECLINED:
+                        return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
+                    case INVALID_RESPONSE:
+                        return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
+                    case SERVICE_UNAVAILABLE:
+                        return Status.UNAVAILABLE.withDescription(e.getMessage()).withCause(e);
+                }
             }
-            if (e instanceof InsufficientFundsException) {
-                return Status.FAILED_PRECONDITION.withDescription(e.getMessage()).withCause(e);
+
+            // Fallback generic mapping based on HTTP status if available
+            if (apiException.getHttpStatus().is4xxClientError()) {
+                return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
+            } else {
+                return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
             }
-            if (e instanceof AtmOutOfCashException) {
-                return Status.RESOURCE_EXHAUSTED.withDescription(e.getMessage()).withCause(e);
-            }
-            // Default for other AtmException
-            return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
         }
 
         // Fallback for other exceptions

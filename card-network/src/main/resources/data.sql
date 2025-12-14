@@ -8,7 +8,7 @@
 -- Using INSERT IGNORE to make this script idempotent (safe for re-runs)
 INSERT IGNORE INTO issuer_banks (bank_id, bank_name, bank_code, grpc_endpoint, rest_endpoint, is_active, country, supported_card_types)
 VALUES
-('BANK-SBI', 'State Bank of India', 'SBIN', 'localhost:9092', 'http://localhost:8082', TRUE, 'IND', 'VISA,MASTERCARD,RUPAY'),
+('BANK-SBI', 'State Bank of India', 'SBIN', 'localhost:9093', 'http://localhost:8082', TRUE, 'IND', 'VISA,MASTERCARD,RUPAY'),
 ('BANK-HDFC', 'HDFC Bank', 'HDFC', 'localhost:9091', 'http://localhost:8081', TRUE, 'IND', 'VISA,MASTERCARD,RUPAY');
 
 -- 2. Global Card Registry (Maps all Cards to their Issuer Bank)

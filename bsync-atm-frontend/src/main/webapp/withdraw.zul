@@ -21,21 +21,7 @@
 				<numpad id="mainNumpad" targetId="amountBox"/>
 				
 				<vlayout sclass="mid-content" spacing="10px">
-					<!-- Quick amount buttons -->
-					<grid style="border:none;">
-						<rows>
-							<row>
-								<button id="btn100" label="${labels.withdraw.quick.100}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
-								<button id="btn200" label="${labels.withdraw.quick.200}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
-								<button id="btn500" label="${labels.withdraw.quick.500}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
-							</row>
-							<row>
-								<button id="btn1000" label="${labels.withdraw.quick.1000}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
-								<button id="btn2000" label="${labels.withdraw.quick.2000}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
-								<button id="btn5000" label="${labels.withdraw.quick.5000}" sclass="textBtn" style="width:120px;height:40px;background-color:rgba(255,255,255,0.2);"/>
-							</row>
-						</rows>
-					</grid>
+
 					
 					<!-- Custom amount input -->
 					<vbox hflex="1">

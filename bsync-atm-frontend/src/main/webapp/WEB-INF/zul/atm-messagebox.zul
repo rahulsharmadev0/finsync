@@ -22,6 +22,15 @@
             
             String bgGradient = AtmMessageBox.getBackgroundGradient(type);
             String color = AtmMessageBox.getColor(type);
+
+            // Expose constants for EL
+            int BTN_OK = AtmMessageBox.OK;
+            int BTN_YES_NO = AtmMessageBox.YES_NO;
+            int BTN_YES_NO_CANCEL = AtmMessageBox.YES_NO_CANCEL;
+            String ACTION_OK = AtmMessageBox.ON_OK;
+            String ACTION_YES = AtmMessageBox.ON_YES;
+            String ACTION_NO = AtmMessageBox.ON_NO;
+            String ACTION_CANCEL = AtmMessageBox.ON_CANCEL;
         ]]></zscript>
 
         <style>
@@ -30,6 +39,10 @@
                 border-radius: 15px !important;
                 box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
                 overflow: hidden !important;
+            }
+            
+            .atm-messagebox-window .z-window-close {
+                display: none !important;
             }
             
             .atm-messagebox-window .z-window-content {
@@ -150,42 +163,42 @@
                 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
                 import org.zkoss.zk.ui.event.Events;
                 
-                void closeWithEvent(String eventName) {
+                void closeWithEvent(String eventName, Component win) {
                     if (callback != null) {
-                        Event evt = new Event(eventName, msgWindow);
+                        Event evt = new Event(eventName, win);
                         callback.onEvent(evt);
                     }
-                    msgWindow.detach();
+                    win.detach();
                 }
             ]]></zscript>
 
             <!-- OK button -->
-            <button if="${buttons eq AtmMessageBox.OK}" 
+            <button if="${buttons eq BTN_OK}" 
                     label="OK" 
                     sclass="atm-msg-btn atm-msg-btn-primary"
-                    onClick='closeWithEvent(AtmMessageBox.ON_OK)' />
+                    onClick='closeWithEvent(ACTION_OK, spaceOwner)' />
 
             <!-- YES/NO buttons -->
-            <hlayout if="${buttons eq AtmMessageBox.YES_NO}" spacing="20px">
+            <hlayout if="${buttons eq BTN_YES_NO}" spacing="20px">
                 <button label="YES" 
                         sclass="atm-msg-btn atm-msg-btn-primary"
-                        onClick='closeWithEvent(AtmMessageBox.ON_YES)' />
+                        onClick='closeWithEvent(ACTION_YES, spaceOwner)' />
                 <button label="NO" 
                         sclass="atm-msg-btn atm-msg-btn-secondary"
-                        onClick='closeWithEvent(AtmMessageBox.ON_NO)' />
+                        onClick='closeWithEvent(ACTION_NO, spaceOwner)' />
             </hlayout>
 
             <!-- YES/NO/CANCEL buttons -->
-            <hlayout if="${buttons eq AtmMessageBox.YES_NO_CANCEL}" spacing="15px">
+            <hlayout if="${buttons eq BTN_YES_NO_CANCEL}" spacing="15px">
                 <button label="YES" 
                         sclass="atm-msg-btn atm-msg-btn-primary"
-                        onClick='closeWithEvent(AtmMessageBox.ON_YES)' />
+                        onClick='closeWithEvent(ACTION_YES, spaceOwner)' />
                 <button label="NO" 
                         sclass="atm-msg-btn atm-msg-btn-danger"
-                        onClick='closeWithEvent(AtmMessageBox.ON_NO)' />
+                        onClick='closeWithEvent(ACTION_NO, spaceOwner)' />
                 <button label="CANCEL" 
                         sclass="atm-msg-btn atm-msg-btn-secondary"
-                        onClick='closeWithEvent(AtmMessageBox.ON_CANCEL)' />
+                        onClick='closeWithEvent(ACTION_CANCEL, spaceOwner)' />
             </hlayout>
         </div>
     </window>

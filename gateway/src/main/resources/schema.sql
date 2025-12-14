@@ -13,8 +13,11 @@ DROP TABLE IF EXISTS transaction;
 DROP TABLE IF EXISTS cards;
 DROP TABLE IF EXISTS account;
 DROP TABLE IF EXISTS atm;
+DROP TABLE IF EXISTS branch;
+DROP TABLE IF EXISTS identity_verification;
 DROP TABLE IF EXISTS customer;
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS address;
 
 -- ============================================================================
 -- AUTHENTICATION TABLES
@@ -47,35 +50,136 @@ CREATE TABLE users (
 -- CORE TABLES
 -- ============================================================================
 
+-- Address Table (Reusable for all entities)
+CREATE TABLE IF NOT EXISTS address (
+    address_id VARCHAR(50) PRIMARY KEY COMMENT 'Unique address identifier',
+    address_line1 VARCHAR(200) NOT NULL COMMENT 'Building/Street address',
+    address_line2 VARCHAR(200) COMMENT 'Additional address details (optional)',
+    city VARCHAR(100) NOT NULL COMMENT 'City name',
+    state VARCHAR(100) NOT NULL COMMENT 'State/Province name',
+    postal_code VARCHAR(20) NOT NULL COMMENT 'PIN/ZIP code',
+    country VARCHAR(100) NOT NULL DEFAULT 'India' COMMENT 'Country name',
+    latitude DECIMAL(10,7) COMMENT 'GPS latitude for location services',
+    longitude DECIMAL(10,7) COMMENT 'GPS longitude for location services',
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Whether address has been verified',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
+    
+    -- Indexes for performance
+    INDEX idx_city (city),
+    INDEX idx_state (state),
+    INDEX idx_postal_code (postal_code),
+    INDEX idx_country (country),
+    INDEX idx_verified (is_verified),
+    INDEX idx_location (latitude, longitude)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Normalized address table for all entities';
+
+-- Branch Table
+CREATE TABLE IF NOT EXISTS branch (
+    branch_id VARCHAR(50) PRIMARY KEY COMMENT 'Unique branch identifier (e.g., BRANCH-HDFC-MUM-001)',
+    ifsc_code VARCHAR(11) NOT NULL UNIQUE COMMENT 'IFSC code of the branch (format: XXXX0XXXXXX)',
+    branch_name VARCHAR(100) NOT NULL COMMENT 'Official name of the branch',
+    branch_type VARCHAR(20) NOT NULL DEFAULT 'URBAN' COMMENT 'Branch type: MAIN, URBAN, RURAL, EXTENSION',
+    
+    -- Address (Foreign Key to address table)
+    address_id VARCHAR(50) NOT NULL COMMENT 'Reference to address table',
+    
+    -- Contact Information
+    manager_name VARCHAR(100) COMMENT 'Branch manager name',
+    contact_phone VARCHAR(15) COMMENT 'Branch contact phone (format: +91-9876543210)',
+    contact_email VARCHAR(100) COMMENT 'Branch email address',
+    
+    -- Branch Capabilities
+    services_offered VARCHAR(500) COMMENT 'Comma-separated services: SAVINGS,LOANS,LOCKERS,FOREX',
+    working_hours VARCHAR(100) COMMENT 'Working hours (e.g., Mon-Fri: 10AM-4PM, Sat: 10AM-2PM)',
+    
+    -- Metadata
+    established_date DATE COMMENT 'Date when branch was established',
+    is_active BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'Whether branch is operational',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
+    
+    -- Foreign Keys
+    FOREIGN KEY (address_id) REFERENCES address(address_id) ON DELETE RESTRICT,
+    
+    -- Constraints
+    CONSTRAINT chk_branch_type CHECK (branch_type IN ('MAIN', 'URBAN', 'RURAL', 'EXTENSION')),
+    
+    -- Indexes for performance
+    INDEX idx_ifsc_code (ifsc_code),
+    INDEX idx_address_id (address_id),
+    INDEX idx_branch_type (branch_type),
+    INDEX idx_is_active (is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Branch master data with location and contact details';
+
+-- Identity Verification Table (Generic verification system)
+CREATE TABLE IF NOT EXISTS identity_verification (
+    verification_id VARCHAR(50) PRIMARY KEY COMMENT 'Unique verification identifier',
+    
+    -- Polymorphic target
+    entity_type ENUM('CUSTOMER', 'EMPLOYEE', 'BUSINESS') NOT NULL COMMENT 'Type of entity being verified',
+    entity_id VARCHAR(50) NOT NULL COMMENT 'Reference to entity (customer_id, employee_id, etc.)',
+    
+    -- Verification type
+    verification_type ENUM('KYC', 'KYB', 'AML', 'CKYC') NOT NULL COMMENT 'Type of verification process',
+    
+    -- Document details
+    document_type VARCHAR(50) NOT NULL COMMENT 'Document type: AADHAAR, PAN, PASSPORT, DRIVING_LICENSE, VOTER_ID',
+    document_number VARCHAR(100) NOT NULL COMMENT 'Document identification number',
+    
+    -- Verification status
+    status ENUM('PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED') NOT NULL DEFAULT 'PENDING' COMMENT 'Current verification status',
+    verified_by VARCHAR(100) COMMENT 'Verification authority (e.g., UIDAI, Income Tax Dept)',
+    verified_at DATETIME COMMENT 'Timestamp when verification was completed',
+    expires_at DATETIME COMMENT 'Verification expiry timestamp (if applicable)',
+    
+    -- Flexible metadata (JSON for additional verification data)
+    metadata JSON COMMENT 'Additional verification metadata as JSON',
+    
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
+    
+    -- Constraints
+    UNIQUE KEY uq_active_verification (entity_type, entity_id, verification_type),
+    CONSTRAINT chk_document_not_empty CHECK (LENGTH(TRIM(document_number)) > 0),
+    
+    -- Indexes for performance
+    INDEX idx_entity (entity_type, entity_id),
+    INDEX idx_status (status),
+    INDEX idx_verification_type (verification_type),
+    INDEX idx_expires_at (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Generic identity verification system for all entities';
+
 -- Customer Table
 CREATE TABLE IF NOT EXISTS customer (
-    customer_id VARCHAR(50) PRIMARY KEY,
-    customer_number VARCHAR(20) UNIQUE NOT NULL,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100),
-    date_of_birth DATE,
-    gender ENUM('MALE', 'FEMALE', 'OTHER'),
-    email VARCHAR(255) UNIQUE,
-    phone VARCHAR(20),
-    address TEXT,
-    city VARCHAR(100),
-    state VARCHAR(100),
-    postal_code VARCHAR(20),
-    country VARCHAR(100) DEFAULT 'India',
-    kyc_status ENUM('PENDING', 'APPROVED', 'REJECTED', 'INCOMPLETE') DEFAULT 'PENDING',
-    kyc_approved_date DATETIME,
-    kyc_document_type VARCHAR(50),
-    kyc_document_number VARCHAR(100),
-    customer_status ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED', 'CLOSED') DEFAULT 'ACTIVE',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    customer_id VARCHAR(50) PRIMARY KEY COMMENT 'Unique customer identifier',
+    customer_number VARCHAR(20) UNIQUE NOT NULL COMMENT 'Customer reference number',
+    first_name VARCHAR(100) NOT NULL COMMENT 'Customer first name',
+    last_name VARCHAR(100) COMMENT 'Customer last name',
+    date_of_birth DATE COMMENT 'Date of birth (must be 18+ for account opening)',
+    gender ENUM('MALE', 'FEMALE', 'OTHER') COMMENT 'Customer gender',
+    email VARCHAR(255) UNIQUE COMMENT 'Unique email address',
+    phone VARCHAR(20) COMMENT 'Contact phone number',
+    
+    -- Address (Foreign Key to address table)
+    address_id VARCHAR(50) COMMENT 'Reference to address table (optional during registration)',
+    
+    -- Customer Status
+    customer_status ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED', 'CLOSED') NOT NULL DEFAULT 'ACTIVE' COMMENT 'Account status',
+    
+    -- Audit timestamps
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
+    
+    -- Foreign Keys
+    FOREIGN KEY (address_id) REFERENCES address(address_id) ON DELETE SET NULL,
     
     -- Indexes for performance
     INDEX idx_customer_number (customer_number),
     INDEX idx_email (email),
     INDEX idx_phone (phone),
     INDEX idx_customer_status (customer_status),
-    INDEX idx_kyc_status (kyc_status)
+    INDEX idx_address_id (address_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Customer master data';
 
 -- Account Table
@@ -149,27 +253,32 @@ CREATE TABLE IF NOT EXISTS cards (
 
 -- ATM Table
 CREATE TABLE IF NOT EXISTS atm (
-    atm_id VARCHAR(50) PRIMARY KEY,
-    address TEXT,
-    latitude DECIMAL(10,7),
-    longitude DECIMAL(10,7),
+    atm_id VARCHAR(50) PRIMARY KEY COMMENT 'Unique ATM identifier',
+    
+    -- Address (Foreign Key to address table)
+    address_id VARCHAR(50) NOT NULL COMMENT 'Reference to address table',
+    
     ifsc_code VARCHAR(11) COMMENT 'IFSC code of the branch (NULL for offsite ATMs serving multiple banks)',
-    atm_type ENUM('ONSITE', 'OFFSITE') DEFAULT 'OFFSITE',
-    atm_status ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE') DEFAULT 'ONLINE',
-    total_cash_capacity DECIMAL(15, 2) DEFAULT 2000000.00,
-    current_cash_balance DECIMAL(15, 2) DEFAULT 0.00,
-    cash_withdrawal_enabled BOOLEAN DEFAULT TRUE,
-    cash_deposit_enabled BOOLEAN DEFAULT FALSE,
-    balance_inquiry_enabled BOOLEAN DEFAULT TRUE,
-    mini_statement_enabled BOOLEAN DEFAULT TRUE,
-    pin_change_enabled BOOLEAN DEFAULT TRUE,
-    last_maintenance_at DATETIME,
-    next_maintenance_at DATETIME,
-    last_cash_refilled_at DATETIME,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    atm_type ENUM('ONSITE', 'OFFSITE') DEFAULT 'OFFSITE' COMMENT 'ATM location type',
+    atm_status ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE') DEFAULT 'ONLINE' COMMENT 'Current ATM status',
+    total_cash_capacity DECIMAL(15, 2) DEFAULT 2000000.00 COMMENT 'Maximum cash capacity in INR',
+    current_cash_balance DECIMAL(15, 2) DEFAULT 0.00 COMMENT 'Current cash available in INR',
+    cash_withdrawal_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is withdrawal service enabled',
+    cash_deposit_enabled BOOLEAN DEFAULT FALSE COMMENT 'Is deposit service enabled',
+    balance_inquiry_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is balance inquiry enabled',
+    mini_statement_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is mini statement enabled',
+    pin_change_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is PIN change enabled',
+    last_maintenance_at DATETIME COMMENT 'Last maintenance timestamp',
+    next_maintenance_at DATETIME COMMENT 'Next scheduled maintenance',
+    last_cash_refilled_at DATETIME COMMENT 'Last cash refill timestamp',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
+    
+    -- Foreign Keys
+    FOREIGN KEY (address_id) REFERENCES address(address_id) ON DELETE RESTRICT,
     
     -- Indexes for performance
+    INDEX idx_address_id (address_id),
     INDEX idx_atm_status (atm_status),
     INDEX idx_atm_type (atm_type),
     INDEX idx_ifsc_code (ifsc_code),
@@ -261,87 +370,3 @@ CREATE TABLE IF NOT EXISTS external_audit_events (
     FOREIGN KEY (related_account_id) REFERENCES account(account_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Audit trail for transactions facilitated but not owned by us';
 
--- ============================================================================
--- SAMPLE DATA FOR TESTING
--- ============================================================================
-
--- Insert sample customers (10 customers)
-INSERT INTO customer (customer_id, customer_number, first_name, last_name, email, phone, customer_status, kyc_status, date_of_birth, gender, address, city, state, postal_code, country, kyc_approved_date, kyc_document_type, kyc_document_number)
-VALUES 
-('CUST-001', 'CN1001', 'Rahul', 'Sharma', 'rahul.sharma@example.com', '9876543210', 'ACTIVE', 'APPROVED', '1990-05-15', 'MALE', '123 MG Road', 'Bangalore', 'Karnataka', '560001', 'India', NOW(), 'AADHAAR', 'AADHAAR-001'),
-('CUST-002', 'CN1002', 'Priya', 'Patel', 'priya.patel@example.com', '9876543211', 'ACTIVE', 'APPROVED', '1992-08-20', 'FEMALE', '456 Linking Road', 'Mumbai', 'Maharashtra', '400050', 'India', NOW(), 'AADHAAR', 'AADHAAR-002'),
-('CUST-003', 'CN1003', 'Amit', 'Kumar', 'amit.kumar@example.com', '9876543212', 'ACTIVE', 'APPROVED', '1988-03-10', 'MALE', '789 Park Street', 'Kolkata', 'West Bengal', '700016', 'India', NOW(), 'PAN', 'PAN-003'),
-('CUST-004', 'CN1004', 'Sneha', 'Reddy', 'sneha.reddy@example.com', '9876543213', 'ACTIVE', 'APPROVED', '1995-11-25', 'FEMALE', '321 Jubilee Hills', 'Hyderabad', 'Telangana', '500033', 'India', NOW(), 'AADHAAR', 'AADHAAR-004'),
-('CUST-005', 'CN1005', 'Vikram', 'Singh', 'vikram.singh@example.com', '9876543214', 'ACTIVE', 'APPROVED', '1987-07-30', 'MALE', '654 Connaught Place', 'New Delhi', 'Delhi', '110001', 'India', NOW(), 'AADHAAR', 'AADHAAR-005');
-
--- Insert sample accounts (15 accounts - some customers have multiple accounts)
-INSERT INTO account (account_id, account_number, customer_id, ifsc_code, account_type, account_status, balance, hold_amount, currency, opened_at)
-VALUES 
--- Customer 1 accounts (Bangalore - MG Road)
-('ACCT-001', '1001234567890', 'CUST-001', 'FINS0000001', 'SAVINGS', 'ACTIVE', 50000.00, 0.00, 'INR', NOW()),
-('ACCT-002', '1001234567891', 'CUST-001', 'FINS0000001', 'CURRENT', 'ACTIVE', 150000.00, 5000.00, 'INR', NOW()),
--- Customer 2 accounts (Mumbai - Andheri)
-('ACCT-003', '1002345678901', 'CUST-002', 'FINS0000002', 'SAVINGS', 'ACTIVE', 75000.00, 0.00, 'INR', NOW()),
--- Customer 3 accounts (Kolkata - Park Street)
-('ACCT-004', '1003456789012', 'CUST-003', 'FINS0000003', 'SAVINGS', 'ACTIVE', 120000.00, 0.00, 'INR', NOW()),
-('ACCT-005', '1003456789013', 'CUST-003', 'FINS0000003', 'CURRENT', 'ACTIVE', 250000.00, 10000.00, 'INR', NOW());
-
-
--- hsm_pin 1234: efVlvXnG3IXbcaM4joUT9CLcDo7xaYRU4dAEUPR9Ttg='
--- CVV 123: a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3
--- (primary bulk `cards` data follows below in a single, column-aware INSERT. The earlier implicit-column form
--- was removed to avoid duplicate-key/format issues during automated initialization.)
-INSERT INTO cards (card_id, account_id, card_number, card_type, card_status, credit_limit, available_credit, hsm_pin, key_version, master_key_id, cvv_hash, network, issued_at, expiry_at, is_kyc_verified, is_international_allowed, two_factor_enabled)
-VALUES 
--- Debit cards (hsm_pin will be properly encrypted on first card issuance or migration script)
-('CARD-001', 'ACCT-001', '4532123456789001', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'xHdAnXAy1ZS+4Lfsi4daXZ4EHJ2JnrkrifujQtUlqo0=', 1, 'MASTER_KEY_V1', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'VISA', '2024-01-01', '2029-01-01', TRUE, FALSE, TRUE),
-('CARD-002', 'ACCT-002', '5234567890123002', 'DEBIT', 'ACTIVE', 0.00, 0.00, 'efVlvXnG3IXbcaM4joUT9CLcDo7xaYRU4dAEUPR9Ttg=', 1, 'MASTER_KEY_V1', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'MASTERCARD', '2024-01-15', '2029-01-15', TRUE, TRUE, TRUE),
--- Credit cards
-('CARD-003', 'ACCT-002', '3782345678901016', 'CREDIT', 'ACTIVE', 100000.00, 100000.00, 'efVlvXnG3IXbcaM4joUT9CLcDo7xaYRU4dAEUPR9Ttg=', 1, 'MASTER_KEY_V1', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'AMEX', '2024-01-01', '2029-01-01', TRUE, TRUE, TRUE),
-('CARD-004', 'ACCT-003', '3782456789012017', 'CREDIT', 'ACTIVE', 150000.00, 145000.00, 'efVlvXnG3IXbcaM4joUT9CLcDo7xaYRU4dAEUPR9Ttg=', 1, 'MASTER_KEY_V1', 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3', 'AMEX', '2024-02-01', '2029-02-01', TRUE, TRUE, TRUE);
-
--- Insert sample ATMs (12 ATMs across different locations)
-INSERT INTO atm (atm_id, address, latitude, longitude, ifsc_code, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_cash_refilled_at)
-VALUES 
-('ATM0000001', 'MG Road, Bangalore', 12.9716000, 77.5946000, 'FINS0000001', 'ONSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM0000002', 'Koramangala, Bangalore', 12.9279000, 77.6271000, 'FINS0000001', 'OFFSITE', 'ONLINE', 2000000.00, 1200000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW());
-
--- Insert sample transactions (30 transactions for testing)
-INSERT INTO transaction (transaction_id, sender_account_id, receiver_account_id, transaction_type, amount, currency, channel_type, channel_id, transaction_status, sender_balance_before, sender_balance_after, receiver_balance_before, receiver_balance_after, remarks, created_at)
-VALUES 
--- Withdrawals
-('TXN-001', 'ACCT-001', NULL, 'WITHDRAWAL', 5000.00, 'INR', 'ATM', 'ATM0000001', 'APPROVED', 55000.00, 50000.00, NULL, NULL, 'ATM Withdrawal at ATM0000001', DATE_SUB(NOW(), INTERVAL 5 DAY)),
--- Deposits
-('TXN-002', NULL, 'ACCT-001', 'DEPOSIT', 20000.00, 'INR', 'ATM', 'ATM0000001', 'APPROVED', NULL, NULL, 50000.00, 70000.00, 'ATM Deposit at ATM0000001', DATE_SUB(NOW(), INTERVAL 4 DAY)),
-
--- Transfers
-('TXN-003', 'ACCT-002', 'ACCT-003', 'TRANSFER', 10000.00, 'INR', 'ATM', 'ATM0000001', 'APPROVED', 150000.00, 140000.00, 75000.00, 85000.00, 'ATM Transfer', DATE_SUB(NOW(), INTERVAL 5 DAY)),
--- UPI Transactions
-('TXN-004', 'ACCT-003', 'ACCT-001', 'TRANSFER', 5000.00, 'INR', 'UPI', 'UPI-002', 'APPROVED', 85000.00, 80000.00, 70000.00, 75000.00, 'UPI Payment', DATE_SUB(NOW(), INTERVAL 1 DAY)),
--- NEFT Transactions
-('TXN-005', 'ACCT-004', 'ACCT-002', 'TRANSFER', 25000.00, 'INR', 'NEFT', 'NEFT-001', 'APPROVED', 120000.00, 95000.00, 140000.00, 165000.00, 'NEFT Transfer', DATE_SUB(NOW(), INTERVAL 2 DAY)),
--- Failed Transactions
-('TXN-006', 'ACCT-005', NULL, 'WITHDRAWAL', 50000.00, 'INR', 'ATM', 'ATM0000001', 'DECLINED', 250000.00, 250000.00, NULL, NULL, 'Insufficient funds', DATE_SUB(NOW(), INTERVAL 1 DAY)),
--- Recent transactions (last 24 hours)
-('TXN-007', 'ACCT-001', NULL, 'WITHDRAWAL', 2000.00, 'INR', 'ATM', 'ATM0000001', 'APPROVED', 75000.00, 73000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 12 HOUR)),
--- Additional test transactions
-('TXN-008', 'ACCT-001', NULL, 'WITHDRAWAL', 4000.00, 'INR', 'ATM', 'ATM0000002', 'APPROVED', 73000.00, 69000.00, NULL, NULL, 'ATM Withdrawal', DATE_SUB(NOW(), INTERVAL 30 MINUTE));
-
--- ============================================================================
--- DATA VERIFICATION AND STATISTICS
--- ============================================================================
-
--- Display summary statistics
-SELECT 'Database Setup Complete!' AS Status;
-SELECT COUNT(*) AS Total_Customers FROM customer;
-SELECT COUNT(*) AS Total_Accounts FROM account;
-SELECT COUNT(*) AS Total_Cards FROM cards;
-SELECT COUNT(*) AS Total_ATMs FROM atm;
-SELECT COUNT(*) AS Total_Transactions FROM transaction;
-SELECT SUM(balance) AS Total_Balance_In_System FROM account WHERE account_status = 'ACTIVE';
-SELECT COUNT(*) AS Active_Cards FROM cards WHERE card_status = 'ACTIVE';
-SELECT COUNT(*) AS Online_ATMs FROM atm WHERE atm_status = 'ONLINE';
-
--- ============================================================================
--- END OF SCHEMA
--- ============================================================================

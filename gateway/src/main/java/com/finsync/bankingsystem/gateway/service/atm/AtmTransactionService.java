@@ -8,8 +8,6 @@ import com.finsync.bankingsystem.gateway.domain.model.Transaction.ChannelType;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.dto.BalanceResponseDto;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
-import com.finsync.bankingsystem.gateway.exception.AtmException.*;
-import org.springframework.http.HttpStatus;
 import com.finsync.bankingsystem.gateway.service.CardNetworkClient;
 import com.finsync.bankingsystem.gateway.service.CardService;
 import com.finsync.bankingsystem.gateway.service.HsmService;
@@ -85,16 +83,16 @@ public class AtmTransactionService {
 
                 // Validate ATM
                 Atm atm = atmRepository.findById(request.getAtmId())
-                                .orElseThrow(() -> new AtmException(HttpStatus.NOT_FOUND, "ATM not found"));
+                                .orElseThrow(() -> AtmException.ATM_OUT_OF_CASH.toException());
                 atm.markPersisted(); // Mark as persisted to avoid re-insertion
 
                 if (!Boolean.TRUE.equals(atm.getCashWithdrawalEnabled())) {
-                        throw new AtmException(HttpStatus.SERVICE_UNAVAILABLE,
-                                        "Cash withdrawal not enabled on this ATM");
+                        throw AtmException.SERVICE_UNAVAILABLE.toException("Cash withdrawal not enabled on this ATM");
                 }
 
                 if (atm.getCurrentCashBalance().compareTo(request.getAmount()) < 0) {
-                        throw new AtmOutOfCashException();
+                        throw AtmException.ATM_OUT_OF_CASH
+                                        .toException("ATM does not have sufficient cash for this withdrawal");
                 }
 
                 // Check idempotency and execute with proper error handling
@@ -163,7 +161,7 @@ public class AtmTransactionService {
                                         card.getKeyVersion());
 
                         if (!isPinValid) {
-                                throw new InvalidPinException();
+                                throw AtmException.INVALID_PIN.toException();
                         }
 
                         // Perform internal debit (this updates account balance and creates transaction)
@@ -256,7 +254,7 @@ public class AtmTransactionService {
                                 storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                                                 transactionId, failureResp);
 
-                                throw new AtmException(HttpStatus.PAYMENT_REQUIRED,
+                                throw AtmException.TRANSACTION_FAILED.toException(
                                                 "Withdrawal declined: " + networkResponse.getResponseMessage());
                         }
 
@@ -303,7 +301,7 @@ public class AtmTransactionService {
 
                         log.info("Updated audit to FAILED due to network error: txnId={}", transactionId);
 
-                        throw new AtmException(HttpStatus.SERVICE_UNAVAILABLE,
+                        throw AtmException.SERVICE_UNAVAILABLE.toException(
                                         "Card Network unavailable. Please try again later.");
                 }
 
@@ -328,11 +326,11 @@ public class AtmTransactionService {
 
                 // Validate ATM
                 Atm atm = atmRepository.findById(request.getAtmId())
-                                .orElseThrow(() -> new AtmException(HttpStatus.NOT_FOUND, "ATM not found"));
+                                .orElseThrow(() -> AtmException.ATM_OUT_OF_CASH.toException());
                 atm.markPersisted(); // Mark as persisted to avoid re-insertion
 
                 if (!Boolean.TRUE.equals(atm.getCashDepositEnabled())) {
-                        throw new AtmException(HttpStatus.SERVICE_UNAVAILABLE, "Cash deposit not enabled on this ATM");
+                        throw AtmException.ATM_OUT_OF_CASH.toException();
                 }
 
                 // Check idempotency and execute with proper error handling
@@ -483,7 +481,8 @@ public class AtmTransactionService {
                                 storeIdempotencyRecord(request.getAtmId(), idempotencyKey, session.getSessionId(),
                                                 transactionId, failureResp);
 
-                                throw new RuntimeException("Deposit declined: " + networkResponse.getResponseMessage());
+                                throw AtmException.TRANSACTION_FAILED.toException(
+                                                "Deposit declined: " + networkResponse.getResponseMessage());
                         }
 
                         // ✅ SUCCESS → Record audit event as successful and accept cash
@@ -528,7 +527,8 @@ public class AtmTransactionService {
 
                         log.info("Updated audit to FAILED due to network error: txnId={}", transactionId);
 
-                        throw new RuntimeException("Card Network unavailable. Please try again later.", e);
+                        throw AtmException.SERVICE_UNAVAILABLE
+                                        .toException("Card Network unavailable. Please try again later.", e);
                 }
         }
 
@@ -1260,21 +1260,21 @@ public class AtmTransactionService {
                                         case IN_PROGRESS -> {
                                                 log.warn("Concurrent request detected for idempotency key: {}",
                                                                 idempotencyKey);
-                                                throw new AtmException(HttpStatus.CONFLICT,
-                                                                "Request is already in progress");
+                                                throw AtmException.TRANSACTION_FAILED
+                                                                .toException("Concurrent request in progress");
                                         }
                                         case FAILED -> {
                                                 log.info("Previous request failed, allowing retry for key: {}",
                                                                 idempotencyKey);
                                                 idempotencyJdbcRepository.deleteByAtmIdAndKey(atmId, idempotencyKey);
-                                                throw new AtmException(HttpStatus.CONFLICT,
-                                                                "Previous request failed - retry allowed");
+                                                throw AtmException.TRANSACTION_FAILED
+                                                                .toException("Previous request failed");
                                         }
-                                        default -> throw new AtmException(HttpStatus.INTERNAL_SERVER_ERROR,
-                                                        "Unexpected idempotency state");
+                                        default ->
+                                                throw AtmException.ATM_ERROR.toException("Unknown idempotency status");
                                 }
                         }
-                        throw new AtmException(HttpStatus.INTERNAL_SERVER_ERROR, "Idempotency check failed");
+                        throw AtmException.ATM_ERROR.toException("Idempotency check failed");
                 }
 
                 // Step 2: Optimistically cache in Redis for faster subsequent checks

@@ -8,13 +8,15 @@ import org.zkoss.zk.ui.event.Events;
 import org.zkoss.zul.Button;
 import org.zkoss.zul.Label;
 import org.zkoss.zul.Window;
+import org.zkoss.zk.ui.Page;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * Custom ATM-themed message box that matches the application design.
- * Provides a consistent UI for error, information, success, and confirmation messages.
+ * Provides a consistent UI for error, information, success, and confirmation
+ * messages.
  */
 public class AtmMessageBox {
 
@@ -54,8 +56,19 @@ public class AtmMessageBox {
         params.put("buttons", buttons);
         params.put("callback", callback);
 
+        // Ensure only one message box exists at a time (Singleton UI pattern)
+        // This prevents "Not unique in ID space" errors when multiple messages are
+        // triggered sequentially
+        Page page = Executions.getCurrent().getDesktop().getFirstPage();
+        if (page != null) {
+            Component existingMsg = page.getFellowIfAny("msgWindow");
+            if (existingMsg != null) {
+                existingMsg.detach();
+            }
+        }
+
         Window window = (Window) Executions.createComponents(
-            "/WEB-INF/zul/atm-messagebox.zul", null, params);
+                "/WEB-INF/zul/atm-messagebox.zul", null, params);
         window.doModal();
     }
 

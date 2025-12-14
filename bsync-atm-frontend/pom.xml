@@ -85,6 +85,13 @@
             <version>1.1.1</version>
         </dependency>
 
+        <!-- SLF4J Simple for Console Logging -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>1.7.36</version>
+        </dependency>
+
         <!-- Required for ZK 10 on Jetty -->
         <dependency>
             <groupId>javax.servlet</groupId>
@@ -203,7 +210,7 @@
                 <version>9.4.56.v20240826</version>
                 <configuration>
                     <httpConnector>
-                        <port>8081</port>
+                        <port>8089</port>
                     </httpConnector>
                     <webApp>
                         <contextPath>/</contextPath>

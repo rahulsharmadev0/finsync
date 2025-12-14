@@ -7,3 +7,86 @@
 
 ----
 1. setup the netbanking zk frontend project (✅ done)
+
+
+---
+
+
+Task:
+Analyze the existing PostgreSQL schema deeply and holistically, then refactor and enhance it according to the requirements below.
+The changes must be structural, consistent, and production-ready, not superficial.
+
+1. Address Normalization
+- Create a separate, reusable address table.
+- Replace inline address fields wherever applicable (customer, employee, business, bank branch, etc.).
+- Ensure the address model supports reuse without data duplication.
+
+2. Generic Identity Verification Model
+- Introduce and use a generic identity_verification model for all verification needs.
+```sql
+
+CREATE TYPE entity_type AS ENUM (
+  'CUSTOMER',
+  'EMPLOYEE',
+  'BUSINESS',
+);
+
+CREATE TYPE verification_type AS ENUM (
+  'KYC',
+  'KYB',
+);
+
+CREATE TYPE verification_status AS ENUM (
+  'PENDING',
+  'VERIFIED',
+  'REJECTED',
+  'EXPIRED'
+);
+
+CREATE TABLE identity_verification (
+    verification_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+    -- Polymorphic target
+    entity_type entity_type NOT NULL,
+    entity_id   UUID NOT NULL,
+
+    -- What kind of verification
+    verification_type verification_type NOT NULL,
+
+    -- Document / identifier
+    document_type TEXT NOT NULL,
+    document_number TEXT NOT NULL,
+
+    -- State
+    status verification_status NOT NULL DEFAULT 'PENDING',
+    verified_by TEXT, -- eg. UIDAI or any govt. org
+    verified_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ,
+
+    -- Flexible but controlled metadata
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    -- Constraints
+    CONSTRAINT uq_active_verification
+      UNIQUE (entity_type, entity_id, verification_type)
+      DEFERRABLE INITIALLY IMMEDIATE,
+
+    CONSTRAINT chk_document_not_empty
+      CHECK (length(trim(document_number)) > 0)
+);
+
+```
+
+
+3. Java Project Alignment
+
+- Reflect all schema changes in the Java project.
+- Update:
+- Entities / models
+- Enums
+- Relationships
+- Repositories / DAOs
+- Ensure naming, types, and constraints remain consistent between PostgreSQL and Java.

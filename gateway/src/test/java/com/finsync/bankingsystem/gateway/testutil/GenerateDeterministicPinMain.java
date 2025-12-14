@@ -49,13 +49,13 @@ public class GenerateDeterministicPinMain {
      * @param keyVersion Key version for AAD binding
      * @return Base64-encoded encrypted PIN block (IV||ciphertext)
      */
-   static public String encryptPinForCardStorage(char[] pin, String cardNumber, int keyVersion) {
+    static public String encryptPinForCardStorage(char[] pin, String cardNumber, int keyVersion) {
         try {
             byte[] aad = buildCardAad(cardNumber, keyVersion);
             String encrypted = HsmModule.encryptPINBlock(HsmModule.decodeKey(defaultMasterKeyB64), pin, aad);
             return encrypted;
         } catch (Exception e) {
-            throw new CardException.PinEncryptionFailedException();
+            throw CardException.PIN_ENCRYPTION_FAILED.toException();
         }
     }
 
@@ -94,7 +94,7 @@ public class GenerateDeterministicPinMain {
      * @param atmId ATM identifier for AAD binding
      * @return Base64-encoded encrypted PIN block (IV||ciphertext)
      */
-   static public String encryptPinForAtmTransaction(char[] pin, String atmId) {
+    static public String encryptPinForAtmTransaction(char[] pin, String atmId) {
         try {
             byte[] aad = buildAtmAad(atmId);
             String encrypted = HsmModule.encryptPINBlock(HsmModule.decodeKey(defaultTransactionKeyB64), pin, aad);
@@ -102,7 +102,7 @@ public class GenerateDeterministicPinMain {
             return encrypted;
         } catch (Exception e) {
 
-            throw new CardException.PinEncryptionFailedException();
+            throw CardException.PIN_ENCRYPTION_FAILED.toException();
         }
     }
 
@@ -116,14 +116,14 @@ public class GenerateDeterministicPinMain {
      * @param atmId        ATM identifier for AAD verification
      * @return Decrypted PIN as char[] (CALLER MUST WIPE AFTER USE)
      */
-   static public char[] decryptPinFromAtmTransaction(String encryptedPin, String atmId) {
+    static public char[] decryptPinFromAtmTransaction(String encryptedPin, String atmId) {
         try {
             byte[] aad = buildAtmAad(atmId);
             char[] decryptedPin = HsmModule.decryptPINBlock(HsmModule.decodeKey(defaultTransactionKeyB64), encryptedPin,
                     aad);
             return decryptedPin;
         } catch (Exception e) {
-            throw new CardException.PinDecryptionFailedException();
+            throw CardException.PIN_DECRYPTION_FAILED.toException();
         }
     }
 
@@ -141,7 +141,7 @@ public class GenerateDeterministicPinMain {
      * @param keyVersion         Key version for storage verification
      * @return true if PIN matches
      */
-   static public boolean verifyAtmTransactionPin(String atmEncryptedPin, String atmId,
+    static public boolean verifyAtmTransactionPin(String atmEncryptedPin, String atmId,
             String storedEncryptedPin, String cardNumber, int keyVersion) {
         char[] decryptedPin = null;
         try {
@@ -174,7 +174,7 @@ public class GenerateDeterministicPinMain {
      * Build AAD for ATM transaction PIN encryption/decryption.
      * Format: atm_id
      */
-   static private byte[] buildAtmAad(String atmId) {
+    static private byte[] buildAtmAad(String atmId) {
         return atmId.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -194,7 +194,7 @@ public class GenerateDeterministicPinMain {
      * 
      * @return 4-digit PIN as char[]
      */
-   static public char[] generateRandomPin() {
+    static public char[] generateRandomPin() {
         int pin = 1000 + new java.util.Random().nextInt(9000); // 1000-9999
         return String.valueOf(pin).toCharArray();
     }

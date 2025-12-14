@@ -109,7 +109,7 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		// Clean input values
 		String cleanCardNumber = cardNum.replaceAll("[^0-9]", "");
 		String cleanCvv = cvvVal;
-		
+
 		// Format expiry to MM/yyyy format
 		String cleanExpiry = exp.replaceAll("[^0-9]", "");
 		String formattedExpiry = "";
@@ -123,12 +123,12 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 			AtmMessageBox.showError("Please enter a valid 16-digit card number", "Invalid Input");
 			return;
 		}
-		
+
 		if (formattedExpiry.isEmpty() || !formattedExpiry.matches("\\d{2}/\\d{4}")) {
 			AtmMessageBox.showError("Please enter a valid expiry date (MMYYYY)", "Invalid Input");
 			return;
 		}
-		
+
 		if (cleanCvv.isEmpty() || cleanCvv.length() != 3) {
 			AtmMessageBox.showError("Please enter a valid 3-digit CVV", "Invalid Input");
 			return;
@@ -140,19 +140,22 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		// Call Gateway API to verify card
 		try {
 			AtmConfig config = AtmConfig.getInstance();
-		GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
+			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
+			AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 
-		// Hash the CVV using SHA-256
-		String cvvHash = HashUtil.hashCvv(cleanCvv);
+			// Clear any previous session data to ensure a clean slate
+			sessionManager.clearSession();
 
-		// Create auth init request using proto builder
-		AuthInitRequest authRequest = AuthInitRequest.newBuilder()
-			.setAtmId(config.getAtmId())
-			.setCardNumber(cleanCardNumber)
-			.setExpiry(formattedExpiry)
-			.setCvvHash(cvvHash)
-			.build();			// Call Gateway gRPC API
+			// Hash the CVV using SHA-256
+			String cvvHash = HashUtil.hashCvv(cleanCvv);
+
+			// Create auth init request using proto builder
+			AuthInitRequest authRequest = AuthInitRequest.newBuilder()
+					.setAtmId(config.getAtmId())
+					.setCardNumber(cleanCardNumber)
+					.setExpiry(formattedExpiry)
+					.setCvvHash(cvvHash)
+					.build(); // Call Gateway gRPC API
 			AuthInitResponse authResponse = client.initAuth(authRequest);
 
 			// Store card info and auth response in session
@@ -163,42 +166,37 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 			if (!authResponse.getSessionToken().isEmpty()) {
 				// Card verified successfully - redirect to PIN entry
 				AtmMessageBox.show(
-					"Card verified successfully!\nCardholder: " + authResponse.getCardHolderName() + 
-					"\nAccount: " + authResponse.getAccountNumber(),
-					"Success",
-					AtmMessageBox.OK,
-					AtmMessageBox.SUCCESS,
-					evt -> {
-						// Proceed to PIN verification page
-						Executions.sendRedirect("virtual-card-login-otp.zul");
-					}
-				);
+						"Card verified successfully!\nCardholder: " + authResponse.getCardHolderName() +
+								"\nAccount: " + authResponse.getAccountNumber(),
+						"Success",
+						AtmMessageBox.OK,
+						AtmMessageBox.SUCCESS,
+						evt -> {
+							// Proceed to Main Menu
+							Executions.sendRedirect("main-menu.zul");
+						});
 			} else {
 				// Card validation failed
 				AtmMessageBox.showError(
-					"Card validation failed. Please check your card details.",
-					"Validation Failed"
-				);
+						"Card validation failed. Please check your card details.",
+						"Validation Failed");
 			}
 
 		} catch (AuthenticationException e) {
 			// Authentication failed - invalid card details
 			AtmMessageBox.showError(
-				"Invalid card details: " + e.getMessage(),
-				"Authentication Failed"
-			);
+					"Invalid card details: " + e.getMessage(),
+					"Authentication Failed");
 		} catch (NetworkException e) {
 			// Network error
 			AtmMessageBox.showError(
-				"Network error: " + e.getMessage() + "\nPlease check your connection and try again.",
-				"Network Error"
-			);
+					"Network error: " + e.getMessage() + "\nPlease check your connection and try again.",
+					"Network Error");
 		} catch (Exception e) {
 			// Unexpected error
 			AtmMessageBox.showError(
-				"An unexpected error occurred: " + e.getMessage(),
-				"Error"
-			);
+					"An unexpected error occurred: " + e.getMessage(),
+					"Error");
 			e.printStackTrace();
 		}
 	}
@@ -208,11 +206,14 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		Executions.sendRedirect("index.zul");
 	}
 
-	@Listen("onClick = #exitBtn")
+	@Listen("onExit = #footerComp")
 	public void onExit(Event event) {
 		AtmMessageBox.showConfirm("Are you sure you want to exit?", "Confirm Exit", evt -> {
-			if (AtmMessageBox.ON_YES.equals(evt.getName()))
-				Executions.sendRedirect("index.zul");
+			if (AtmMessageBox.ON_YES.equals(evt.getName())) {
+				// Clear session just in case
+				AtmSessionManager.getInstance().clearSession();
+				Executions.sendRedirect("select-language.zul");
+			}
 		});
 	}
 }

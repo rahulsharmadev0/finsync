@@ -44,7 +44,7 @@ public class CustomerResponseDto {
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateOfBirth;
-    
+
     private String gender;
     private String email;
     private String phone;
@@ -76,14 +76,17 @@ public class CustomerResponseDto {
                 .gender(customer.getGender() != null ? customer.getGender().name() : null)
                 .email(maskEmail(customer.getEmail()))
                 .phone(maskPhone(customer.getPhone()))
-                .address(customer.getAddress())
-                .city(customer.getCity())
-                .state(customer.getState())
-                .postalCode(customer.getPostalCode())
-                .country(customer.getCountry())
-                .kycStatus(customer.getKycStatus() != null ? customer.getKycStatus().name() : null)
-                .kycApprovedDate(customer.getKycApprovedDate())
-                .kycDocumentType(customer.getKycDocumentType())
+                // TODO: Address fields moved to Address entity - need to fetch via addressId
+                // .address(customer.getAddress())
+                // .city(customer.getCity())
+                // .state(customer.getState())
+                // .postalCode(customer.getPostalCode())
+                // .country(customer.getCountry())
+                // TODO: KYC fields moved to IdentityVerification entity
+                // .kycStatus(customer.getKycStatus() != null ? customer.getKycStatus().name() :
+                // null)
+                // .kycApprovedDate(customer.getKycApprovedDate())
+                // .kycDocumentType(customer.getKycDocumentType())
                 .customerStatus(customer.getCustomerStatus() != null ? customer.getCustomerStatus().name() : null)
                 .createdAt(customer.getCreatedAt())
                 .updatedAt(customer.getUpdatedAt())
@@ -104,14 +107,17 @@ public class CustomerResponseDto {
                 .gender(customer.getGender() != null ? customer.getGender().name() : null)
                 .email(customer.getEmail())
                 .phone(customer.getPhone())
-                .address(customer.getAddress())
-                .city(customer.getCity())
-                .state(customer.getState())
-                .postalCode(customer.getPostalCode())
-                .country(customer.getCountry())
-                .kycStatus(customer.getKycStatus() != null ? customer.getKycStatus().name() : null)
-                .kycApprovedDate(customer.getKycApprovedDate())
-                .kycDocumentType(customer.getKycDocumentType())
+                // TODO: Address fields moved to Address entity - need to fetch via addressId
+                // .address(customer.getAddress())
+                // .city(customer.getCity())
+                // .state(customer.getState())
+                // .postalCode(customer.getPostalCode())
+                // .country(customer.getCountry())
+                // TODO: KYC fields moved to IdentityVerification entity
+                // .kycStatus(customer.getKycStatus() != null ? customer.getKycStatus().name() :
+                // null)
+                // .kycApprovedDate(customer.getKycApprovedDate())
+                // .kycDocumentType(customer.getKycDocumentType())
                 .customerStatus(customer.getCustomerStatus() != null ? customer.getCustomerStatus().name() : null)
                 .createdAt(customer.getCreatedAt())
                 .updatedAt(customer.getUpdatedAt())
