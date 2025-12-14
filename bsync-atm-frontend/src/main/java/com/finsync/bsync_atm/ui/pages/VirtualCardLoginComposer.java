@@ -36,6 +36,9 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	@Wire
 	private Numpad mainNumpad;
 
+	@Wire
+	private Component footerComp;
+
 	private void setNumpadTarget(String targetId) {
 		mainNumpad.setDynamicProperty("targetId", targetId);
 	}
@@ -56,8 +59,21 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		setNumpadTarget("cvvBox");
 	}
 
-	// --------------------------------------------------------------------
 	// Numpad input handlers (as you already had)
+
+	@Override
+	public void doAfterCompose(Component comp) throws Exception {
+		super.doAfterCompose(comp);
+
+		// Hide exit button in footer (not needed for login screen)
+		if (footerComp != null) {
+			Component exitBtn = footerComp.getFellowIfAny("exitBtn");
+			if (exitBtn != null) {
+				exitBtn.setVisible(false);
+			}
+		}
+	}
+
 	// --------------------------------------------------------------------
 	@Listen("onNumpadInput = #cardNumberBox")
 	public void onCardNumberInput(Event event) {

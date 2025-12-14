@@ -6,7 +6,7 @@
 		String atmId = AtmConfig.getInstance().getAtmId();
 	]]>
 	</zscript>
-	<vbox align="end">
+	<vbox align="end" style="margin-left: auto;">
 		<label value="Location: Delhi" />
 		<label value="ATM ID: ${atmId}" />
 	</vbox>
