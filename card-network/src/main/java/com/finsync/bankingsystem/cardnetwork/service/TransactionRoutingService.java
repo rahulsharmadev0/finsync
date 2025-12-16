@@ -493,6 +493,66 @@ public class TransactionRoutingService {
                 }
         }
 
+        /**
+         * Route initial authentication to issuer bank using real gRPC call.
+         */
+        public com.finsync.bankingsystem.gateway.grpc.IssuerInitAuthResponse routeInitAuth(
+                        String issuerBankId,
+                        InitAuthRequest request) {
+                log.info("Routing InitAuth to issuer bank: {} for card: ****{}",
+                                issuerBankId,
+                                request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+
+                Optional<IssuerBank> bankOpt = issuerBankRepository.findActiveBankById(issuerBankId);
+
+                if (bankOpt.isEmpty()) {
+                        log.error("Issuer bank not found or inactive: {}", issuerBankId);
+                        return com.finsync.bankingsystem.gateway.grpc.IssuerInitAuthResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode("BANK_NOT_FOUND")
+                                        .setResponseMessage("Issuer bank not found or unavailable")
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+                }
+
+                IssuerBank bank = bankOpt.get();
+
+                try {
+                        // Make real gRPC call to issuer bank for initial authentication
+                        com.finsync.bankingsystem.gateway.grpc.IssuerInitAuthResponse issuerResponse = issuerBankClient
+                                        .processInitAuth(
+                                                        bank.getGrpcEndpoint(),
+                                                        request.getCardNumber(),
+                                                        request.getExpiryDate(),
+                                                        request.getCvvHash(),
+                                                        request.getAtmId(),
+                                                        request.getAcquiringBankId(),
+                                                        request.getRequestId());
+
+                        log.info("InitAuth response from issuer bank - RequestID: {}, Success: {}",
+                                        request.getRequestId(), issuerResponse.getSuccess());
+
+                        return issuerResponse;
+
+                } catch (IssuerBankClient.IssuerBankException e) {
+                        log.error("Failed to communicate with issuer bank: {}", issuerBankId, e);
+                        return com.finsync.bankingsystem.gateway.grpc.IssuerInitAuthResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode(e.getErrorCode())
+                                        .setResponseMessage("Bank communication error: " + e.getMessage())
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+                } catch (Exception e) {
+                        log.error("Error routing InitAuth to bank: {}", issuerBankId, e);
+                        return com.finsync.bankingsystem.gateway.grpc.IssuerInitAuthResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode("ROUTING_ERROR")
+                                        .setResponseMessage("Error communicating with issuer bank")
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+                }
+        }
+
         private TransactionResponse buildFailureResponse(String transactionId, String requestId,
                         String responseCode, String message, com.finsync.bankingsystem.cardnetwork.grpc.Amount amount) {
                 return TransactionResponse.newBuilder()

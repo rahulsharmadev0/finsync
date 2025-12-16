@@ -28,6 +28,7 @@ com/finsync/bankingsystem/gateway/grpc/atm/CardStatus.class
 com/finsync/bankingsystem/gateway/grpc/atm/PinChangeResponseOrBuilder.class
 com/finsync/bankingsystem/gateway/grpc/atm/EndSessionRequest$Builder.class
 com/finsync/bankingsystem/gateway/grpc/atm/WithdrawResponse.class
+com/finsync/bsync_atm/logic/service/GatewayGrpcClient$1.class
 com/finsync/bankingsystem/gateway/grpc/atm/WithdrawRequest.class
 com/finsync/bankingsystem/gateway/grpc/atm/PinChangeResponse.class
 com/finsync/bankingsystem/gateway/grpc/atm/TransferResponse$Builder.class

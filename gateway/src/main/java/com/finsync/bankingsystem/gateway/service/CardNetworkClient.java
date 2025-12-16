@@ -72,183 +72,211 @@ public class CardNetworkClient {
     }
 
     /**
-     * Process withdrawal transaction through Card Network.
+     * Process initial authentication via Card Network for external cards.
+     * 
+     * @param cardNumber      Card number
+     * @param expiryDate      Card expiry (MM/YY format)
+     * @param cvvHash         CVV hash
+     * @param atmId           ATM ID
+     * @param acquiringBankId Acquiring bank ID (this gateway's bank ID)
+     * @param requestId       Request ID for tracking
+     * @return InitAuthResponse from Card Network
+     * @throws CardNetworkException if communication fails
+     */
+    public InitAuthResponse processInitAuth(
+            String cardNumber,
+            String expiryDate,
+            String cvvHash,
+            String atmId,
+            String acquiringBankId,
+            String requestId) {
+
+        log.info("Calling Card Network for InitAuth - RequestID: {}, ATM: {}, Card: ****{}",
+                requestId, atmId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
+
+        try {
+            InitAuthRequest request = InitAuthRequest.newBuilder()
+                    .setCardNumber(cardNumber)
+                    .setExpiryDate(expiryDate)
+                    .setCvvHash(cvvHash)
+                    .setAtmId(atmId)
+                    .setAcquiringBankId(acquiringBankId)
+                    .setRequestId(requestId)
+                    .setTimestamp(System.currentTimeMillis())
+                    .build();
+
+            InitAuthResponse response = cardNetworkStub.processInitAuth(request);
+
+            log.info("Card Network InitAuth response - RequestID: {}, Success: {}, Code: {}",
+                    requestId, response.getSuccess(), response.getResponseCode());
+
+            return response;
+
+        } catch (StatusRuntimeException e) {
+            log.error("gRPC call failed to Card Network - RequestID: {}, Status: {}",
+                    requestId, e.getStatus().getCode(), e);
+
+            throw new CardNetworkException(
+                    "Failed to contact Card Network: " + e.getStatus().getDescription(),
+                    e);
+        } catch (Exception e) {
+            log.error("Unexpected error calling Card Network - RequestID: {}", requestId, e);
+
+            throw new CardNetworkException(
+                    "Unexpected error contacting Card Network: " + e.getMessage(),
+                    e);
+        }
+    }
+
+    /**
+     * Process balance inquiry through Card Network for external cards.
      * 
      * @param cardNumber   Card number
      * @param encryptedPin Encrypted PIN
-     * @param amount       Withdrawal amount
-     * @param atmId        ATM identifier
-     * @param currency     Currency code (e.g., USD, EUR)
-     * @return TransactionResponse from Card Network
-     * @throws CardNetworkException if transaction fails or network error occurs
+     * @param atmId        ATM ID
+     * @param requestId    Request ID for tracking
+     * @return BalanceInquiryResponse from Card Network
+     * @throws CardNetworkException if inquiry fails or network error occurs
      */
-    public TransactionResponse processWithdrawal(String cardNumber, String encryptedPin,
-            double amount, String atmId, String currency) {
-        String requestId = generateRequestId();
+    public BalanceInquiryResponse processBalanceInquiry(
+            String cardNumber,
+            String encryptedPin,
+            String atmId,
+            String requestId) {
 
-        log.info("Processing withdrawal through Card Network - RequestId: {}, ATM: {}, Amount: {}",
-                requestId, atmId, amount);
+        log.info("Calling Card Network for Balance Inquiry - RequestID: {}, Card: ****{}, ATM: {}",
+                requestId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)), atmId);
+
+        try {
+            BalanceInquiryRequest request = BalanceInquiryRequest.newBuilder()
+                    .setCardNumber(cardNumber)
+                    .setEncryptedPin(encryptedPin)
+                    .setAtmId(atmId)
+                    .setRequestId(requestId)
+                    .setTimestamp(System.currentTimeMillis())
+                    .build();
+
+            BalanceInquiryResponse response = cardNetworkStub.processBalanceInquiry(request);
+
+            log.info("Card Network Balance Inquiry response - RequestID: {}, Success: {}, AvailableBalance: {}",
+                    requestId, response.getSuccess(),
+                    response.hasAvailableBalance() ? response.getAvailableBalance().getValue() : "N/A");
+
+            return response;
+
+        } catch (StatusRuntimeException e) {
+            log.error("gRPC call failed to Card Network - RequestID: {}, Status: {}",
+                    requestId, e.getStatus().getCode(), e);
+
+            throw new CardNetworkException(
+                    "Failed to contact Card Network: " + e.getStatus().getDescription(),
+                    e);
+        } catch (Exception e) {
+            log.error("Unexpected error calling Card Network - RequestID: {}", requestId, e);
+
+            throw new CardNetworkException(
+                    "Unexpected error contacting Card Network: " + e.getMessage(),
+                    e);
+        }
+    }
+
+    /**
+     * Process withdrawal through Card Network for external cards.
+     * 
+     * @param cardNumber   Card number
+     * @param encryptedPin Encrypted PIN
+     * @param atmId        ATM ID
+     * @param amount       Amount to withdraw
+     * @param currency     Currency code
+     * @param requestId    Request ID for tracking
+     * @return TransactionResponse from Card Network
+     * @throws CardNetworkException if withdrawal fails or network error occurs
+     */
+    public TransactionResponse processWithdrawal(
+            String cardNumber,
+            String encryptedPin,
+            String atmId,
+            double amount,
+            String currency,
+            String requestId) {
+
+        log.info("Calling Card Network for Withdrawal - RequestID: {}, Card: ****{}, Amount: {}",
+                requestId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)), amount);
 
         try {
             WithdrawalRequest request = WithdrawalRequest.newBuilder()
                     .setCardNumber(cardNumber)
                     .setEncryptedPin(encryptedPin)
-                    .setAmount(Amount.newBuilder()
-                            .setValue(amount)
-                            .setCurrency(currency)
-                            .build())
                     .setAtmId(atmId)
-
+                    .setAmount(Amount.newBuilder().setValue(amount).setCurrency(currency).build())
                     .setRequestId(requestId)
-                    .setTimestamp(Instant.now().toEpochMilli())
+                    .setTimestamp(System.currentTimeMillis())
                     .build();
 
             TransactionResponse response = cardNetworkStub.processWithdrawal(request);
 
-            log.info("Withdrawal response - RequestId: {}, Success: {}, TxnId: {}, Code: {}",
-                    requestId, response.getStatus() == TransactionStatus.APPROVED, response.getTransactionId(),
-                    response.getResponseCode());
+            log.info("Card Network Withdrawal response - RequestID: {}, Status: {}, TxnId: {}",
+                    requestId, response.getStatus(), response.getTransactionId());
 
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("Card Network withdrawal failed - RequestId: {}, Error: {}",
-                    requestId, e.getMessage(), e);
-            throw new CardNetworkException("Withdrawal processing failed: " + e.getStatus().getDescription(), e);
+            log.error("gRPC call failed to Card Network for Withdrawal - RequestID: {}, Status: {}",
+                    requestId, e.getStatus().getCode(), e);
+            throw new CardNetworkException("Failed to contact Card Network: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error during withdrawal - RequestId: {}", requestId, e);
-            throw new CardNetworkException("Withdrawal error: " + e.getMessage(), e);
+            log.error("Unexpected error calling Card Network for Withdrawal - RequestID: {}", requestId, e);
+            throw new CardNetworkException("Unexpected error contacting Card Network: " + e.getMessage(), e);
         }
     }
 
     /**
-     * Process deposit transaction through Card Network.
+     * Process deposit through Card Network for external cards.
      * 
-     * @param transactionId Pre-generated transaction ID from initiating bank
-     * @param cardNumber    Card number
-     * @param encryptedPin  Encrypted PIN
-     * @param amount        Deposit amount
-     * @param atmId         ATM identifier
-     * @param currency      Currency code
+     * @param cardNumber   Card number
+     * @param encryptedPin Encrypted PIN
+     * @param atmId        ATM ID
+     * @param amount       Amount to deposit
+     * @param currency     Currency code
+     * @param requestId    Request ID for tracking
      * @return TransactionResponse from Card Network
-     * @throws CardNetworkException if transaction fails or network error occurs
+     * @throws CardNetworkException if deposit fails or network error occurs
      */
-    public TransactionResponse processDeposit(String transactionId, String cardNumber, String encryptedPin,
-            double amount, String atmId, String currency) {
-        String requestId = generateRequestId();
+    public TransactionResponse processDeposit(
+            String cardNumber,
+            String encryptedPin,
+            String atmId,
+            double amount,
+            String currency,
+            String requestId) {
 
-        log.info("Processing deposit through Card Network - RequestId: {}, ATM: {}, Amount: {}",
-                requestId, atmId, amount);
+        log.info("Calling Card Network for Deposit - RequestID: {}, Card: ****{}, Amount: {}",
+                requestId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)), amount);
 
         try {
             DepositRequest request = DepositRequest.newBuilder()
-                    .setTransactionId(transactionId)
                     .setCardNumber(cardNumber)
                     .setEncryptedPin(encryptedPin)
-                    .setAmount(Amount.newBuilder()
-                            .setValue(amount)
-                            .setCurrency(currency)
-                            .build())
                     .setAtmId(atmId)
-
+                    .setAmount(Amount.newBuilder().setValue(amount).setCurrency(currency).build())
                     .setRequestId(requestId)
-                    .setTimestamp(Instant.now().toEpochMilli())
+                    .setTimestamp(System.currentTimeMillis())
                     .build();
 
             TransactionResponse response = cardNetworkStub.processDeposit(request);
 
-            log.info("Deposit response - RequestId: {}, Success: {}, TxnId: {}, Code: {}",
-                    requestId, response.getStatus() == TransactionStatus.APPROVED, response.getTransactionId(),
-                    response.getResponseCode());
+            log.info("Card Network Deposit response - RequestID: {}, Status: {}, TxnId: {}",
+                    requestId, response.getStatus(), response.getTransactionId());
 
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("Card Network deposit failed - RequestId: {}, Error: {}",
-                    requestId, e.getMessage(), e);
-            throw new CardNetworkException("Deposit processing failed: " + e.getStatus().getDescription(), e);
+            log.error("gRPC call failed to Card Network for Deposit - RequestID: {}, Status: {}",
+                    requestId, e.getStatus().getCode(), e);
+            throw new CardNetworkException("Failed to contact Card Network: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error during deposit - RequestId: {}", requestId, e);
-            throw new CardNetworkException("Deposit error: " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Process fund transfer through Card Network.
-     * 
-     * @param senderCardNumber       Sender's card number
-     * @param encryptedPin           Encrypted PIN
-     * @param recipientAccountNumber Recipient account number
-     * @param recipientBankIfsc      Recipient bank IFSC code (11 characters:
-     *                               AAAA0BBBBBB)
-     * @param amount                 Transfer amount
-     * @param currency               Currency code
-     * @param atmId                  ATM identifier
-     * @param remarks                Transfer remarks/description
-     * @return TransactionResponse from Card Network
-     * @throws CardNetworkException if transaction fails or network error occurs
-     */
-    /**
-     * Process fund transfer between accounts through Card Network.
-     * 
-     * @param transactionId          Pre-generated transaction ID from initiating
-     *                               bank
-     * @param senderCardNumber       Sender's card number
-     * @param encryptedPin           Encrypted PIN for validation
-     * @param recipientAccountNumber Recipient's account number
-     * @param recipientBankIfsc      Recipient's bank IFSC code
-     * @param amount                 Transfer amount
-     * @param currency               Currency code
-     * @param atmId                  ATM identifier
-     * @param remarks                Transaction remarks
-     * @return TransactionResponse from Card Network
-     * @throws CardNetworkException if transfer fails or network error occurs
-     */
-    public TransactionResponse processFundTransfer(String transactionId, String senderCardNumber, String encryptedPin,
-            String recipientAccountNumber, String recipientBankIfsc,
-            double amount, String currency, String atmId,
-            String remarks) {
-        String requestId = generateRequestId();
-
-        log.info(
-                "Processing fund transfer through Card Network - TxnId: {}, RequestId: {}, ATM: {}, Amount: {}, IFSC: {}",
-                transactionId, requestId, atmId, amount, recipientBankIfsc);
-
-        try {
-            FundTransferRequest request = FundTransferRequest.newBuilder()
-                    .setTransactionId(transactionId) // Pass our transaction ID to Card Network
-                    .setSenderCardNumber(senderCardNumber)
-                    .setEncryptedPin(encryptedPin)
-                    .setRecipientAccountNumber(recipientAccountNumber)
-                    .setRecipientBankIfsc(recipientBankIfsc)
-                    .setAmount(Amount.newBuilder()
-                            .setValue(amount)
-                            .setCurrency(currency)
-                            .build())
-
-                    .setAtmId(atmId)
-                    .setRequestId(requestId)
-                    .setTimestamp(Instant.now().toEpochMilli())
-                    .setRemarks(remarks != null ? remarks : "ATM Fund Transfer")
-                    .build();
-
-            TransactionResponse response = cardNetworkStub.processFundTransfer(request);
-
-            log.info("Fund transfer response - TxnId: {}, RequestId: {}, Success: {}, NetworkTxnId: {}, Code: {}",
-                    transactionId, requestId, response.getStatus() == TransactionStatus.APPROVED,
-                    response.getTransactionId(),
-                    response.getResponseCode());
-
-            return response;
-
-        } catch (StatusRuntimeException e) {
-            log.error("Card Network fund transfer failed - TxnId: {}, RequestId: {}, Error: {}",
-                    transactionId, requestId, e.getMessage(), e);
-            throw new CardNetworkException("Fund transfer failed: " + e.getStatus().getDescription(), e);
-        } catch (Exception e) {
-            log.error("Unexpected error during fund transfer - TxnId: {}, RequestId: {}",
-                    transactionId, requestId, e);
-            throw new CardNetworkException("Fund transfer error: " + e.getMessage(), e);
+            log.error("Unexpected error calling Card Network for Deposit - RequestID: {}", requestId, e);
+            throw new CardNetworkException("Unexpected error contacting Card Network: " + e.getMessage(), e);
         }
     }
 

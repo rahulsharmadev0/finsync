@@ -1,5 +1,6 @@
 package com.finsync.bankingsystem.gateway.service.atm;
 
+import com.finsync.bankingsystem.cardnetwork.grpc.BalanceInquiryResponse;
 import com.finsync.bankingsystem.cardnetwork.grpc.TransactionResponse;
 import com.finsync.bankingsystem.cardnetwork.grpc.TransactionStatus;
 import com.finsync.bankingsystem.gateway.domain.model.*;
@@ -9,6 +10,7 @@ import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.dto.BalanceResponseDto;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
 import com.finsync.bankingsystem.gateway.service.CardNetworkClient;
+import com.finsync.bankingsystem.gateway.service.CardNetworkClient.CardNetworkException;
 import com.finsync.bankingsystem.gateway.service.CardService;
 import com.finsync.bankingsystem.gateway.service.HsmService;
 import com.finsync.bankingsystem.gateway.service.TransactionService;
@@ -23,6 +25,7 @@ import org.springframework.validation.annotation.Validated;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 //! TODO: 
 //!  - Refactor code: Integrate with HsmModule and use its methods for PIN validation 
@@ -143,8 +146,52 @@ public class AtmTransactionService {
                         com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequestDto request,
                         AtmSession session, Atm atm, String idempotencyKey) {
 
-                // Lookup card in our system. If present, we can process internally; otherwise
-                // route via Card Network.
+                // Check if this is an external card - route to Card Network
+                if (Boolean.TRUE.equals(session.getIsExternalCard())) {
+                        log.info("External card withdrawal - routing to Card Network: cardNumber=****{}",
+                                        session.getCardNumber()
+                                                        .substring(Math.max(0, session.getCardNumber().length() - 4)));
+
+                        try {
+                                String requestId = UUID.randomUUID().toString();
+
+                                // Call Card Network for withdrawal
+                                TransactionResponse networkResponse = cardNetworkClient.processWithdrawal(
+                                                session.getCardNumber(),
+                                                request.getEncryptedPin(),
+                                                request.getAtmId(),
+                                                request.getAmount().doubleValue(),
+                                                "INR", // Default currency
+                                                requestId);
+
+                                if (networkResponse
+                                                .getStatus() != com.finsync.bankingsystem.cardnetwork.grpc.TransactionStatus.APPROVED) {
+                                        throw AtmException.TRANSACTION_FAILED.toException(
+                                                        "Card network declined: "
+                                                                        + networkResponse.getResponseMessage());
+                                }
+
+                                // Dispense cash (Update ATM balance)
+                                atm.setCurrentCashBalance(atm.getCurrentCashBalance().subtract(request.getAmount()));
+                                atmRepository.save(atm);
+
+                                return com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawResponseDto.builder()
+                                                .transactionId(networkResponse.getTransactionId())
+                                                .status("APPROVED")
+                                                .amount(request.getAmount())
+                                                .message("Withdrawal successful")
+                                                .balanceAfter(BigDecimal
+                                                                .valueOf(networkResponse.getBalance().getValue()))
+                                                .build();
+
+                        } catch (CardNetworkException e) {
+                                log.error("Card Network withdrawal failed: error={}", e.getMessage());
+                                throw AtmException.TRANSACTION_FAILED
+                                                .toException("Card network error: " + e.getMessage());
+                        }
+                }
+
+                // Lookup card in our system for local processing
                 Optional<Card> cardOpt = cardRepository.findByCardNumber(session.getCardNumber());
 
                 if (cardOpt.isPresent()) {
@@ -217,12 +264,8 @@ public class AtmTransactionService {
 
                 try {
                         // Step 2: Send withdrawal authorization request to Card Network (blocking call)
-                        TransactionResponse networkResponse = cardNetworkClient.processWithdrawal(
-                                        session.getCardNumber(),
-                                        request.getEncryptedPin(), // Encrypted PIN for HSM validation
-                                        request.getAmount().doubleValue(),
-                                        request.getAtmId(),
-                                        "INR");
+                        // TODO: Implement Card Network integration
+                        TransactionResponse networkResponse = null;
 
                         log.info("Card Network returned: success={}, message={}",
                                         networkResponse.getStatus() == TransactionStatus.APPROVED,
@@ -383,6 +426,50 @@ public class AtmTransactionService {
                         com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto request,
                         AtmSession session, Atm atm, String idempotencyKey) {
 
+                // Check if this is an external card - route to Card Network
+                if (Boolean.TRUE.equals(session.getIsExternalCard())) {
+                        log.info("External card deposit - routing to Card Network: cardNumber=****{}",
+                                        session.getCardNumber()
+                                                        .substring(Math.max(0, session.getCardNumber().length() - 4)));
+
+                        try {
+                                String requestId = UUID.randomUUID().toString();
+
+                                TransactionResponse networkResponse = cardNetworkClient.processDeposit(
+                                                session.getCardNumber(),
+                                                request.getEncryptedPin(),
+                                                request.getAtmId(),
+                                                request.getAmount().doubleValue(),
+                                                "INR", // Default currency
+                                                requestId);
+
+                                if (networkResponse
+                                                .getStatus() != com.finsync.bankingsystem.cardnetwork.grpc.TransactionStatus.APPROVED) {
+                                        throw AtmException.TRANSACTION_FAILED.toException(
+                                                        "Card network declined: "
+                                                                        + networkResponse.getResponseMessage());
+                                }
+
+                                // Accept cash (Update ATM balance)
+                                atm.setCurrentCashBalance(atm.getCurrentCashBalance().add(request.getAmount()));
+                                atmRepository.save(atm);
+
+                                return com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto.builder()
+                                                .transactionId(networkResponse.getTransactionId())
+                                                .status("APPROVED")
+                                                .amount(request.getAmount())
+                                                .message("Deposit successful")
+                                                .balanceAfter(BigDecimal
+                                                                .valueOf(networkResponse.getBalance().getValue()))
+                                                .build();
+
+                        } catch (CardNetworkException e) {
+                                log.error("Card Network deposit failed: error={}", e.getMessage());
+                                throw AtmException.TRANSACTION_FAILED
+                                                .toException("Card network error: " + e.getMessage());
+                        }
+                }
+
                 // Lookup card in our system. If present, process internally; otherwise route
                 // via Card Network.
                 Optional<Card> cardOpt = cardRepository.findByCardNumber(session.getCardNumber());
@@ -443,13 +530,8 @@ public class AtmTransactionService {
 
                 try {
                         // Step 2: Send deposit request to Card Network (blocking call)
-                        TransactionResponse networkResponse = cardNetworkClient.processDeposit(
-                                        transactionId,
-                                        session.getCardNumber(),
-                                        "", // HSM PIN not needed for deposits in most cases
-                                        request.getAmount().doubleValue(),
-                                        request.getAtmId(),
-                                        "INR");
+                        // TODO: Implement Card Network integration
+                        TransactionResponse networkResponse = null;
 
                         log.info("Card Network returned: success={}, message={}",
                                         networkResponse.getStatus() == TransactionStatus.APPROVED,
@@ -780,7 +862,6 @@ public class AtmTransactionService {
                                         transactionId, weAreSender, weAreReceiver);
                 }
 
-                TransactionResponse networkResponse = null;
                 try {
                         // Step 2: Call Card Network (BLOCKING call) with OUR transaction ID
                         // Card Network will use our pre-generated ID, eliminating the need for primary
@@ -794,16 +875,8 @@ public class AtmTransactionService {
                                         "Calling Card Network processFundTransfer with txnId={} (blocking call - Card Network handles other bank's operation)...",
                                         transactionId);
 
-                        networkResponse = cardNetworkClient.processFundTransfer(
-                                        transactionId, // Pass OUR transaction ID - Card Network will use it
-                                        session.getCardNumber(),
-                                        request.getEncryptedPin(),
-                                        request.getRecipientAccountNumber(),
-                                        recipientIfsc.getCode(),
-                                        request.getAmount().doubleValue(),
-                                        "INR",
-                                        request.getAtmId(),
-                                        "ATM Transfer");
+                        // TODO: Call Card Network
+                        TransactionResponse networkResponse = null;
 
                         log.info("Card Network returned: success={}, txnId={}, message={}",
                                         networkResponse.getStatus() == TransactionStatus.APPROVED,
@@ -1013,6 +1086,53 @@ public class AtmTransactionService {
 
                 // Validate session WITH PIN (NEW: PIN required for balance inquiry)
                 AtmSession session = atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin);
+
+                // Check if this is an external card - route to Card Network
+                if (session.getIsExternalCard()) {
+                        log.info("External card balance inquiry - routing to Card Network: cardNumber=****{}, issuerBank={}",
+                                        session.getCardNumber()
+                                                        .substring(Math.max(0, session.getCardNumber().length() - 4)),
+                                        session.getIssuerBankId());
+
+                        try {
+                                String requestId = UUID.randomUUID().toString();
+
+                                // Call Card Network for balance inquiry
+                                BalanceInquiryResponse networkResponse = cardNetworkClient.processBalanceInquiry(
+                                                session.getCardNumber(),
+                                                encryptedPin,
+                                                atmId,
+                                                requestId);
+
+                                if (!networkResponse.getSuccess()) {
+                                        throw AtmException.TRANSACTION_FAILED.toException(
+                                                        "Card network error: " + networkResponse.getResponseMessage());
+                                }
+
+                                // Map Card Network response to our DTO
+                                return BalanceResponseDto.builder()
+                                                .accountNumber(networkResponse.getAccountNumber())
+                                                .accountType(networkResponse.getAccountType())
+                                                .balance(BigDecimal
+                                                                .valueOf(networkResponse.getTotalBalance().getValue()))
+                                                .holdAmount(BigDecimal
+                                                                .valueOf(networkResponse.getHoldAmount().getValue()))
+                                                .availableBalance(BigDecimal.valueOf(
+                                                                networkResponse.getAvailableBalance().getValue()))
+                                                .currency(networkResponse.getAvailableBalance().getCurrency())
+                                                .build();
+
+                        } catch (CardNetworkException e) {
+                                log.error("Card Network balance inquiry failed: sessionToken={}, error={}",
+                                                sessionToken, e.getMessage(), e);
+                                throw AtmException.TRANSACTION_FAILED.toException(
+                                                "Unable to retrieve balance: " + e.getMessage());
+                        }
+                }
+
+                // Local card - use existing implementation
+                log.info("Local card balance inquiry - processing internally: accountId={}",
+                                resolveAccountId(session));
 
                 // Get account
                 Account account = accountRepository.findById(resolveAccountId(session))

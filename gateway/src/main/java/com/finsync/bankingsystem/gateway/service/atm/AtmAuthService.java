@@ -1,5 +1,6 @@
 package com.finsync.bankingsystem.gateway.service.atm;
 
+import com.finsync.bankingsystem.gateway.service.CardNetworkClient;
 import com.finsync.bankingsystem.gateway.domain.model.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.dto.AuthInitDto.AuthInitRequestDto;
@@ -9,22 +10,27 @@ import com.finsync.bankingsystem.gateway.dto.PinVerificationDto.PinVerificationR
 import com.finsync.bankingsystem.gateway.exception.AtmException;
 import com.finsync.bankingsystem.gateway.exception.CardException;
 import com.finsync.bankingsystem.gateway.service.HsmService;
+import com.finsync.bankingsystem.cardnetwork.grpc.InitAuthResponse;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Service for ATM authentication and session management.
  * Handles card validation, PIN verification, and session lifecycle.
+ * NEW: Supports cross-bank cards via Card Network routing.
  */
 @Slf4j
 @Service
@@ -38,14 +44,19 @@ public class AtmAuthService {
     private final AtmRepository atmRepository;
     private final AtmSessionRepository sessionRepository;
     private final HsmService hsmService;
+    private final CardNetworkClient cardNetworkClient;
+
+    @Value("${bank.id:BANK001}")
+    private String bankId;
 
     private static final int SESSION_TIMEOUT_SECONDS = 180; // 3 minutes
 
     /**
      * Initialize ATM authentication by validating card details AND creating
      * session.
-     * NEW FLOW: This now combines the old initAuth + verifyPin logic.
-     * Session is created immediately upon successful card validation.
+     * NEW FLOW: Detects local vs external cards and routes appropriately.
+     * - Local cards: Use existing validation flow
+     * - External cards: Route through Card Network to issuer bank
      */
     @Transactional(readOnly = false)
     public AuthInitResponseDto initAuth(@Valid AuthInitRequestDto request, String certSerial) {
@@ -57,9 +68,24 @@ public class AtmAuthService {
         atmRepository.findByAtmIdAndAtmStatus(request.getAtmId(), Atm.AtmStatus.ONLINE)
                 .orElseThrow(() -> AtmException.ATM_ERROR.toException("ATM is offline"));
 
-        // Find card by card number
-        Card card = cardRepository.findByCardNumber(request.getCardNumber())
-                .orElseThrow(() -> AtmException.CARD_NOT_FOUND.toException());
+        // Detect card ownership: local or external
+        Optional<Card> cardOpt = cardRepository.findByCardNumber(request.getCardNumber());
+
+        if (cardOpt.isPresent()) {
+            // LOCAL CARD: Use existing validation flow
+            log.info("Card is local, processing InitAuth locally");
+            return processLocalInitAuth(request, cardOpt.get());
+        } else {
+            // EXTERNAL CARD: Route through Card Network
+            log.info("Card is external, routing through Card Network");
+            return processExternalInitAuth(request);
+        }
+    }
+
+    /**
+     * Process local card InitAuth (existing flow preserved).
+     */
+    private AuthInitResponseDto processLocalInitAuth(AuthInitRequestDto request, Card card) {
 
         // Validate card status
         if (card.getCardStatus() != Card.CardStatus.ACTIVE) {
@@ -130,6 +156,75 @@ public class AtmAuthService {
                 .cardType(card.getCardType().name())
                 .status("APPROVED")
                 .build();
+    }
+
+    /**
+     * Process external card InitAuth via Card Network.
+     * Routes request to Card Network, which forwards to the card's issuer bank.
+     */
+    private AuthInitResponseDto processExternalInitAuth(AuthInitRequestDto request) {
+        try {
+            // Call Card Network to route to issuer bank
+            String requestId = UUID.randomUUID().toString();
+            InitAuthResponse networkResponse = cardNetworkClient.processInitAuth(
+                    request.getCardNumber(),
+                    request.getExpiry(),
+                    request.getCvvHash(),
+                    request.getAtmId(),
+                    bankId, // This gateway's bank ID as acquiring bank
+                    requestId);
+
+            if (!networkResponse.getSuccess()) {
+                throw AtmException.TRANSACTION_FAILED.toException(
+                        "Card network error: " + networkResponse.getResponseMessage());
+            }
+
+            // Create session for external card
+            String sessionId = UUID.randomUUID().toString();
+            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime expiresAt = now.plusSeconds(SESSION_TIMEOUT_SECONDS);
+
+            AtmSession session = AtmSession.builder()
+                    .sessionId(sessionId)
+                    .atmId(request.getAtmId())
+                    .cardNumber(request.getCardNumber())
+                    .cardExpiryDate(networkResponse.getExpiryDate())
+                    .createdAt(now)
+                    .lastAccessTime(now)
+                    .expiresAt(expiresAt)
+                    // External card metadata
+                    .isExternalCard(true)
+                    .issuerBankId(networkResponse.getIssuerBankId())
+                    .build();
+
+            sessionRepository.save(session);
+
+            log.info("Session created for external card: sessionId={}, issuerBank={}, issuerBankId={}",
+                    sessionId, networkResponse.getIssuerBankName(), networkResponse.getIssuerBankId());
+
+            // Build response from Card Network response
+            return AuthInitResponseDto.builder()
+                    .sessionToken(sessionId)
+                    .sessionExpiresAt(expiresAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+                    .cardHolderName(networkResponse.getCardHolderName())
+                    .accountType(networkResponse.getAccountType())
+                    .accountNumber(networkResponse.getAccountNumber())
+                    .maskedCardNumber(networkResponse.getMaskedCardNumber())
+                    .expiryDate(networkResponse.getExpiryDate())
+                    .cardStatus(networkResponse.getCardStatus())
+                    .cardType(networkResponse.getCardType())
+                    .status("APPROVED")
+                    .build();
+
+        } catch (CardNetworkClient.CardNetworkException e) {
+            log.error("Failed to process external card InitAuth via Card Network", e);
+            throw AtmException.TRANSACTION_FAILED.toException(
+                    "Unable to validate card: " + e.getMessage());
+        } catch (Exception e) {
+            log.error("Unexpected error processing external card InitAuth", e);
+            throw AtmException.TRANSACTION_FAILED.toException(
+                    "Unable to validate card: " + e.getMessage());
+        }
     }
 
     /**
@@ -252,6 +347,12 @@ public class AtmAuthService {
     public AtmSession validateSessionWithPin(String sessionToken, String atmId, String encryptedPin) {
         // First validate the session
         AtmSession session = validateSession(sessionToken, atmId);
+
+        // NEW: For external cards, skip local PIN validation
+        if (Boolean.TRUE.equals(session.getIsExternalCard())) {
+            log.info("External card session - skipping local PIN validation for session: {}", sessionToken);
+            return session;
+        }
 
         // Get card from session
         Card card = cardRepository.findByCardNumberAndCardStatus(session.getCardNumber(), Card.CardStatus.ACTIVE)

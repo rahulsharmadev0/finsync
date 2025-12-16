@@ -293,7 +293,7 @@ CREATE TABLE IF NOT EXISTS transaction (
     transaction_type ENUM('DEBIT', 'CREDIT', 'TRANSFER', 'WITHDRAWAL', 'DEPOSIT', 'PAYMENT', 'REFUND') NOT NULL,
     amount DECIMAL(15, 2) NOT NULL,
     currency VARCHAR(3) DEFAULT 'INR',
-    channel_type ENUM('ATM', 'UPI', 'NEFT', 'RTGS', 'IMPS') NOT NULL,
+    channel_type ENUM('ATM', 'UPI', 'NEFT', 'RTGS', 'IMPS', 'CARD_NETWORK') NOT NULL,
     channel_id VARCHAR(50),
     transaction_status ENUM('PENDING', 'APPROVED', 'DECLINED', 'FAILED', 'REVERSED', 'FLAGGED') DEFAULT 'PENDING',
     geo_location VARCHAR(100),

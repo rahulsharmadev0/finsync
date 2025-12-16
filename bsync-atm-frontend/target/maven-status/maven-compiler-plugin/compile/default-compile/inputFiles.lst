@@ -58,6 +58,7 @@
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/DepositRequestOrBuilder.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/pages/PinChangeComposer.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/EndSessionResponse.java
+/Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/src/main/java/com/finsync/bsync_atm/ui/util/FormatUtil.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/TransferResponseOrBuilder.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/BalanceRequestOrBuilder.java
 /Users/rahulsharmadev/Documents/GitHub/Java Projects/banking_system/bsync-atm-frontend/target/generated-sources/protobuf/java/com/finsync/bankingsystem/gateway/grpc/atm/DepositResponse.java

@@ -45,6 +45,9 @@ service CardNetworkService {
   
   // Route transaction to issuer bank
   rpc RouteToIssuerBank(RoutingRequest) returns (RoutingResponse);
+  
+  // Process initial authentication for cross-bank ATM sessions
+  rpc ProcessInitAuth(InitAuthRequest) returns (InitAuthResponse);
 }
 
 // Card Validation Request
@@ -222,3 +225,36 @@ message PinChangeResponse {
   string request_id = 4;
 }
 
+// ============================================================================
+// INITIAL AUTHENTICATION (Cross-Bank ATM Sessions)
+// ============================================================================
+
+// Initial Authentication Request (from Acquiring Bank to Card Network)
+message InitAuthRequest {
+  string card_number = 1;
+  string expiry_date = 2;
+  string cvv_hash = 3; // SHA-256 hash of CVV for secure validation
+  string atm_id = 4;
+  string acquiring_bank_id = 5; // Bank ID of the ATM
+  string request_id = 6;
+  int64 timestamp = 7;
+}
+
+// Initial Authentication Response (from Card Network to Acquiring Bank)
+message InitAuthResponse {
+  bool success = 1;
+  string response_code = 2; // SUCCESS, CARD_NOT_FOUND, CARD_BLOCKED, etc.
+  string response_message = 3;
+  
+  // Card and Account Details (on success)
+  string card_holder_name = 4;
+  string account_type = 5; // SAVINGS, CURRENT, SALARY
+  string account_number = 6;
+  string card_type = 7; // DEBIT, CREDIT
+  string card_status = 8; // ACTIVE, BLOCKED, EXPIRED, etc.
+  string masked_card_number = 9;
+  string expiry_date = 10;
+  string issuer_bank_id = 11;
+  string issuer_bank_name = 12;
+  string request_id = 13;
+}

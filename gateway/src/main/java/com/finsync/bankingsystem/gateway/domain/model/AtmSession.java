@@ -9,7 +9,8 @@ import java.time.LocalDateTime;
 
 /**
  * ATM Session model for Redis storage.
- * Represents an active ATM session after card insertion and varifyed by card network.
+ * Represents an active ATM session after card insertion and varifyed by card
+ * network.
  */
 @Data
 @Builder
@@ -47,11 +48,24 @@ public class AtmSession {
      */
     private String tlsSessionId;
     private String deviceCertThumbprint;
+
+    /**
+     * Indicates if this session is for an external card (not issued by this bank).
+     * When true, transactions are routed through Card Network to the issuer bank.
+     */
+    @Builder.Default
+    private Boolean isExternalCard = false;
+
+    /**
+     * Issuer bank ID for external cards.
+     * Used to route transactions to the correct issuer bank via Card Network.
+     */
+    private String issuerBankId;
+
     private LocalDateTime createdAt;
     private LocalDateTime lastAccessTime;
     private LocalDateTime expiresAt;
-    
-    
+
     /**
      * Check if session is still valid
      */

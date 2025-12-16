@@ -93,6 +93,13 @@
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
 
+        <!-- Proto Definitions (shared gRPC interfaces) -->
+        <dependency>
+            <groupId>com.finsync.bankingsystem</groupId>
+            <artifactId>proto-definitions</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+
 		<!-- gRPC Client Dependencies -->
 		<dependency>
 			<groupId>net.devh</groupId>

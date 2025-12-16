@@ -82,6 +82,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                                         .build();
 
                         transaction = transactionRepository.save(transaction);
+                        transaction.markNotNew(); // Mark as existing to ensure subsequent saves are UDPATEs
 
                         // Get card details and route to issuer bank
                         Optional<Card> cardOpt = cardRepository.findActiveCardByCardNumber(request.getCardNumber());
@@ -157,6 +158,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                                         .build();
 
                         transaction = transactionRepository.save(transaction);
+                        transaction.markNotNew(); // Mark as existing to ensure subsequent saves are UDPATEs
 
                         // Get card details and route to issuer bank
                         Optional<Card> cardOpt = cardRepository.findActiveCardByCardNumber(request.getCardNumber());
@@ -231,6 +233,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                                         .build();
 
                         transaction = transactionRepository.save(transaction);
+                        transaction.markNotNew(); // Mark as existing to ensure subsequent saves are UDPATEs
 
                         // Get sender card details
                         Optional<Card> cardOpt = cardRepository
@@ -443,6 +446,106 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
         }
 
         @Override
+        public void processInitAuth(InitAuthRequest request, StreamObserver<InitAuthResponse> responseObserver) {
+                log.info("Processing InitAuth - RequestID: {}, ATM: {}, Card: ****{}",
+                                request.getRequestId(),
+                                request.getAtmId(),
+                                request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+
+                try {
+                        // 1. Validate card exists in Card Network registry
+                        Optional<Card> cardOpt = cardRepository.findByCardNumber(request.getCardNumber());
+
+                        if (cardOpt.isEmpty()) {
+                                InitAuthResponse response = buildInitAuthFailureResponse(
+                                                request.getRequestId(),
+                                                "CARD_NOT_FOUND",
+                                                "Card not registered in network");
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                log.warn("InitAuth failed - Card not found: ****{}",
+                                                request.getCardNumber().substring(
+                                                                Math.max(0, request.getCardNumber().length() - 4)));
+                                return;
+                        }
+
+                        Card card = cardOpt.get();
+
+                        // 2. Get issuer bank details
+                        Optional<IssuerBank> issuerBankOpt = issuerBankRepository.findByBankId(card.getIssuerBankId());
+
+                        if (issuerBankOpt.isEmpty()) {
+                                InitAuthResponse response = buildInitAuthFailureResponse(
+                                                request.getRequestId(),
+                                                "BANK_NOT_FOUND",
+                                                "Issuer bank not found for card");
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                log.error("InitAuth failed - Issuer bank not found: {}", card.getIssuerBankId());
+                                return;
+                        }
+
+                        IssuerBank issuerBank = issuerBankOpt.get();
+
+                        if (!issuerBank.isActive()) {
+                                InitAuthResponse response = buildInitAuthFailureResponse(
+                                                request.getRequestId(),
+                                                "BANK_UNAVAILABLE",
+                                                "Issuer bank is currently unavailable");
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                log.warn("InitAuth failed - Issuer bank inactive: {}", issuerBank.getBankName());
+                                return;
+                        }
+
+                        // 3. Route to issuer bank
+                        log.info("Routing InitAuth to issuer bank: {} ({})",
+                                        issuerBank.getBankName(), issuerBank.getBankId());
+
+                        com.finsync.bankingsystem.gateway.grpc.IssuerInitAuthResponse issuerResponse = transactionRoutingService
+                                        .routeInitAuth(
+                                                        card.getIssuerBankId(),
+                                                        request);
+
+                        // 4. Build response from issuer bank response
+                        InitAuthResponse response = InitAuthResponse.newBuilder()
+                                        .setSuccess(issuerResponse.getSuccess())
+                                        .setResponseCode(issuerResponse.getResponseCode())
+                                        .setResponseMessage(issuerResponse.getResponseMessage())
+                                        .setCardHolderName(issuerResponse.getCardHolderName())
+                                        .setAccountType(issuerResponse.getAccountType())
+                                        .setAccountNumber(issuerResponse.getAccountNumber())
+                                        .setCardType(issuerResponse.getCardType())
+                                        .setCardStatus(issuerResponse.getCardStatus())
+                                        .setMaskedCardNumber(issuerResponse.getMaskedCardNumber())
+                                        .setExpiryDate(issuerResponse.getExpiryDate())
+                                        .setIssuerBankId(issuerResponse.getBankId())
+                                        .setIssuerBankName(issuerResponse.getBankName())
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+
+                        responseObserver.onNext(response);
+                        responseObserver.onCompleted();
+
+                        log.info("InitAuth completed - RequestID: {}, Success: {}, IssuerBank: {}",
+                                        request.getRequestId(), response.getSuccess(), issuerBank.getBankName());
+
+                } catch (Exception e) {
+                        log.error("Error processing InitAuth - RequestID: {}", request.getRequestId(), e);
+                        responseObserver.onError(e);
+                }
+        }
+
+        private InitAuthResponse buildInitAuthFailureResponse(String requestId, String code, String message) {
+                return InitAuthResponse.newBuilder()
+                                .setSuccess(false)
+                                .setResponseCode(code)
+                                .setResponseMessage(message)
+                                .setRequestId(requestId)
+                                .build();
+        }
+
+        @Override
         public void routeToIssuerBank(RoutingRequest request, StreamObserver<RoutingResponse> responseObserver) {
 
                 log.info("Routing to issuer bank - RequestID: {}", request.getRequestId());
@@ -514,6 +617,7 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
                 transaction.setStatus(status);
                 transaction.setResponseCode(responseCode);
                 transaction.setUpdatedAt(LocalDateTime.now());
+                transaction.markNotNew(); // Ensure update, not insert
                 transactionRepository.save(transaction);
         }
 }

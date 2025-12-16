@@ -459,6 +459,76 @@ public class IssuerBankClient {
         }
 
         /**
+         * Process initial authentication at issuer bank.
+         * 
+         * @param issuerBankEndpoint gRPC endpoint of issuer bank
+         * @param cardNumber         Card number
+         * @param expiryDate         Card expiry date
+         * @param cvvHash            CVV hash for validation
+         * @param atmId              ATM ID where session is initiated
+         * @param acquiringBankId    Acquiring bank ID (ATM's bank)
+         * @param requestId          Request ID
+         * @return IssuerInitAuthResponse with card/account details
+         * @throws IssuerBankException if communication fails
+         */
+        public IssuerInitAuthResponse processInitAuth(
+                        String issuerBankEndpoint,
+                        String cardNumber,
+                        String expiryDate,
+                        String cvvHash,
+                        String atmId,
+                        String acquiringBankId,
+                        String requestId) {
+
+                log.info("Calling issuer bank at {} for InitAuth - RequestID: {}, Card: ****{}",
+                                issuerBankEndpoint, requestId,
+                                cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
+
+                try {
+                        IssuerBankServiceGrpc.IssuerBankServiceBlockingStub stub = clientPool
+                                        .getStub(issuerBankEndpoint);
+
+                        IssuerInitAuthRequest request = IssuerInitAuthRequest.newBuilder()
+                                        .setCardNumber(cardNumber)
+                                        .setExpiryDate(expiryDate)
+                                        .setCvvHash(cvvHash)
+                                        .setAtmId(atmId)
+                                        .setAcquiringBankId(acquiringBankId)
+                                        .setCardNetworkId("CARD_NETWORK")
+                                        .setRequestId(requestId)
+                                        .setTimestamp(System.currentTimeMillis())
+                                        .build();
+
+                        IssuerInitAuthResponse response = stub
+                                        .withDeadlineAfter(10, TimeUnit.SECONDS)
+                                        .processInitAuth(request);
+
+                        log.info("Issuer bank InitAuth response - RequestID: {}, Success: {}, Code: {}",
+                                        requestId, response.getSuccess(), response.getResponseCode());
+
+                        return response;
+
+                } catch (StatusRuntimeException e) {
+                        Status status = e.getStatus();
+                        log.error("gRPC InitAuth call failed to issuer bank {} - RequestID: {}, Status: {}",
+                                        issuerBankEndpoint, requestId, status.getCode(), e);
+
+                        throw new IssuerBankException(
+                                        "Failed to process InitAuth at issuer bank: " + status.getDescription(),
+                                        status.getCode().name(),
+                                        e);
+                } catch (Exception e) {
+                        log.error("Unexpected error during InitAuth at issuer bank {} - RequestID: {}",
+                                        issuerBankEndpoint, requestId, e);
+
+                        throw new IssuerBankException(
+                                        "Unexpected error during InitAuth: " + e.getMessage(),
+                                        "INTERNAL_ERROR",
+                                        e);
+                }
+        }
+
+        /**
          * Mask account number for logging (show only last 4 digits).
          */
         private String maskAccountNumber(String accountNumber) {

@@ -1,6 +1,6 @@
 -- Card Network Database Schema
 DROP TABLE IF EXISTS cards;
-DROP TABLE IF EXISTS transactions;
+DROP TABLE IF EXISTS transactions; 
 DROP TABLE IF EXISTS issuer_banks;
 
 -- Cards Table
@@ -9,7 +9,7 @@ CREATE TABLE
         card_id VARCHAR(36) PRIMARY KEY COMMENT 'UUID primary key',
         card_number VARCHAR(16) NOT NULL UNIQUE,
         card_type VARCHAR(20) NOT NULL,
-        expiry_date VARCHAR(5) NOT NULL,
+        expiry_at DATE NOT NULL COMMENT 'Card expiry date',
         cvv_hash VARCHAR(64) NOT NULL COMMENT 'SHA-256 hash of CVV',
         issuer_bank_id VARCHAR(50) NOT NULL,
         issuer_bank_name VARCHAR(100) NOT NULL,
