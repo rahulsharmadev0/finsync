@@ -17,6 +17,7 @@ public enum AtmException implements ApiException {
 
     // 404 Not Found
     CARD_NOT_FOUND(HttpStatus.NOT_FOUND, "Card not found"),
+    ATM_NOT_FOUND(HttpStatus.NOT_FOUND, "ATM not found"),
 
     // 402 Payment Required
     INSUFFICIENT_FUNDS(HttpStatus.PAYMENT_REQUIRED, "Insufficient funds"),

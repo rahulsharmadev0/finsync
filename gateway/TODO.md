@@ -69,16 +69,15 @@ Example Implementation:
 
 2.  Create the validator:
 
-
-    1     public class InitialDepositValidator implements ConstraintValidator<ValidInitialDeposit, CreateAccountRequest> {
-    2         private static final BigDecimal SAVINGS_MIN = new BigDecimal("1000.00");
-    3         // ... other minimums
+    1 public class InitialDepositValidator implements ConstraintValidator<ValidInitialDeposit, CreateAccountRequest> {
+    2 private static final BigDecimal SAVINGS_MIN = new BigDecimal("1000.00");
+    3 // ... other minimums
     4
-    5         @Override
-    6         public boolean isValid(CreateAccountRequest request, ConstraintValidatorContext context) {
-    7             if (request.getAccountType() == null || request.getInitialDeposit() == null) {
-    8                 return true; // Let @NotNull handle this
-    9             }
+    5 @Override
+    6 public boolean isValid(CreateAccountRequest request, ConstraintValidatorContext context) {
+    7 if (request.getAccountType() == null || request.getInitialDeposit() == null) {
+    8 return true; // Let @NotNull handle this
+    9 }
 
 10 BigDecimal minBalance = switch (Account.AccountType.valueOf(request.getAccountType())) {
 11 case SAVINGS -> SAVINGS_MIN;
@@ -221,6 +220,7 @@ and automatically enforced by the framework.
 
    - **On-Us (same-bank)**: After PIN verification, check available balance, atomically debit account, update ATM cash, record APPROVED.
    - **Off-Us (card from other bank)**: Verify only card-present requirements locally, create PENDING audit entry, forward encrypted PIN / auth to card network, wait for response, dispense or not based on response (already implemented).
+
 ---
 
 Reason why use `masterTransactionDemoKey` and ADD `atm_id` for pin encrypt ?
