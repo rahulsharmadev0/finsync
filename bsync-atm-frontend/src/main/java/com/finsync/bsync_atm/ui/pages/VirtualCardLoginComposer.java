@@ -65,13 +65,6 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
 
-		// Hide exit button in footer (not needed for login screen)
-		if (footerComp != null) {
-			Component exitBtn = footerComp.getFellowIfAny("exitBtn");
-			if (exitBtn != null) {
-				exitBtn.setVisible(false);
-			}
-		}
 	}
 
 	// --------------------------------------------------------------------
@@ -222,14 +215,4 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		Executions.sendRedirect("index.zul");
 	}
 
-	@Listen("onExit = #footerComp")
-	public void onExit(Event event) {
-		AtmMessageBox.showConfirm("Are you sure you want to exit?", "Confirm Exit", evt -> {
-			if (AtmMessageBox.ON_YES.equals(evt.getName())) {
-				// Clear session just in case
-				AtmSessionManager.getInstance().clearSession();
-				Executions.sendRedirect("select-language.zul");
-			}
-		});
-	}
 }

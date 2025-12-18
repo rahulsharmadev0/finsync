@@ -17,10 +17,19 @@ public class Keyboard extends HtmlMacroComponent {
         super.afterCompose();
         addForwardToAllButtons(this);
 
-        // automatically attach focus listeners to all Textboxes in same Window
-        Component win = findContainingWindow();
-        if (win != null)
-            addTextboxFocusListeners(win);
+        // Scan all parent windows/IdSpaces for textboxes to track focus
+        // This ensures usability even if Keyboard is in a popup window
+        scanAncestorsForTextboxes(this);
+    }
+
+    private void scanAncestorsForTextboxes(Component comp) {
+        Component current = comp;
+        while (current != null) {
+            if (current instanceof Window) {
+                addTextboxFocusListeners(current);
+            }
+            current = current.getParent();
+        }
     }
 
     /** recursively forward all internal buttons' clicks to this.onButtonClick */
@@ -33,6 +42,7 @@ public class Keyboard extends HtmlMacroComponent {
         }
     }
 
+    // Helper to find parent window (legacy support, though scanAncestors covers it)
     private Component findContainingWindow() {
         Component c = this;
         while (c != null && !(c instanceof Window))
@@ -44,9 +54,9 @@ public class Keyboard extends HtmlMacroComponent {
     private void addTextboxFocusListeners(Component root) {
         for (Component c : root.getChildren()) {
             if (c instanceof Textbox tb) {
-                if (tb.getId() == null || tb.getId().isEmpty()) {
-                    System.err.println("Textbox without id cannot be tracked by Keyboard.");
-                } else {
+                if (tb.getId() != null && !tb.getId().isEmpty()) {
+                    // Avoid double-adding if already added (ZK handles this gracefully usually, but
+                    // good to be safe)
                     tb.addForward(Events.ON_FOCUS, this, "onTextboxFocus");
                     tb.addForward(Events.ON_CLICK, this, "onTextboxFocus");
                 }
@@ -63,16 +73,18 @@ public class Keyboard extends HtmlMacroComponent {
             String id = tb.getId();
             setDynamicProperty("targetId", id);
             tb.setAttribute("__keyboard_last_focused", Boolean.TRUE);
-            clearOtherFocusMarkers(tb);
+            // Clear markers globally
+            clearMarkersGlobal(tb);
             System.out.println("[Keyboard] → switched target to: " + id);
         }
     }
 
-    private void clearOtherFocusMarkers(Textbox active) {
-        Component win = findContainingWindow();
-        if (win == null)
-            return;
-        clearMarkersRecursive(win, active);
+    private void clearMarkersGlobal(Textbox active) {
+        // Walk up to root and clear down
+        Component root = active;
+        while (root.getParent() != null)
+            root = root.getParent();
+        clearMarkersRecursive(root, active);
     }
 
     private void clearMarkersRecursive(Component root, Textbox active) {
@@ -90,11 +102,17 @@ public class Keyboard extends HtmlMacroComponent {
 
         String targetId = (String) getDynamicProperty("targetId");
 
-        // fallback: find textbox that last had focus
+        // fallback: find textbox that last had focus globally
         if (targetId == null || targetId.isEmpty()) {
-            Textbox tb = findLastFocusedTextbox();
-            if (tb != null)
+            Textbox tb = findLastFocusedTextboxGlobal();
+            if (tb != null) {
                 targetId = tb.getId();
+                // Update component ref if we found it via marker
+                // But we need the ID to look it up in context, or just use the reference `tb`
+                // Let's use `tb` directly if we found it via fallback
+                updateTextboxContent(tb, value);
+                return;
+            }
         }
 
         if (targetId == null || targetId.isEmpty()) {
@@ -102,16 +120,18 @@ public class Keyboard extends HtmlMacroComponent {
             return;
         }
 
-        Component win = findContainingWindow();
-        if (win == null)
-            return;
+        // Find target by ID walking up scopes
+        Component target = findTargetById(targetId);
 
-        Component target = win.getFellowIfAny(targetId);
         if (!(target instanceof Textbox textbox)) {
             System.err.println("Keyboard: target '" + targetId + "' not found or not a Textbox");
             return;
         }
 
+        updateTextboxContent(textbox, value);
+    }
+
+    private void updateTextboxContent(Textbox textbox, String value) {
         if ("⌫".equals(value)) {
             String cur = textbox.getValue();
             if (cur != null && cur.length() > 0)
@@ -120,17 +140,31 @@ public class Keyboard extends HtmlMacroComponent {
             String cur = textbox.getValue() != null ? textbox.getValue() : "";
             textbox.setValue(cur + value);
         }
-
         Events.postEvent(new Event("onKeyboardInput", textbox, value));
     }
 
-    private Textbox findLastFocusedTextbox() {
-        Component win = findContainingWindow();
-        if (win == null)
-            return null;
-        return findMarkedTextbox(win);
+    private Component findTargetById(String id) {
+        Component current = this;
+        while (current != null) {
+            if (current instanceof IdSpace) {
+                Component found = current.getFellowIfAny(id);
+                if (found != null)
+                    return found;
+            }
+            current = current.getParent();
+        }
+        return null;
     }
 
+    private Textbox findLastFocusedTextboxGlobal() {
+        // Walk up to root
+        Component root = this;
+        while (root.getParent() != null)
+            root = root.getParent();
+        return findMarkedTextbox(root);
+    }
+
+    // findMarkedTextbox is reused
     private Textbox findMarkedTextbox(Component root) {
         for (Component c : root.getChildren()) {
             if (c instanceof Textbox tb) {

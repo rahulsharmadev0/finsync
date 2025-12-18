@@ -146,15 +146,6 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 		}
 	}
 
-	@Listen("onExit = #footerComp")
-	public void onExit(Event event) {
-		AtmMessageBox.showConfirm("Are you sure you want to exit?", "Confirm Exit", evt -> {
-			if (AtmMessageBox.ON_YES.equals(evt.getName())) {
-				performLogout();
-			}
-		});
-	}
-
 	private void performLogout() {
 		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 		String token = sessionManager.getSessionToken();

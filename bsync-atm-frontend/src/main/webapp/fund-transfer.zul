@@ -1,5 +1,6 @@
 <?page title="Fund Transfer" contentType="text/html;charset=UTF-8"?>
 <?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<?component name="keyboard" macroURI="/WEB-INF/macros/keyboard.zul" class="com.finsync.bsync_atm.ui.macros.Keyboard"?>
 <zk>
 	<window apply="com.finsync.bsync_atm.ui.pages.FundTransferComposer" height="100%"><!-- 	header component -->
 		<header id="headerComp"/>
@@ -17,6 +18,11 @@
 				</hbox>
 				<hbox width="100%" spacing="20px" style="position: relative;">
 					<numpad id="mainNumpad" targetId="accountNumberBox"/>
+					
+					<window id="keyboardWin" visible="false" mode="overlapped" title="Keyboard" border="normal" width="auto" position="center,bottom" style="background-color: #333; z-index: 2000;">
+						<keyboard id="mainKeyboard"/>
+					</window>
+
 					<vlayout sclass="mid-content">
 						<vlayout>
 							<label sclass="mid-content-title" value="${labels.fundtransfer.receiver.detailsLabel}"/>

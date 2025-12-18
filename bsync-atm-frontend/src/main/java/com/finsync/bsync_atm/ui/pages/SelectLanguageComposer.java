@@ -28,14 +28,6 @@ public class SelectLanguageComposer extends SelectorComposer<Component> {
     @Override
     public void doAfterCompose(Component comp) throws Exception {
         super.doAfterCompose(comp);
-
-        // Hide exit button in footer (not needed for language selection)
-        if (footerComp != null) {
-            Component exitBtn = footerComp.getFellowIfAny("exitBtn");
-            if (exitBtn != null) {
-                exitBtn.setVisible(false);
-            }
-        }
     }
 
     private static final Map<String, String[]> LANGUAGE_MAP = Map.of(
