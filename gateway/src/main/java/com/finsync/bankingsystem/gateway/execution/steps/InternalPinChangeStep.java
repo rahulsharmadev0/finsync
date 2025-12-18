@@ -9,10 +9,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalPinChangeStep implements TransactionStep<TransactionContext> {
+public class InternalPinChangeStep implements TransactionStep<TransactionContext, Void> {
 
     private final CardService cardService;
 
@@ -40,11 +42,12 @@ public class InternalPinChangeStep implements TransactionStep<TransactionContext
     }
 
     @Override
-    public void compensate(TransactionContext context, Exception cause) {
+    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
         // PIN change is tough to compensate automatically without knowing the new PIN
         // or resetting.
         // Usually, manual intervention or user notification.
         // For this scope, log warning.
         log.warn("Compensation triggered for PIN change, but it is irreversible automatically. Manual check required.");
+        return Result.success(null);
     }
 }

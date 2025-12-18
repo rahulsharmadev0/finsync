@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmAvailabilityStep implements TransactionStep<TransactionContext> {
+public class AtmAvailabilityStep implements TransactionStep<TransactionContext, Void> {
 
     private final AtmRepository atmRepository;
 

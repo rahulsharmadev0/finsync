@@ -24,6 +24,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import com.finsync.bankingsystem.gateway.utils.Loggable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -75,8 +76,8 @@ public class CardService {
      * @throws BusinessException if validation fails
      */
     @Transactional
+    @Loggable
     public CardResponseDto issueCard(@Valid IssueCardRequestDto request) {
-        log.info("Issuing new {} card for account: {}", request.getCardType(), request.getAccountId());
 
         validateIssueCardRequest(request);
 
@@ -191,8 +192,6 @@ public class CardService {
         // Save card
         try {
             Card savedCard = cardRepository.save(card);
-            log.info("Card issued successfully: cardId={}, cardNumber={}, accountId={}",
-                    savedCard.getCardId(), maskCardNumber(savedCard.getCardNumber()), savedCard.getAccountId());
 
             // Note: In production, PIN should be sent via secure channel
             // (SMS/Email/Physical letter)
@@ -206,7 +205,6 @@ public class CardService {
 
             return toCardResponse(savedCard);
         } catch (Exception e) {
-            log.error("Failed to issue card for account: {}", request.getAccountId(), e);
             throw CardException.CARD_ISSUANCE_FAILED.toException();
         }
     }
@@ -219,8 +217,8 @@ public class CardService {
      * @throws BusinessException if card not found
      */
     @Transactional(readOnly = true)
+    @Loggable
     public CardResponseDto getCardById(String cardId) {
-        log.info("Fetching card details: cardId={}", cardId);
 
         if (cardId == null || cardId.isBlank()) {
             throw CardException.CARD_NOT_FOUND.toException();
@@ -228,9 +226,6 @@ public class CardService {
 
         Card card = cardRepository.findById(cardId)
                 .orElseThrow(() -> CardException.CARD_NOT_FOUND.toException());
-
-        log.info("Card details retrieved: cardId={}, cardNumber={}, status={}",
-                card.getCardId(), maskCardNumber(card.getCardNumber()), card.getCardStatus());
 
         return toCardResponse(card);
     }
@@ -243,8 +238,8 @@ public class CardService {
      * @throws BusinessException if account not found
      */
     @Transactional(readOnly = true)
+    @Loggable
     public List<CardResponseDto> getCardsByAccountId(String accountId) {
-        log.info("Fetching all cards for account: {}", accountId);
 
         // Validate account exists
         if (!accountRepository.existsById(accountId)) {
@@ -281,8 +276,8 @@ public class CardService {
      * @throws BusinessException if card not found
      */
     @Transactional(readOnly = true)
+    @Loggable
     public List<TransactionResponseDto> getCardTransactions(String cardId) {
-        log.info("Fetching transactions for card: {}", cardId);
 
         if (cardId == null || cardId.isBlank()) {
             throw CardException.CARD_NOT_FOUND.toException();
@@ -329,11 +324,10 @@ public class CardService {
      * @throws BusinessException if card not found or filters invalid
      */
     @Transactional(readOnly = true)
+    @Loggable
     public PaginatedResponse<TransactionResponseDto> getCardTransactionsWithFilters(
             String cardId,
             com.finsync.bankingsystem.gateway.dto.card.CardTransactionFilterRequestDto filterRequest) {
-
-        log.info("Fetching filtered transactions for card: {} with filters: {}", cardId, filterRequest);
 
         if (cardId == null || cardId.isBlank()) {
             throw CardException.CARD_NOT_FOUND.toException();
@@ -394,8 +388,8 @@ public class CardService {
      * @throws BusinessException if validation fails
      */
     @Transactional
+    @Loggable(maskedParams = { "oldPin", "newPin" })
     public void changePin(String cardNumber, String oldPin, String newPin, String atmId) {
-        log.info("Processing PIN change request for card: {}", maskCardNumber(cardNumber));
 
         // Validate input
         if (cardNumber == null || cardNumber.isBlank()) {
@@ -627,6 +621,7 @@ public class CardService {
      * @param storedHash Stored CVV hash from database
      * @return true if CVV matches the hash
      */
+    @Loggable(maskedParams = { "cvv", "storedHash" })
     public boolean validateCvv(String cvv, String storedHash) {
         if (cvv == null || storedHash == null) {
             return false;

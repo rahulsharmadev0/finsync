@@ -12,8 +12,10 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Component
-public class AtmCashAcceptStep implements TransactionStep<TransactionContext> {
+public class AtmCashAcceptStep implements TransactionStep<TransactionContext, Void> {
 
     private static final Logger log = LoggerFactory.getLogger(AtmCashAcceptStep.class);
     private final AtmRepository atmRepository;
@@ -35,6 +37,9 @@ public class AtmCashAcceptStep implements TransactionStep<TransactionContext> {
                     .orElseThrow(() -> AtmException.ATM_NOT_FOUND.toException());
         }
 
+        // Ensure entity is treated as existing record for UPDATE
+        atm.markPersisted();
+
         // Increment cash balance (Deposit functionality adds cash to the machine)
         atm.setCurrentCashBalance(atm.getCurrentCashBalance().add(amount));
         atmRepository.save(atm);
@@ -44,13 +49,14 @@ public class AtmCashAcceptStep implements TransactionStep<TransactionContext> {
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
+    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
         String atmId = ctx.atmId();
         BigDecimal amount = ctx.getData("amount");
 
         try {
             Atm atm = atmRepository.findById(atmId).orElse(null);
             if (atm != null) {
+                atm.markPersisted();
                 // Decrement cash balance (Compensation: Remove the added cash logic)
                 // In reality, this might mean we "un-accept" logically, but physical cash is in
                 // bin.
@@ -62,6 +68,8 @@ public class AtmCashAcceptStep implements TransactionStep<TransactionContext> {
             }
         } catch (Exception e) {
             log.error("Failed to compensate ATM Cash Accept for atmId={}", atmId, e);
+            return Result.failure(e);
         }
+        return Result.success(null);
     }
 }

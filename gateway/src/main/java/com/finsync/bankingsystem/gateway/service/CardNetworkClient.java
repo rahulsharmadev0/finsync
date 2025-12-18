@@ -4,6 +4,7 @@ import com.finsync.bankingsystem.cardnetwork.grpc.*;
 import io.grpc.StatusRuntimeException;
 import lombok.extern.slf4j.Slf4j;
 import net.devh.boot.grpc.client.inject.GrpcClient;
+import com.finsync.bankingsystem.gateway.utils.Loggable;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -34,12 +35,10 @@ public class CardNetworkClient {
      * @return CardValidationResponse from Card Network
      * @throws CardNetworkException if validation fails or network error occurs
      */
+    @Loggable(maskedParams = { "cardNumber", "cvv" })
     public CardValidationResponse validateCard(String cardNumber, String expiryDate,
             String cvv, String atmId) {
         String requestId = generateRequestId();
-
-        log.info("Validating card through Card Network - RequestId: {}, ATM: {}, Card: ****{}",
-                requestId, atmId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
 
         try {
             // Hash CVV before sending to card network for enhanced security
@@ -56,17 +55,11 @@ public class CardNetworkClient {
 
             CardValidationResponse response = cardNetworkStub.validateCard(request);
 
-            log.info("Card validation response - RequestId: {}, Valid: {}, Code: {}",
-                    requestId, response.getIsValid(), response.getResponseCode());
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("Card Network validation failed - RequestId: {}, Error: {}",
-                    requestId, e.getMessage(), e);
             throw new CardNetworkException("Card validation failed: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error during card validation - RequestId: {}", requestId, e);
             throw new CardNetworkException("Card validation error: " + e.getMessage(), e);
         }
     }
@@ -83,6 +76,7 @@ public class CardNetworkClient {
      * @return InitAuthResponse from Card Network
      * @throws CardNetworkException if communication fails
      */
+    @Loggable(maskedParams = { "cardNumber", "cvvHash" })
     public InitAuthResponse processInitAuth(
             String cardNumber,
             String expiryDate,
@@ -90,9 +84,6 @@ public class CardNetworkClient {
             String atmId,
             String acquiringBankId,
             String requestId) {
-
-        log.info("Calling Card Network for InitAuth - RequestID: {}, ATM: {}, Card: ****{}",
-                requestId, atmId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
 
         try {
             InitAuthRequest request = InitAuthRequest.newBuilder()
@@ -107,21 +98,13 @@ public class CardNetworkClient {
 
             InitAuthResponse response = cardNetworkStub.processInitAuth(request);
 
-            log.info("Card Network InitAuth response - RequestID: {}, Success: {}, Code: {}",
-                    requestId, response.getSuccess(), response.getResponseCode());
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("gRPC call failed to Card Network - RequestID: {}, Status: {}",
-                    requestId, e.getStatus().getCode(), e);
-
             throw new CardNetworkException(
                     "Failed to contact Card Network: " + e.getStatus().getDescription(),
                     e);
         } catch (Exception e) {
-            log.error("Unexpected error calling Card Network - RequestID: {}", requestId, e);
-
             throw new CardNetworkException(
                     "Unexpected error contacting Card Network: " + e.getMessage(),
                     e);
@@ -138,14 +121,12 @@ public class CardNetworkClient {
      * @return BalanceInquiryResponse from Card Network
      * @throws CardNetworkException if inquiry fails or network error occurs
      */
+    @Loggable(maskedParams = { "cardNumber", "encryptedPin" })
     public BalanceInquiryResponse processBalanceInquiry(
             String cardNumber,
             String encryptedPin,
             String atmId,
             String requestId) {
-
-        log.info("Calling Card Network for Balance Inquiry - RequestID: {}, Card: ****{}, ATM: {}",
-                requestId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)), atmId);
 
         try {
             BalanceInquiryRequest request = BalanceInquiryRequest.newBuilder()
@@ -158,22 +139,13 @@ public class CardNetworkClient {
 
             BalanceInquiryResponse response = cardNetworkStub.processBalanceInquiry(request);
 
-            log.info("Card Network Balance Inquiry response - RequestID: {}, Success: {}, AvailableBalance: {}",
-                    requestId, response.getSuccess(),
-                    response.hasAvailableBalance() ? response.getAvailableBalance().getValue() : "N/A");
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("gRPC call failed to Card Network - RequestID: {}, Status: {}",
-                    requestId, e.getStatus().getCode(), e);
-
             throw new CardNetworkException(
                     "Failed to contact Card Network: " + e.getStatus().getDescription(),
                     e);
         } catch (Exception e) {
-            log.error("Unexpected error calling Card Network - RequestID: {}", requestId, e);
-
             throw new CardNetworkException(
                     "Unexpected error contacting Card Network: " + e.getMessage(),
                     e);
@@ -192,6 +164,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if withdrawal fails or network error occurs
      */
+    @Loggable(maskedParams = { "cardNumber", "encryptedPin" })
     public TransactionResponse processWithdrawal(
             String cardNumber,
             String encryptedPin,
@@ -199,9 +172,6 @@ public class CardNetworkClient {
             double amount,
             String currency,
             String requestId) {
-
-        log.info("Calling Card Network for Withdrawal - RequestID: {}, Card: ****{}, Amount: {}",
-                requestId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)), amount);
 
         try {
             WithdrawalRequest request = WithdrawalRequest.newBuilder()
@@ -215,17 +185,11 @@ public class CardNetworkClient {
 
             TransactionResponse response = cardNetworkStub.processWithdrawal(request);
 
-            log.info("Card Network Withdrawal response - RequestID: {}, Status: {}, TxnId: {}",
-                    requestId, response.getStatus(), response.getTransactionId());
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("gRPC call failed to Card Network for Withdrawal - RequestID: {}, Status: {}",
-                    requestId, e.getStatus().getCode(), e);
             throw new CardNetworkException("Failed to contact Card Network: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error calling Card Network for Withdrawal - RequestID: {}", requestId, e);
             throw new CardNetworkException("Unexpected error contacting Card Network: " + e.getMessage(), e);
         }
     }
@@ -242,6 +206,7 @@ public class CardNetworkClient {
      * @return TransactionResponse from Card Network
      * @throws CardNetworkException if deposit fails or network error occurs
      */
+    @Loggable(maskedParams = { "cardNumber", "encryptedPin" })
     public TransactionResponse processDeposit(
             String cardNumber,
             String encryptedPin,
@@ -249,9 +214,6 @@ public class CardNetworkClient {
             double amount,
             String currency,
             String requestId) {
-
-        log.info("Calling Card Network for Deposit - RequestID: {}, Card: ****{}, Amount: {}",
-                requestId, cardNumber.substring(Math.max(0, cardNumber.length() - 4)), amount);
 
         try {
             DepositRequest request = DepositRequest.newBuilder()
@@ -265,17 +227,11 @@ public class CardNetworkClient {
 
             TransactionResponse response = cardNetworkStub.processDeposit(request);
 
-            log.info("Card Network Deposit response - RequestID: {}, Status: {}, TxnId: {}",
-                    requestId, response.getStatus(), response.getTransactionId());
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("gRPC call failed to Card Network for Deposit - RequestID: {}, Status: {}",
-                    requestId, e.getStatus().getCode(), e);
             throw new CardNetworkException("Failed to contact Card Network: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error calling Card Network for Deposit - RequestID: {}", requestId, e);
             throw new CardNetworkException("Unexpected error contacting Card Network: " + e.getMessage(), e);
         }
     }
@@ -287,10 +243,9 @@ public class CardNetworkClient {
      * @return TransactionStatusResponse from Card Network
      * @throws CardNetworkException if query fails or network error occurs
      */
+    @Loggable
     public TransactionStatusResponse getTransactionStatus(String transactionId) {
         String requestId = generateRequestId();
-
-        log.info("Querying transaction status - RequestId: {}, TxnId: {}", requestId, transactionId);
 
         try {
             TransactionStatusRequest request = TransactionStatusRequest.newBuilder()
@@ -300,18 +255,11 @@ public class CardNetworkClient {
 
             TransactionStatusResponse response = cardNetworkStub.getTransactionStatus(request);
 
-            log.info("Transaction status response - RequestId: {}, TxnId: {}, Status: {}",
-                    requestId, transactionId, response.getStatus());
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("Card Network status query failed - RequestId: {}, TxnId: {}, Error: {}",
-                    requestId, transactionId, e.getMessage(), e);
             throw new CardNetworkException("Status query failed: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error during status query - RequestId: {}, TxnId: {}",
-                    requestId, transactionId, e);
             throw new CardNetworkException("Status query error: " + e.getMessage(), e);
         }
     }
@@ -325,11 +273,10 @@ public class CardNetworkClient {
      * @return RoutingResponse from Card Network
      * @throws CardNetworkException if routing fails or network error occurs
      */
+    @Loggable(maskedParams = { "cardNumber" })
     public RoutingResponse routeToIssuerBank(String cardNumber, String transactionType,
             byte[] payload) {
         String requestId = generateRequestId();
-
-        log.info("Routing to issuer bank - RequestId: {}, Type: {}", requestId, transactionType);
 
         try {
             RoutingRequest request = RoutingRequest.newBuilder()
@@ -341,17 +288,11 @@ public class CardNetworkClient {
 
             RoutingResponse response = cardNetworkStub.routeToIssuerBank(request);
 
-            log.info("Routing response - RequestId: {}, Routed: {}, BankId: {}",
-                    requestId, response.getRouted(), response.getIssuerBankId());
-
             return response;
 
         } catch (StatusRuntimeException e) {
-            log.error("Card Network routing failed - RequestId: {}, Error: {}",
-                    requestId, e.getMessage(), e);
             throw new CardNetworkException("Routing failed: " + e.getStatus().getDescription(), e);
         } catch (Exception e) {
-            log.error("Unexpected error during routing - RequestId: {}", requestId, e);
             throw new CardNetworkException("Routing error: " + e.getMessage(), e);
         }
     }

@@ -14,10 +14,12 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalBalanceStep implements TransactionStep<TransactionContext> {
+public class ExternalBalanceStep implements TransactionStep<TransactionContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
 
@@ -65,7 +67,8 @@ public class ExternalBalanceStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public void compensate(TransactionContext context, Exception cause) {
+    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
         // Read-only step
+        return Result.success(null);
     }
 }

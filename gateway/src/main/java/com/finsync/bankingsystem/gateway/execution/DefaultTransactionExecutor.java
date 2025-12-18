@@ -12,11 +12,12 @@ import java.util.List;
 @Component
 public class DefaultTransactionExecutor<REQ, RESP> implements TransactionExecutor<REQ, RESP> {
 
-    private final List<TransactionStep<TransactionContext>> steps;
+    // Using wildcard to allow list of heterogeneous steps
+    private final List<TransactionStep<TransactionContext, ?>> steps;
     private final ApplicationEventPublisher eventPublisher;
     private final IdempotencyService idempotencyService;
 
-    public DefaultTransactionExecutor(List<TransactionStep<TransactionContext>> steps,
+    public DefaultTransactionExecutor(List<TransactionStep<TransactionContext, ?>> steps,
             ApplicationEventPublisher eventPublisher,
             IdempotencyService idempotencyService) {
         this.steps = steps;
@@ -27,32 +28,32 @@ public class DefaultTransactionExecutor<REQ, RESP> implements TransactionExecuto
     @Override
     public Result<RESP> execute(REQ request, TransactionContext ctx) {
         return idempotencyService.execute(ctx, () -> {
-            Deque<TransactionStep<TransactionContext>> executedSteps = new ArrayDeque<>();
+            Deque<StepExecution> executedSteps = new ArrayDeque<>();
 
             eventPublisher.publishEvent(new TransactionEvents.TransactionInitiated(ctx.txnId()));
 
             try {
-                for (TransactionStep<TransactionContext> step : steps) {
-                    Result<Void> result = step.execute(ctx);
+                for (TransactionStep<TransactionContext, ?> step : steps) {
+                    Result<?> result = step.execute(ctx);
                     if (result.isFailure()) {
                         throw result.getError().orElse(new RuntimeException("Unknown step failure"));
                     }
-                    executedSteps.push(step);
+                    executedSteps.push(new StepExecution(step, result.getValue()));
                 }
 
                 eventPublisher.publishEvent(new TransactionEvents.TransactionApproved(ctx.txnId()));
 
                 // Assuming the last step or context holds the response.
-                // The interface defines RESP as generic, but our Result is generic.
-                // We need to retrieve the response from the context.
                 RESP response = ctx.response();
 
                 return Result.success(response);
 
             } catch (Exception ex) {
+                FailureDetail failure = FailureDetail.fromException(ex);
                 while (!executedSteps.isEmpty()) {
                     try {
-                        executedSteps.pop().compensate(ctx, ex);
+                        StepExecution execution = executedSteps.pop();
+                        compensateSafely(ctx, execution.step, execution.outcome, failure);
                     } catch (Exception compensationEx) {
                         // Log compensation failure but don't stop compensating others
                         // logger.error("Compensation failed", compensationEx);
@@ -63,5 +64,16 @@ public class DefaultTransactionExecutor<REQ, RESP> implements TransactionExecuto
                 return Result.failure(ex);
             }
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void compensateSafely(TransactionContext ctx, TransactionStep<TransactionContext, T> step,
+            Object outcome, FailureDetail failure) {
+        // We cast outcome to T. This is safe because we stored T coming from
+        // step.execute()
+        step.compensate(ctx, (T) outcome, failure);
+    }
+
+    private record StepExecution(TransactionStep<TransactionContext, ?> step, Object outcome) {
     }
 }

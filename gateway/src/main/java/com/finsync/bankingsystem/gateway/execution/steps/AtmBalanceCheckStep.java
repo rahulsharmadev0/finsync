@@ -10,10 +10,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmBalanceCheckStep implements TransactionStep<TransactionContext> {
+public class AtmBalanceCheckStep implements TransactionStep<TransactionContext, Void> {
 
     private final AtmRepository atmRepository;
 
@@ -36,7 +38,8 @@ public class AtmBalanceCheckStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public void compensate(TransactionContext context, Exception cause) {
+    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
         // Read-only step
+        return Result.success(null);
     }
 }

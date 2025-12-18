@@ -5,7 +5,9 @@ import com.finsync.bankingsystem.cardnetwork.grpc.TransactionStatus;
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.domain.model.Transaction.ChannelType;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
+import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
 import com.finsync.bankingsystem.gateway.exception.AtmException;
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.execution.Result;
 import com.finsync.bankingsystem.gateway.execution.TransactionContext;
 import com.finsync.bankingsystem.gateway.execution.TransactionStep;
@@ -20,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Component
-public class ExternalDepositStep implements TransactionStep<TransactionContext> {
+public class ExternalDepositStep implements TransactionStep<TransactionContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(ExternalDepositStep.class);
     private final CardNetworkClient cardNetworkClient;
@@ -32,12 +34,13 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<TransactionResponseDto> execute(TransactionContext ctx) {
         String cardNumber = ctx.getData("cardNumber");
         String encryptedPin = ctx.getData("encryptedPin");
         BigDecimal amount = ctx.getData("amount");
         String atmId = ctx.atmId();
 
+        // 1. Create PENDING audit entry
         // 1. Create PENDING audit entry
         String transactionId = Transaction.generateTransactionId(ChannelType.ATM);
         Transaction pendingAudit = Transaction.builderForChannel(ChannelType.ATM)
@@ -50,9 +53,10 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
                 .remarks("Inter-bank deposit via Card Network - Awaiting authorization")
                 .build();
 
-        transactionRepository.save(pendingAudit);
-        ctx.putData("auditTxnId", transactionId);
+        pendingAudit = transactionRepository.save(pendingAudit);
+        pendingAudit.markPersisted();
 
+        ctx.putData("auditTxnId", transactionId);
         try {
             String requestId = UUID.randomUUID().toString();
             // 2. Call Card Network
@@ -71,7 +75,6 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
                 pendingAudit.setRemarks("Deposit declined by Card Network: " + networkResponse.getResponseMessage());
                 pendingAudit.setUpdatedAt(LocalDateTime.now());
                 transactionRepository.save(pendingAudit);
-
                 return Result.failure(AtmException.TRANSACTION_FAILED.toException(
                         "Card network declined: " + networkResponse.getResponseMessage()));
             }
@@ -80,13 +83,12 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
             pendingAudit.setTransactionStatus(Transaction.TransactionStatus.APPROVED);
             pendingAudit.setRemarks("ATM Deposit via Card Network - Ref: " + networkResponse.getTransactionId());
             pendingAudit.setUpdatedAt(LocalDateTime.now());
-            transactionRepository.save(pendingAudit);
+            pendingAudit = transactionRepository.save(pendingAudit);
 
             ctx.putData("networkTxnId", networkResponse.getTransactionId());
             ctx.putData("balanceAfter", BigDecimal.valueOf(networkResponse.getBalance().getValue()));
 
-            return Result.success(null);
-
+            return Result.success(TransactionResponseDto.fromEntity(pendingAudit));
         } catch (CardNetworkException e) {
             log.error("Card Network deposit failed", e);
             pendingAudit.setTransactionStatus(Transaction.TransactionStatus.FAILED);
@@ -99,7 +101,7 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
+    public Result<Void> compensate(TransactionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
         String transactionId = ctx.getData("auditTxnId");
         if (transactionId != null) {
             // Update audit to FAILED if not already
@@ -113,7 +115,7 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
                             transactionId);
 
                     txn.setTransactionStatus(Transaction.TransactionStatus.FAILED);
-                    txn.setRemarks(txn.getRemarks() + " - LOCAL FAILURE AFTER NET SUCCESS: " + cause.getMessage());
+                    txn.setRemarks(txn.getRemarks() + " - LOCAL FAILURE AFTER NET SUCCESS: " + failure.getMessage());
                     txn.setUpdatedAt(LocalDateTime.now());
                     transactionRepository.save(txn);
                 } else {
@@ -124,5 +126,6 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext> 
                 }
             });
         }
+        return Result.success(null);
     }
 }

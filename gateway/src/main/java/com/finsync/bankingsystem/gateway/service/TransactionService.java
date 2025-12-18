@@ -10,6 +10,7 @@ import com.finsync.bankingsystem.gateway.exception.TransactionException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import com.finsync.bankingsystem.gateway.utils.Loggable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,8 +46,8 @@ public class TransactionService {
      * @throws TransactionException if transaction not found
      */
     @Transactional(readOnly = true)
+    @Loggable
     public TransactionResponseDto getTransactionById(String transactionId) {
-        log.info("Fetching transaction: {}", transactionId);
 
         if (transactionId == null || transactionId.isBlank()) {
             throw new RuntimeException(TransactionException.INVALID_TRANSACTION_ID.getMessage());
@@ -54,8 +55,6 @@ public class TransactionService {
 
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new RuntimeException(TransactionException.TRANSACTION_NOT_FOUND.getMessage()));
-
-        log.info("Transaction found: {} with status: {}", transactionId, transaction.getTransactionStatus());
 
         return TransactionResponseDto.fromEntity(transaction);
     }
@@ -68,8 +67,8 @@ public class TransactionService {
      * @throws TransactionException if transaction not found
      */
     @Transactional(readOnly = true)
+    @Loggable
     public TransactionStatusResponseDto getTransactionStatus(String transactionId) {
-        log.info("Fetching transaction status: {}", transactionId);
 
         if (transactionId == null || transactionId.isBlank()) {
             throw new RuntimeException(TransactionException.INVALID_TRANSACTION_ID.getMessage());
@@ -77,8 +76,6 @@ public class TransactionService {
 
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new RuntimeException(TransactionException.TRANSACTION_NOT_FOUND.getMessage()));
-
-        log.info("Transaction status: {} is {}", transactionId, transaction.getTransactionStatus());
 
         return TransactionStatusResponseDto.fromEntity(transaction);
     }
@@ -91,8 +88,8 @@ public class TransactionService {
      * @return List of transactions
      */
     @Transactional(readOnly = true)
+    @Loggable
     public List<TransactionResponseDto> getTransactionHistory(String accountId) {
-        log.info("Fetching transaction history for account: {}", accountId);
 
         if (accountId == null || accountId.isBlank()) {
             throw new RuntimeException("Account ID is required");
@@ -103,8 +100,6 @@ public class TransactionService {
 
         if (transactions.isEmpty()) {
             log.warn("No transactions found for account: {}", accountId);
-        } else {
-            log.info("Found {} transactions for account: {}", transactions.size(), accountId);
         }
 
         return transactions.stream()
@@ -120,9 +115,9 @@ public class TransactionService {
      * @throws TransactionException if search criteria is invalid
      */
     @Transactional(readOnly = true)
+    @Loggable
     public com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse<TransactionResponseDto> searchTransactions(
             TransactionSearchRequestDto searchRequest) {
-        log.info("Searching transactions with criteria: {}", searchRequest);
 
         // Validate search criteria
         validateSearchRequest(searchRequest);
@@ -135,9 +130,6 @@ public class TransactionService {
         List<TransactionResponseDto> responses = paginatedResult.getData().stream()
                 .map(TransactionResponseDto::fromEntity)
                 .toList();
-
-        log.info("Found {} transactions out of {} total matching search criteria",
-                responses.size(), paginatedResult.getTotalRecords());
 
         // Return strongly-typed paginated response
         return com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse.<TransactionResponseDto>builder()
@@ -190,10 +182,9 @@ public class TransactionService {
      * Returns the created TransactionResponse.
      */
     @Transactional
+    @Loggable
     public TransactionResponseDto createDebitTransaction(String accountId, BigDecimal amount, String currency,
             Transaction.ChannelType channelType, String channelId, String remarks) {
-        log.info("Creating debit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount,
-                channelType, channelId);
 
         if (accountId == null || accountId.isBlank()) {
             throw new RuntimeException("Account ID is required for debit");
@@ -242,10 +233,9 @@ public class TransactionService {
      * balance atomically.
      */
     @Transactional
+    @Loggable
     public TransactionResponseDto createCreditTransaction(String accountId, BigDecimal amount, String currency,
             Transaction.ChannelType channelType, String channelId, String remarks) {
-        log.info("Creating credit transaction: accountId={}, amount={}, channel={}, channelId={}", accountId, amount,
-                channelType, channelId);
 
         if (accountId == null || accountId.isBlank()) {
             throw new RuntimeException("Account ID is required for credit");

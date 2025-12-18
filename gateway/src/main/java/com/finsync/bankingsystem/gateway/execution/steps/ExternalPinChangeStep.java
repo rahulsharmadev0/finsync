@@ -7,9 +7,11 @@ import com.finsync.bankingsystem.gateway.exception.AtmException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
-public class ExternalPinChangeStep implements TransactionStep<TransactionContext> {
+public class ExternalPinChangeStep implements TransactionStep<TransactionContext, Void> {
 
     @Override
     public Result<Void> execute(TransactionContext context) {
@@ -19,7 +21,8 @@ public class ExternalPinChangeStep implements TransactionStep<TransactionContext
     }
 
     @Override
-    public void compensate(TransactionContext context, Exception cause) {
+    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
         // Nothing to compensate
+        return Result.success(null);
     }
 }

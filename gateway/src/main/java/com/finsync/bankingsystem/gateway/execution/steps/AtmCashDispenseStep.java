@@ -11,10 +11,12 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmCashDispenseStep implements TransactionStep<TransactionContext> {
+public class AtmCashDispenseStep implements TransactionStep<TransactionContext, Void> {
 
     private final AtmRepository atmRepository;
 
@@ -27,6 +29,7 @@ public class AtmCashDispenseStep implements TransactionStep<TransactionContext> 
 
         try {
             Atm atm = atmRepository.findById(atmId).orElseThrow();
+            atm.markPersisted();
             // We assume existence checked in AvailabilityStep, but good to be safe.
             // Note: In high concurrency, we might want to do atomic update or select for
             // update again.
@@ -42,7 +45,7 @@ public class AtmCashDispenseStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
+    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
         String atmId = ctx.atmId();
         BigDecimal amount = (BigDecimal) ctx.getData("amount");
 
@@ -50,10 +53,13 @@ public class AtmCashDispenseStep implements TransactionStep<TransactionContext> 
 
         try {
             Atm atm = atmRepository.findById(atmId).orElseThrow();
+            atm.markPersisted();
             atm.setCurrentCashBalance(atm.getCurrentCashBalance().add(amount));
             atmRepository.save(atm);
         } catch (Exception e) {
             log.error("Failed to compensate ATM cash balance for atm: {}", atmId, e);
+            return Result.failure(e);
         }
+        return Result.success(null);
     }
 }

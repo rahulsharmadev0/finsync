@@ -17,10 +17,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalWithdrawalStep implements TransactionStep<TransactionContext> {
+public class ExternalWithdrawalStep implements TransactionStep<TransactionContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
     private final TransactionRepository transactionRepository;
@@ -51,7 +53,8 @@ public class ExternalWithdrawalStep implements TransactionStep<TransactionContex
                 .remarks("Inter-bank withdrawal via Card Network - Awaiting authorization")
                 .build();
 
-        transactionRepository.save(pendingAudit);
+        pendingAudit = transactionRepository.save(pendingAudit);
+        pendingAudit.markPersisted();
 
         try {
             // 2. Call Card Network
@@ -106,7 +109,7 @@ public class ExternalWithdrawalStep implements TransactionStep<TransactionContex
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
+    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
         String transactionId = (String) ctx.getData("externalAuditTxnId");
 
         log.error(
@@ -116,5 +119,6 @@ public class ExternalWithdrawalStep implements TransactionStep<TransactionContex
         // 1. Send alert to Ops team
         // 2. Mark audit record as "REQUIRES_RECONCILIATION" if possible
         // Since CardNetworkClient has no reverse(), we cannot automatically refund.
+        return Result.success(null);
     }
 }

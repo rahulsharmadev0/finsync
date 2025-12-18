@@ -12,6 +12,7 @@ import com.finsync.bankingsystem.gateway.exception.CustomerException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.finsync.bankingsystem.gateway.utils.Loggable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -36,8 +37,8 @@ public class CustomerService {
      * Create a new customer.
      */
     @Transactional
+    @Loggable
     public Customer createCustomer(@Valid CreateCustomerRequestDto request) {
-        log.info("Creating new customer: email={}", request.getEmail());
 
         // 1. Check for duplicate email
         if (customerRepository.findByEmail(request.getEmail()).isPresent())
@@ -89,9 +90,6 @@ public class CustomerService {
         // 6. Save customer to database
         Customer savedCustomer = customerRepository.save(customer);
 
-        log.info("Customer created successfully: customerId={}, customerNumber={}",
-                savedCustomer.getCustomerId(), savedCustomer.getCustomerNumber());
-
         // 7. Create KYC verification record if documents provided
         if (request.getKycDocuments() != null) {
             IdentityVerification kyc = IdentityVerification.builder()
@@ -115,8 +113,8 @@ public class CustomerService {
      * Get customer details by ID.
      */
     @Transactional(readOnly = true)
+    @Loggable
     public Customer getCustomer(String customerId) {
-        log.info("Fetching customer details: customerId={}", customerId);
 
         return customerRepository.findById(customerId)
                 .orElseThrow(() -> CustomerException.CUSTOMER_NOT_FOUND.toException());
@@ -126,8 +124,8 @@ public class CustomerService {
      * Update customer details.
      */
     @Transactional
+    @Loggable
     public Customer updateCustomer(String customerId, @Valid UpdateCustomerRequestDto request) {
-        log.info("Updating customer: customerId={}", customerId);
 
         // 1. Fetch existing customer
         Customer customer = customerRepository.findById(customerId)
@@ -239,8 +237,6 @@ public class CustomerService {
         // 3.5. Save updated customer
         Customer updatedCustomer = customerRepository.save(customer);
 
-        log.info("Customer updated successfully: customerId={}", customerId);
-
         return updatedCustomer;
     }
 
@@ -248,9 +244,8 @@ public class CustomerService {
      * Search customers by various criteria.
      */
     @Transactional(readOnly = true)
+    @Loggable
     public List<Customer> searchCustomers(String email, String phone, String customerNumber) {
-        log.info("Searching customers: email={}, phone={}, customerNumber={}",
-                email, phone, customerNumber);
 
         List<Customer> results = new ArrayList<>();
 

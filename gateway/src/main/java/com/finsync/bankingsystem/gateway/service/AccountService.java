@@ -14,6 +14,7 @@ import com.finsync.bankingsystem.gateway.exception.CustomerException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.finsync.bankingsystem.gateway.utils.Loggable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -44,8 +45,8 @@ public class AccountService {
      * Create a new account.
      */
     @Transactional
+    @Loggable
     public Account createAccount(@Valid CreateAccountRequestDto request) {
-        log.info("Creating new account for customer: {}", request.getCustomerId());
 
         // 1. Verify customer exists and is eligible
         Customer customer = customerRepository.findById(request.getCustomerId())
@@ -78,9 +79,6 @@ public class AccountService {
         // 6. Save to database
         Account savedAccount = accountRepository.save(account);
 
-        log.info("Account created successfully: accountId={}, accountNumber={}",
-                savedAccount.getAccountId(), accountNumber);
-
         return savedAccount;
     }
 
@@ -88,8 +86,8 @@ public class AccountService {
      * Get account details by ID.
      */
     @Transactional(readOnly = true)
+    @Loggable
     public Account getAccount(String accountId) {
-        log.info("Fetching account details: accountId={}", accountId);
 
         return accountRepository.findById(accountId)
                 .orElseThrow(() -> AccountException.ACCOUNT_NOT_FOUND.toException("Account not found: " + accountId));
@@ -99,8 +97,8 @@ public class AccountService {
      * Update account details.
      */
     @Transactional
+    @Loggable
     public Account updateAccount(String accountId, @Valid UpdateAccountRequestDto request) {
-        log.info("Updating account: accountId={}", accountId);
 
         // 1. Fetch existing account
         Account account = accountRepository.findById(accountId)
@@ -149,8 +147,6 @@ public class AccountService {
         // 3.5. Save updated account
         Account updatedAccount = accountRepository.save(account);
 
-        log.info("Account updated successfully: accountId={}", accountId);
-
         return updatedAccount;
     }
 
@@ -158,8 +154,8 @@ public class AccountService {
      * Close an account (soft delete).
      */
     @Transactional
+    @Loggable
     public Account closeAccount(String accountId, @Valid CloseAccountRequestDto request) {
-        log.info("Closing account: accountId={}", accountId);
 
         // 1. Fetch account
         Account account = accountRepository.findById(accountId)
@@ -196,8 +192,6 @@ public class AccountService {
 
         Account closedAccount = accountRepository.save(account);
 
-        log.info("Account closed successfully: accountId={}", accountId);
-
         return closedAccount;
     }
 
@@ -205,8 +199,8 @@ public class AccountService {
      * Get all accounts for a customer.
      */
     @Transactional(readOnly = true)
+    @Loggable
     public List<Account> getCustomerAccounts(String customerId) {
-        log.info("Fetching all accounts for customer: customerId={}", customerId);
 
         // Verify customer exists
         if (!customerRepository.existsById(customerId)) {

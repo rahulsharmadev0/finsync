@@ -8,7 +8,6 @@ import com.finsync.bankingsystem.gateway.execution.TransactionContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -25,7 +24,6 @@ public class IdempotencyService {
         this.repository = repository;
     }
 
-    @Transactional
     public <T> Result<T> execute(TransactionContext ctx, Supplier<Result<T>> action) {
         String idempotencyKey = ctx.idempotencyKey();
         String atmId = ctx.atmId();

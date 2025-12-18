@@ -6,6 +6,7 @@ import com.finsync.bankingsystem.gateway.domain.repository.AccountJdbcRepository
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.execution.Result;
 import com.finsync.bankingsystem.gateway.execution.TransactionContext;
 import com.finsync.bankingsystem.gateway.execution.TransactionStep;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 @Component
-public class InternalTransferStep implements TransactionStep<TransactionContext> {
+public class InternalTransferStep implements TransactionStep<TransactionContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(InternalTransferStep.class);
     private final AccountRepository accountRepository;
@@ -36,7 +37,7 @@ public class InternalTransferStep implements TransactionStep<TransactionContext>
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<TransactionResponseDto> execute(TransactionContext ctx) {
         String senderAccountId = ctx.getData("accountId");
         String recipientAccountNumber = ctx.getData("recipientAccountNumber");
         BigDecimal amount = ctx.getData("amount");
@@ -103,7 +104,7 @@ public class InternalTransferStep implements TransactionStep<TransactionContext>
             ctx.putData("transferResult", transferResult);
             ctx.putData("receiverAccount", receiverAccount);
 
-            return Result.success(null);
+            return Result.success(response);
 
         } catch (Exception e) {
             log.error("Internal transfer failed", e);
@@ -112,7 +113,7 @@ public class InternalTransferStep implements TransactionStep<TransactionContext>
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
+    public Result<Void> compensate(TransactionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
         // Reverse transfer?
         // Typically, if this step succeeds, the money is moved.
         // Compensation is only called if a LATER step fails.
@@ -120,8 +121,7 @@ public class InternalTransferStep implements TransactionStep<TransactionContext>
         // So compensation is unlikely to be triggered unless valid step added later.
         // Implementing basic reversal just in case.
 
-        TransactionResponseDto response = ctx.getData("transactionResponse");
-        if (response != null && response.getTransactionId() != null) {
+        if (outcome != null && outcome.getTransactionId() != null) {
             String senderId = ctx.getData("accountId");
             Account receiver = ctx.getData("receiverAccount");
             BigDecimal amount = ctx.getData("amount");
@@ -133,5 +133,6 @@ public class InternalTransferStep implements TransactionStep<TransactionContext>
                 accountJdbcRepository.atomicTransfer(receiver.getAccountId(), senderId, amount);
             }
         }
+        return Result.success(null);
     }
 }

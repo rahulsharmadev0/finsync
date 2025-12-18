@@ -2,11 +2,11 @@ package com.finsync.bankingsystem.gateway.execution.steps;
 
 import com.finsync.bankingsystem.gateway.domain.model.Transaction;
 import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.execution.Result;
 import com.finsync.bankingsystem.gateway.execution.TransactionContext;
 import com.finsync.bankingsystem.gateway.execution.TransactionStep;
 import com.finsync.bankingsystem.gateway.service.TransactionService;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.WithdrawRequestDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 @Component
-public class InternalDepositStep implements TransactionStep<TransactionContext> {
+public class InternalDepositStep implements TransactionStep<TransactionContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(InternalDepositStep.class);
     private final TransactionService transactionService;
@@ -24,7 +24,7 @@ public class InternalDepositStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<TransactionResponseDto> execute(TransactionContext ctx) {
         String accountId = ctx.getData("accountId");
         BigDecimal amount = ctx.getData("amount");
         String atmId = ctx.atmId();
@@ -46,9 +46,7 @@ public class InternalDepositStep implements TransactionStep<TransactionContext> 
             ctx.putData("transactionResponse", response);
             ctx.putData("balanceAfter", response.getReceiverBalanceAfter()); // Credit response typically has receiver
                                                                              // balance
-
-            log.info("Internal deposit successful: txnId={}", response.getTransactionId());
-            return Result.success(null);
+            return Result.success(response);
 
         } catch (Exception e) {
             log.error("Internal deposit failed", e);
@@ -57,10 +55,9 @@ public class InternalDepositStep implements TransactionStep<TransactionContext> 
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
-        TransactionResponseDto response = ctx.getData("transactionResponse");
-        if (response != null && response.getTransactionId() != null) {
-            log.info("Compensating Internal Deposit: Reversing transaction {}", response.getTransactionId());
+    public Result<Void> compensate(TransactionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
+        if (outcome != null && outcome.getTransactionId() != null) {
+            log.info("Compensating Internal Deposit: Reversing transaction {}", outcome.getTransactionId());
             try {
                 // Reverse by debiting the credited amount
                 transactionService.createDebitTransaction(
@@ -69,12 +66,14 @@ public class InternalDepositStep implements TransactionStep<TransactionContext> 
                         "INR",
                         Transaction.ChannelType.ATM,
                         ctx.atmId(),
-                        "Reversal of Deposit " + response.getTransactionId());
+                        "Reversal of Deposit " + outcome.getTransactionId());
                 log.info("Compensation successful: Deposit reversed.");
             } catch (Exception e) {
                 log.error("Failed to compensate Internal Deposit", e);
                 // Critical error: Money was credited but we failed to debit it back.
+                return Result.failure(e);
             }
         }
+        return Result.success(null);
     }
 }

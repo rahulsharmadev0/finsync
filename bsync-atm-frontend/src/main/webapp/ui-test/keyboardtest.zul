@@ -1,0 +1,23 @@
+<?page title="Keyboard Test" contentType="text/html;charset=UTF-8"?>
+<?component name="keyboard" macroURI="/WEB-INF/macros/keyboard.zul" class="com.finsync.bsync_atm.ui.macros.Keyboard"?>
+<window title="Keyboard Test" border="normal" width="800px" position="center,center" mode="overlapped">
+	<vlayout spacing="20px" style="padding: 20px;">
+		<label value="Click on a field to start typing:" style="font-weight: bold; font-size: 16px;" />
+		
+		<hbox align="center">
+			<label value="Field 1:" width="100px" />
+			<textbox id="field1" width="300px" placeholder="Type here..." />
+		</hbox>
+		
+		<hbox align="center">
+			<label value="Field 2:" width="100px" />
+			<textbox id="field2" width="300px" placeholder="Or type here..." />
+		</hbox>
+		
+		<separator height="20px" />
+		
+		<!-- The Keyboard Macro -->
+		<keyboard />
+		
+	</vlayout>
+</window>

@@ -5,6 +5,7 @@ import com.finsync.bankingsystem.gateway.config.HsmConfig;
 import com.finsync.bankingsystem.gateway.exception.CardException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.finsync.bankingsystem.gateway.utils.Loggable;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -47,6 +48,7 @@ public class HsmService {
      * @param keyVersion Key version for AAD binding
      * @return Base64-encoded encrypted PIN block (IV||ciphertext)
      */
+    @Loggable(maskedParams = { "pin" })
     public String encryptPinForCardStorage(char[] pin, String cardNumber, int keyVersion) {
         try {
             byte[] aad = buildCardAad(cardNumber, keyVersion);
@@ -69,6 +71,7 @@ public class HsmService {
      * @param keyVersion         Key version for AAD binding
      * @return true if PIN matches
      */
+    @Loggable(maskedParams = { "inputPin", "storedEncryptedPin" })
     public boolean verifyPinForCard(char[] inputPin, String storedEncryptedPin,
             String cardNumber, int keyVersion) {
         try {
@@ -95,6 +98,7 @@ public class HsmService {
      * @param atmId ATM identifier for AAD binding
      * @return Base64-encoded encrypted PIN block (IV||ciphertext)
      */
+    @Loggable(maskedParams = { "pin" })
     public String encryptPinForAtmTransaction(char[] pin, String atmId) {
         try {
             byte[] aad = buildAtmAad(atmId);
@@ -150,6 +154,7 @@ public class HsmService {
      * @param keyVersion         Key version for storage verification
      * @return true if PIN matches
      */
+    @Loggable(maskedParams = { "atmEncryptedPin", "storedEncryptedPin" })
     public boolean verifyAtmTransactionPin(String atmEncryptedPin, String atmId,
             String storedEncryptedPin, String cardNumber, int keyVersion) {
         char[] decryptedPin = null;

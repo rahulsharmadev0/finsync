@@ -12,10 +12,12 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
+import com.finsync.bankingsystem.gateway.execution.FailureDetail;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalWithdrawalStep implements TransactionStep<TransactionContext> {
+public class InternalWithdrawalStep implements TransactionStep<TransactionContext, Void> {
 
     private final TransactionService transactionService;
 
@@ -46,7 +48,7 @@ public class InternalWithdrawalStep implements TransactionStep<TransactionContex
     }
 
     @Override
-    public void compensate(TransactionContext ctx, Exception cause) {
+    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
         String accountId = (String) ctx.getData("accountId");
         BigDecimal amount = (BigDecimal) ctx.getData("amount");
         String atmId = ctx.atmId();
@@ -60,9 +62,11 @@ public class InternalWithdrawalStep implements TransactionStep<TransactionContex
                     "INR",
                     Transaction.ChannelType.ATM,
                     atmId,
-                    "Refund for failed ATM withdrawal: " + cause.getMessage());
+                    "Refund for failed ATM withdrawal: " + failure.getMessage());
         } catch (Exception e) {
             log.error("Failed to compensate Internal Withdrawal for account: {}", accountId, e);
+            return Result.failure(e);
         }
+        return Result.success(null);
     }
 }

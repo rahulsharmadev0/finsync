@@ -52,7 +52,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> internalWithdrawalExecutor() {
         // Pipeline: Check Availability -> Debit Account -> Dispense Cash
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmAvailabilityStep,
                 internalWithdrawalStep,
                 atmCashDispenseStep);
@@ -62,7 +62,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> externalWithdrawalExecutor() {
         // Pipeline: Check Availability -> Call Card Network -> Dispense Cash
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmAvailabilityStep,
                 externalWithdrawalStep,
                 atmCashDispenseStep);
@@ -73,7 +73,7 @@ public class TransactionExecutorConfig {
     public TransactionExecutor<Void, Void> internalDepositExecutor() {
         // Pipeline: Check Availability -> Credit Account -> Accept Cash (Update
         // Balance)
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmDepositCheckStep,
                 internalDepositStep,
                 atmCashAcceptStep);
@@ -83,7 +83,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> externalDepositExecutor() {
         // Pipeline: Check Availability -> Call Network -> Accept Cash (Update Balance)
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmDepositCheckStep,
                 externalDepositStep,
                 atmCashAcceptStep);
@@ -93,7 +93,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> internalTransferExecutor() {
         // Pipeline: Check Availability -> Transfer (Debit Sender, Credit Receiver)
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmTransferCheckStep,
                 internalTransferStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
@@ -102,7 +102,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> externalTransferExecutor() {
         // Pipeline: Check Availability -> External Transfer (Placeholder)
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmTransferCheckStep,
                 externalTransferStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
@@ -116,7 +116,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> internalBalanceExecutor() {
         // Pipeline: Check Availability -> Internal Balance Fetch
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmBalanceCheckStep,
                 internalBalanceStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
@@ -125,7 +125,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> externalBalanceExecutor() {
         // Pipeline: Check Availability -> External Balance (Network Call)
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmBalanceCheckStep,
                 externalBalanceStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
@@ -139,7 +139,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> internalPinChangeExecutor() {
         // Pipeline: Check Availability -> Internal Pin Change
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmPinChangeCheckStep,
                 internalPinChangeStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
@@ -148,7 +148,7 @@ public class TransactionExecutorConfig {
     @Bean
     public TransactionExecutor<Void, Void> externalPinChangeExecutor() {
         // Pipeline: Check Availability -> External Pin Change (Placeholder)
-        List<TransactionStep<TransactionContext>> steps = List.of(
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmPinChangeCheckStep,
                 externalPinChangeStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);

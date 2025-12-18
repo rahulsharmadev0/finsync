@@ -9,7 +9,7 @@ import com.finsync.bankingsystem.gateway.execution.TransactionStep;
 import org.springframework.stereotype.Component;
 
 @Component
-public class AtmTransferCheckStep implements TransactionStep<TransactionContext> {
+public class AtmTransferCheckStep implements TransactionStep<TransactionContext, Void> {
 
     private final AtmRepository atmRepository;
 
