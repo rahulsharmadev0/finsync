@@ -52,7 +52,7 @@ public class AuthController {
      * POST /api/auth/login
      */
     @PostMapping("/login")
-        public ResponseEntity<SuccessResponse<LoginResponse>> login(
+    public ResponseEntity<SuccessResponse<LoginResponse>> login(
             @Valid @RequestBody LoginRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
@@ -61,7 +61,7 @@ public class AuthController {
 
         // Try database authentication first
         Optional<User> userOpt = userService.authenticateUser(request.getUsername(), request.getPassword());
-        
+
         User user;
         if (userOpt.isPresent()) {
             // Database user authentication successful
@@ -73,7 +73,7 @@ public class AuthController {
                 log.warn("Invalid login attempt for username: {}", request.getUsername());
                 return ResponseEntity.status(401).build();
             }
-            
+
             // Create temporary user object for hardcoded users
             user = new User();
             user.setUsername(request.getUsername());
@@ -82,7 +82,7 @@ public class AuthController {
 
         // Generate JWT access token (short-lived)
         String accessToken = jwtUtil.generateToken(user.getUsername(), user.getRole());
-        
+
         // Generate refresh token (long-lived)
         RefreshToken refreshToken = refreshTokenService.createRefreshToken(user.getUsername(), user.getRole());
 
@@ -105,25 +105,22 @@ public class AuthController {
     }
 
     /**
+     * Demo user credentials - data-driven lookup.
+     * Format: username -> [password, role]
+     */
+    private static final java.util.Map<String, String[]> DEMO_USERS = java.util.Map.of(
+            "admin", new String[] { "admin123", "ADMIN" },
+            "teller", new String[] { "teller123", "TELLER" },
+            "customer", new String[] { "customer123", "CUSTOMER" });
+
+    /**
      * Validate user credentials.
      * 
      * TODO: Replace with proper user service and database lookup
      */
     private String validateCredentials(String username, String password) {
-        // Hardcoded demo users
-        // admin/admin123 - ADMIN role
-        // teller/teller123 - TELLER role
-        // customer/customer123 - CUSTOMER role
-        
-        if ("admin".equals(username) && "admin123".equals(password)) {
-            return "ADMIN";
-        } else if ("teller".equals(username) && "teller123".equals(password)) {
-            return "TELLER";
-        } else if ("customer".equals(username) && "customer123".equals(password)) {
-            return "CUSTOMER";
-        }
-        
-        return null;
+        String[] creds = DEMO_USERS.get(username);
+        return (creds != null && creds[0].equals(password)) ? creds[1] : null;
     }
 
     /**
@@ -135,7 +132,7 @@ public class AuthController {
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
-        
+
         String token = authHeader.substring(7); // Remove "Bearer "
         String username = jwtUtil.extractUsername(token);
         String role = jwtUtil.extractRole(token);
@@ -161,7 +158,7 @@ public class AuthController {
      * @return New access token
      */
     @PostMapping("/refresh")
-        public ResponseEntity<SuccessResponse<RefreshResponse>> refreshToken(
+    public ResponseEntity<SuccessResponse<RefreshResponse>> refreshToken(
             @Valid @RequestBody RefreshRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
@@ -200,7 +197,7 @@ public class AuthController {
      * POST /api/auth/logout
      */
     @PostMapping("/logout")
-        public ResponseEntity<SuccessResponse<LogoutResponse>> logout(
+    public ResponseEntity<SuccessResponse<LogoutResponse>> logout(
             @Valid @RequestBody LogoutRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
@@ -224,23 +221,22 @@ public class AuthController {
      * POST /api/auth/register
      */
     @PostMapping("/register")
-        public ResponseEntity<SuccessResponse<RegisterResponse>> register(
+    public ResponseEntity<SuccessResponse<RegisterResponse>> register(
             @Valid @RequestBody RegisterRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
-        log.info("Registration request - RequestID: {}, Username: {}, Email: {}", 
+        log.info("Registration request - RequestID: {}, Username: {}, Email: {}",
                 actualRequestId, request.getUsername(), request.getEmail());
 
         try {
             User user = userService.registerUser(
-                request.getUsername(),
-                request.getEmail(),
-                request.getPassword(),
-                request.getFirstName(),
-                request.getLastName(),
-                request.getRole()
-            );
+                    request.getUsername(),
+                    request.getEmail(),
+                    request.getPassword(),
+                    request.getFirstName(),
+                    request.getLastName(),
+                    request.getRole());
 
             RegisterResponse response = RegisterResponse.builder()
                     .userId(user.getId())
@@ -268,7 +264,7 @@ public class AuthController {
      * POST /api/auth/forgot-password
      */
     @PostMapping("/forgot-password")
-        public ResponseEntity<SuccessResponse<ForgotPasswordResponse>> forgotPassword(
+    public ResponseEntity<SuccessResponse<ForgotPasswordResponse>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
@@ -279,8 +275,8 @@ public class AuthController {
 
         // Always return success to prevent email enumeration
         ForgotPasswordResponse response = new ForgotPasswordResponse(
-            "If the email exists, a password reset link has been sent",
-            resetToken // In production, don't return token - send via email
+                "If the email exists, a password reset link has been sent",
+                resetToken // In production, don't return token - send via email
         );
 
         MetaData metadata = MetaData.builder()
@@ -296,12 +292,12 @@ public class AuthController {
      * POST /api/auth/reset-password
      */
     @PostMapping("/reset-password")
-        public ResponseEntity<SuccessResponse<ResetPasswordResponse>> resetPassword(
+    public ResponseEntity<SuccessResponse<ResetPasswordResponse>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
-        log.info("Password reset confirmation - RequestID: {}, Token: {}...", 
+        log.info("Password reset confirmation - RequestID: {}, Token: {}...",
                 actualRequestId, request.getResetToken().substring(0, 8));
 
         try {
@@ -330,13 +326,13 @@ public class AuthController {
      * POST /api/auth/change-password
      */
     @PostMapping("/change-password")
-        public ResponseEntity<SuccessResponse<ChangePasswordResponse>> changePassword(
+    public ResponseEntity<SuccessResponse<ChangePasswordResponse>> changePassword(
             @Valid @RequestBody ChangePasswordRequest request,
             @RequestHeader("Authorization") String authHeader,
             @RequestHeader(value = "X-Request-ID", required = false) String requestId) {
 
         String actualRequestId = requestId != null ? requestId : UUID.randomUUID().toString();
-        
+
         String token = authHeader.substring(7); // Remove "Bearer "
         String username = jwtUtil.extractUsername(token);
 
@@ -344,10 +340,9 @@ public class AuthController {
 
         try {
             boolean success = userService.changePassword(
-                username,
-                request.getOldPassword(),
-                request.getNewPassword()
-            );
+                    username,
+                    request.getOldPassword(),
+                    request.getNewPassword());
 
             if (success) {
                 ChangePasswordResponse response = new ChangePasswordResponse("Password changed successfully");
@@ -426,11 +421,7 @@ public class AuthController {
         private String refreshToken;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class LogoutResponse {
-        private String message;
+    public record LogoutResponse(String message) {
     }
 
     @Data
@@ -472,12 +463,7 @@ public class AuthController {
         private String email;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class ForgotPasswordResponse {
-        private String message;
-        private String resetToken; // For dev/testing only - remove in production
+    public record ForgotPasswordResponse(String message, String resetToken) {
     }
 
     @Data
@@ -490,11 +476,7 @@ public class AuthController {
         private String newPassword;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class ResetPasswordResponse {
-        private String message;
+    public record ResetPasswordResponse(String message) {
     }
 
     @Data
@@ -507,10 +489,6 @@ public class AuthController {
         private String newPassword;
     }
 
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class ChangePasswordResponse {
-        private String message;
+    public record ChangePasswordResponse(String message) {
     }
 }

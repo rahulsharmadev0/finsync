@@ -29,10 +29,7 @@ public class InternalPinChangeStep implements TransactionStep<TransactionContext
         cardService.changePin(cardNumber, encryptedOldPin, encryptedNewPin, atmId);
 
         // Prepare Response
-        PinChangeResponseDto response = PinChangeResponseDto.builder()
-                .status("SUCCESS")
-                .message("PIN changed successfully")
-                .build();
+        PinChangeResponseDto response = new PinChangeResponseDto("SUCCESS", "PIN changed successfully");
 
         context.putData("pinChangeResponse", response);
 

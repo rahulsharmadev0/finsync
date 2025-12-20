@@ -133,7 +133,7 @@ public final class AtmGrpcMapper {
             b.setTransactionId(dtoResponse.getTransactionId());
         b.setTimestamp(System.currentTimeMillis());
         if (dtoResponse.getBalanceAfter() != null)
-            b.setBalance(toAmountNullable(dtoResponse.getBalanceAfter()));
+            b.setBalance(toAmount(dtoResponse.getBalanceAfter()));
         if (dtoResponse.getRecipientAccountNumber() != null)
             b.setRecipientAccount(dtoResponse.getRecipientAccountNumber());
         if (dtoResponse.getAmount() != null)
@@ -148,15 +148,15 @@ public final class AtmGrpcMapper {
         BalanceResponse.Builder b = BalanceResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
-        if (dtoResponse.getAvailableBalance() != null)
-            b.setAvailableBalance(toAmount(dtoResponse.getAvailableBalance()));
-        if (dtoResponse.getBalance() != null)
-            b.setTotalBalance(toAmount(dtoResponse.getBalance()));
-        if (dtoResponse.getHoldAmount() != null)
-            b.setHoldAmount(toAmount(dtoResponse.getHoldAmount()));
-        b.setAccountType(mapAccountType(dtoResponse.getAccountType()));
-        if (dtoResponse.getAccountNumber() != null)
-            b.setAccountNumber(dtoResponse.getAccountNumber());
+        if (dtoResponse.availableBalance() != null)
+            b.setAvailableBalance(toAmount(dtoResponse.availableBalance()));
+        if (dtoResponse.balance() != null)
+            b.setTotalBalance(toAmount(dtoResponse.balance()));
+        if (dtoResponse.holdAmount() != null)
+            b.setHoldAmount(toAmount(dtoResponse.holdAmount()));
+        b.setAccountType(mapAccountType(dtoResponse.accountType()));
+        if (dtoResponse.accountNumber() != null)
+            b.setAccountNumber(dtoResponse.accountNumber());
         return b.build();
     }
 
@@ -177,9 +177,9 @@ public final class AtmGrpcMapper {
         PinChangeResponse.Builder b = PinChangeResponse.newBuilder();
         if (dtoResponse == null)
             return b.build();
-        b.setStatus(mapTransactionStatus(dtoResponse.getStatus()));
-        if (dtoResponse.getMessage() != null)
-            b.setMessage(dtoResponse.getMessage());
+        b.setStatus(mapTransactionStatus(dtoResponse.status()));
+        if (dtoResponse.message() != null)
+            b.setMessage(dtoResponse.message());
         return b.build();
     }
 
@@ -194,62 +194,39 @@ public final class AtmGrpcMapper {
                 .build();
     }
 
-    public static Amount toAmountNullable(BigDecimal value) {
-        if (value == null)
-            return Amount.newBuilder().setValue(0.0).setCurrency("INR").build();
-        return Amount.newBuilder()
-                .setValue(value.doubleValue())
-                .setCurrency("INR")
-                .build();
-    }
-
     public static AccountType mapAccountType(String accountType) {
         if (accountType == null)
             return AccountType.ACCOUNT_TYPE_UNSPECIFIED;
-        switch (accountType.toUpperCase()) {
-            case "SAVINGS":
-                return AccountType.SAVINGS;
-            case "CURRENT":
-                return AccountType.CURRENT;
-            case "SALARY":
-                return AccountType.SALARY;
-            default:
-                return AccountType.ACCOUNT_TYPE_UNSPECIFIED;
-        }
+        return switch (accountType.toUpperCase()) {
+            case "SAVINGS" -> AccountType.SAVINGS;
+            case "CURRENT" -> AccountType.CURRENT;
+            case "SALARY" -> AccountType.SALARY;
+            default -> AccountType.ACCOUNT_TYPE_UNSPECIFIED;
+        };
     }
 
     public static CardType mapCardType(String cardType) {
         if (cardType == null)
             return CardType.CARD_TYPE_UNSPECIFIED;
-        switch (cardType.toUpperCase()) {
-            case "CREDIT":
-                return CardType.CREDIT;
-            case "DEBIT":
-                return CardType.DEBIT;
-            default:
-                return CardType.CARD_TYPE_UNSPECIFIED;
-        }
+        return switch (cardType.toUpperCase()) {
+            case "CREDIT" -> CardType.CREDIT;
+            case "DEBIT" -> CardType.DEBIT;
+            default -> CardType.CARD_TYPE_UNSPECIFIED;
+        };
     }
 
     public static CardStatus mapCardStatus(String cardStatus) {
         if (cardStatus == null)
             return CardStatus.CARD_STATUS_UNSPECIFIED;
-        switch (cardStatus.toUpperCase()) {
-            case "ACTIVE":
-                return CardStatus.ACTIVE;
-            case "SUSPENDED":
-                return CardStatus.SUSPENDED;
-            case "CLOSED":
-                return CardStatus.CLOSED;
-            case "EXPIRED":
-                return CardStatus.EXPIRED;
-            case "BLOCKED":
-                return CardStatus.BLOCKED;
-            case "PENDING_ACTIVATION":
-                return CardStatus.PENDING_ACTIVATION;
-            default:
-                return CardStatus.CARD_STATUS_UNSPECIFIED;
-        }
+        return switch (cardStatus.toUpperCase()) {
+            case "ACTIVE" -> CardStatus.ACTIVE;
+            case "SUSPENDED" -> CardStatus.SUSPENDED;
+            case "CLOSED" -> CardStatus.CLOSED;
+            case "EXPIRED" -> CardStatus.EXPIRED;
+            case "BLOCKED" -> CardStatus.BLOCKED;
+            case "PENDING_ACTIVATION" -> CardStatus.PENDING_ACTIVATION;
+            default -> CardStatus.CARD_STATUS_UNSPECIFIED;
+        };
     }
 
     public static TransactionStatus mapTransactionStatus(String status) {
@@ -281,4 +258,3 @@ public final class AtmGrpcMapper {
         };
     }
 }
-

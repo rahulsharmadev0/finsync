@@ -44,14 +44,13 @@ public class InternalBalanceStep implements TransactionStep<TransactionContext, 
 
         BigDecimal availableBalance = account.getBalance().subtract(account.getHoldAmount());
 
-        BalanceResponseDto response = BalanceResponseDto.builder()
-                .accountNumber(account.getAccountNumber())
-                .accountType(account.getAccountType().name())
-                .balance(account.getBalance())
-                .holdAmount(account.getHoldAmount())
-                .availableBalance(availableBalance)
-                .currency(account.getCurrency())
-                .build();
+        BalanceResponseDto response = new BalanceResponseDto(
+                account.getAccountNumber(),
+                account.getAccountType().name(),
+                account.getBalance(),
+                account.getHoldAmount(),
+                availableBalance,
+                account.getCurrency());
 
         context.putData("balanceResponse", response);
 

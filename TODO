@@ -1,92 +1,76 @@
 # TODO
 
-1. Test is card network integration work correctly in banking gateway
-2. integrate async mail module in banking gateway (✅ done)
-3. Working on mini-statement feature
-4. ATM ui improvements
-
-----
-1. setup the netbanking zk frontend project (✅ done)
-
+1. Working on mini-statement feature
+2. ATM ui improvements
+3. Add Otp verification on pin change
+4. Add mini-statement pdf download
+5. Add mini-statement pdf send via email
 
 ---
 
+# Improveing code quality by smart refactoring
 
-Task:
-Analyze the existing PostgreSQL schema deeply and holistically, then refactor and enhance it according to the requirements below.
-The changes must be structural, consistent, and production-ready, not superficial.
+Improve code quality and maintainability through refactoring without changing observable behavior.
 
-1. Address Normalization
-- Create a separate, reusable address table.
-- Replace inline address fields wherever applicable (customer, employee, business, bank branch, etc.).
-- Ensure the address model supports reuse without data duplication.
+## Strict Guidelines:
 
-2. Generic Identity Verification Model
-- Introduce and use a generic identity_verification model for all verification needs.
-```sql
+### 1. Zero Side Effects:
 
-CREATE TYPE entity_type AS ENUM (
-  'CUSTOMER',
-  'EMPLOYEE',
-  'BUSINESS',
-);
+Do not add new functionality. External behavior must remain identical.
 
-CREATE TYPE verification_type AS ENUM (
-  'KYC',
-  'KYB',
-);
+### 2. Dead Code Elimination:
 
-CREATE TYPE verification_status AS ENUM (
-  'PENDING',
-  'VERIFIED',
-  'REJECTED',
-  'EXPIRED'
-);
+Aggressively remove unused variables, methods, and classes.
 
-CREATE TABLE identity_verification (
-    verification_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+`Note: some variables or method created by intend of future, use only that remain there in a code.`
 
-    -- Polymorphic target
-    entity_type entity_type NOT NULL,
-    entity_id   UUID NOT NULL,
+### 3. Naming Conventions:
 
-    -- What kind of verification
-    verification_type verification_type NOT NULL,
+- Classes → Nouns (OrderService)
+- Methods/Fields → Verbs (calculateTotal)
+- Booleans → Questions (isValid, hasPermission)
+- Avoid abbreviations unless universally accepted (id, dto, api)
+- Prefer intention-revealing names over short names
 
-    -- Document / identifier
-    document_type TEXT NOT NULL,
-    document_number TEXT NOT NULL,
+### 4. Generics Refactoring
 
-    -- State
-    status verification_status NOT NULL DEFAULT 'PENDING',
-    verified_by TEXT, -- eg. UIDAI or any govt. org
-    verified_at TIMESTAMPTZ,
-    expires_at TIMESTAMPTZ,
+When to use generics:
 
-    -- Flexible but controlled metadata
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+- When logic is 100% identical and only types differ.
+- When you want to enforce type safety.
+- No `instanceof` or type branching is required.
+- Generics improve type safety or duplication reduction
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+Do not use generics for:
 
-    -- Constraints
-    CONSTRAINT uq_active_verification
-      UNIQUE (entity_type, entity_id, verification_type)
-      DEFERRABLE INITIALLY IMMEDIATE,
+- Domain models
+- Business rules
+- Behavior that varies by type
 
-    CONSTRAINT chk_document_not_empty
-      CHECK (length(trim(document_number)) > 0)
-);
+Golden Rules:
 
-```
+- Infrastructure → Generic
+- Utilities → Generic
+- Domain → Explicit
+- Business rules → Explicit
 
+### 5. Use Java 17 features for refactoring
 
-3. Java Project Alignment
+User everywhere possible:
 
-- Reflect all schema changes in the Java project.
-- Update:
-- Entities / models
-- Enums
-- Relationships
-- Repositories / DAOs
-- Ensure naming, types, and constraints remain consistent between PostgreSQL and Java.
+- switch expressions
+- records
+- sealed classes
+- pattern matching
+- lambda expressions
+- method references
+
+## Output Contract
+
+For every refactored section:
+
+- State the problem clearly
+- Show before vs after code
+- Explain why this refactoring improves quality
+- Confirm no behavioral change
+- Keep explanations concise and technical

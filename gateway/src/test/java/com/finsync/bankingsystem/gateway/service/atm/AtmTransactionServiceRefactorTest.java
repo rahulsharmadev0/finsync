@@ -396,11 +396,8 @@ public class AtmTransactionServiceRefactorTest {
         when(atmAuthService.validateSessionWithPin(anyString(), anyString(), anyString())).thenReturn(mockSession);
         when(internalPinChangeExecutor.execute(any(), any(TransactionContext.class))).thenAnswer(inv -> {
             TransactionContext ctx = inv.getArgument(1);
-            com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto resp = com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto
-                    .builder()
-                    .status("SUCCESS")
-                    .message("PIN changed successfully")
-                    .build();
+            com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto resp = new com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto(
+                    "SUCCESS", "PIN changed successfully");
             ctx.putData("pinChangeResponse", resp);
             return Result.success(null);
         });
@@ -415,7 +412,7 @@ public class AtmTransactionServiceRefactorTest {
                 .changePIN(request);
 
         assertThat(response).isNotNull();
-        assertThat(response.getStatus()).isEqualTo("SUCCESS");
+        assertThat(response.status()).isEqualTo("SUCCESS");
         verify(internalPinChangeExecutor).execute(eq(null), any(TransactionContext.class));
     }
 
@@ -458,10 +455,8 @@ public class AtmTransactionServiceRefactorTest {
 
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin)).thenReturn(session);
 
-        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto expectedResponse = com.finsync.bankingsystem.gateway.dto.BalanceResponseDto
-                .builder()
-                .balance(java.math.BigDecimal.valueOf(1000))
-                .build();
+        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto expectedResponse = new com.finsync.bankingsystem.gateway.dto.BalanceResponseDto(
+                null, null, java.math.BigDecimal.valueOf(1000), null, null, null);
 
         // Mock executor: it should populate the response in the context
         when(internalBalanceExecutor.execute(any(), any(TransactionContext.class))).thenAnswer(invocation -> {
@@ -476,7 +471,7 @@ public class AtmTransactionServiceRefactorTest {
 
         // Assert
         assertThat(response).isNotNull();
-        assertThat(response.getBalance()).isEqualTo(java.math.BigDecimal.valueOf(1000));
+        assertThat(response.balance()).isEqualTo(java.math.BigDecimal.valueOf(1000));
         verify(internalBalanceExecutor).execute(any(), any(TransactionContext.class));
         verify(externalBalanceExecutor, never()).execute(any(), any(TransactionContext.class));
     }
@@ -496,10 +491,8 @@ public class AtmTransactionServiceRefactorTest {
 
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin)).thenReturn(session);
 
-        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto expectedResponse = com.finsync.bankingsystem.gateway.dto.BalanceResponseDto
-                .builder()
-                .balance(java.math.BigDecimal.valueOf(2000))
-                .build();
+        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto expectedResponse = new com.finsync.bankingsystem.gateway.dto.BalanceResponseDto(
+                null, null, java.math.BigDecimal.valueOf(2000), null, null, null);
 
         // Mock executor
         when(externalBalanceExecutor.execute(any(), any(TransactionContext.class))).thenAnswer(invocation -> {
@@ -514,7 +507,7 @@ public class AtmTransactionServiceRefactorTest {
 
         // Assert
         assertThat(response).isNotNull();
-        assertThat(response.getBalance()).isEqualTo(java.math.BigDecimal.valueOf(2000));
+        assertThat(response.balance()).isEqualTo(java.math.BigDecimal.valueOf(2000));
         verify(externalBalanceExecutor).execute(any(), any(TransactionContext.class));
         verify(internalBalanceExecutor, never()).execute(any(), any(TransactionContext.class));
     }

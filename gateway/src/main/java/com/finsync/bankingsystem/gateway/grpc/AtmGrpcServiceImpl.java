@@ -275,7 +275,7 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
             BalanceResponse response = AtmGrpcMapper.toBalanceGrpc(dtoResponse);
 
             log.info("GetBalance successful: accountNumber={}, balance={}",
-                    dtoResponse.getAccountNumber(), dtoResponse.getBalance());
+                    dtoResponse.accountNumber(), dtoResponse.balance());
 
             responseObserver.onNext(response);
             responseObserver.onCompleted();
@@ -386,60 +386,40 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
         if (apiException != null) {
             // Handle specific AtmException cases
             if (apiException instanceof AtmException) {
-                switch ((AtmException) apiException) {
-                    case CARD_NOT_FOUND:
-                        return Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
-                    case INVALID_PIN:
-                    case SESSION_EXPIRED:
-                        return Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
-                    case CARD_BLOCKED:
-                    case ATM_LOCKED:
-                        return Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
-                    case INSUFFICIENT_FUNDS:
-                        return Status.FAILED_PRECONDITION.withDescription(e.getMessage()).withCause(e);
-                    case ATM_OUT_OF_CASH:
-                        return Status.RESOURCE_EXHAUSTED.withDescription(e.getMessage()).withCause(e);
-                    case TRANSACTION_FAILED:
-                    case INVALID_AMOUNT:
-                        return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
-                    default:
-                        return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
-                }
+                return switch ((AtmException) apiException) {
+                    case CARD_NOT_FOUND -> Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
+                    case INVALID_PIN, SESSION_EXPIRED ->
+                        Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
+                    case CARD_BLOCKED, ATM_LOCKED ->
+                        Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
+                    case INSUFFICIENT_FUNDS -> Status.FAILED_PRECONDITION.withDescription(e.getMessage()).withCause(e);
+                    case ATM_OUT_OF_CASH -> Status.RESOURCE_EXHAUSTED.withDescription(e.getMessage()).withCause(e);
+                    case TRANSACTION_FAILED, INVALID_AMOUNT ->
+                        Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
+                    default -> Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
+                };
             }
 
             // Handle CardException cases
             if (apiException instanceof CardException) {
-                switch ((CardException) apiException) {
-                    case CARD_NOT_FOUND:
-                    case NO_CARDS_FOUND:
-                        return Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
-                    case CARD_BLOCKED:
-                    case CARD_NOT_ACTIVE:
-                    case CARD_SUSPENDED:
-                    case CARD_PENDING_ACTIVATION:
-                        return Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
-                    case INCORRECT_PIN:
-                        return Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
-                    default:
-                        return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e); // Most
-                                                                                                     // CardExceptions
-                                                                                                     // are bad requests
-                }
+                return switch ((CardException) apiException) {
+                    case CARD_NOT_FOUND, NO_CARDS_FOUND ->
+                        Status.NOT_FOUND.withDescription(e.getMessage()).withCause(e);
+                    case CARD_BLOCKED, CARD_NOT_ACTIVE, CARD_SUSPENDED, CARD_PENDING_ACTIVATION ->
+                        Status.PERMISSION_DENIED.withDescription(e.getMessage()).withCause(e);
+                    case INCORRECT_PIN -> Status.UNAUTHENTICATED.withDescription(e.getMessage()).withCause(e);
+                    default -> Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
+                };
             }
 
             // Handle CardNetworkException cases
             if (apiException instanceof CardNetworkException) {
-                switch ((CardNetworkException) apiException) {
-                    case CONNECTION_FAILED:
-                    case TIMEOUT:
-                        return Status.UNAVAILABLE.withDescription(e.getMessage()).withCause(e);
-                    case DECLINED:
-                        return Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
-                    case INVALID_RESPONSE:
-                        return Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
-                    case SERVICE_UNAVAILABLE:
-                        return Status.UNAVAILABLE.withDescription(e.getMessage()).withCause(e);
-                }
+                return switch ((CardNetworkException) apiException) {
+                    case CONNECTION_FAILED, TIMEOUT, SERVICE_UNAVAILABLE ->
+                        Status.UNAVAILABLE.withDescription(e.getMessage()).withCause(e);
+                    case DECLINED -> Status.INVALID_ARGUMENT.withDescription(e.getMessage()).withCause(e);
+                    case INVALID_RESPONSE -> Status.INTERNAL.withDescription(e.getMessage()).withCause(e);
+                };
             }
 
             // Fallback generic mapping based on HTTP status if available

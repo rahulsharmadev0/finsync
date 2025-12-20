@@ -548,27 +548,19 @@ public class CardService {
         // In production, use proper BIN (Bank Identification Number) ranges from card
         // networks
 
-        String bin;
-
-        if (cardType == CardType.CREDIT) {
-            // Credit card BINs
-            if (requestedNetwork != null && "AMEX".equalsIgnoreCase(requestedNetwork)) {
-                bin = "3782"; // American Express starts with 34 or 37
-            } else if (requestedNetwork != null && "MASTERCARD".equalsIgnoreCase(requestedNetwork)) {
-                bin = "5234"; // Mastercard starts with 51-55 or 2221-2720
-            } else {
-                bin = "4532"; // VISA starts with 4 (default)
-            }
-        } else {
-            // Debit card BINs
-            if (requestedNetwork != null && "VISA".equalsIgnoreCase(requestedNetwork)) {
-                bin = "4532";
-            } else if (requestedNetwork != null && "MASTERCARD".equalsIgnoreCase(requestedNetwork)) {
-                bin = "5234";
-            } else {
-                bin = "6011"; // RuPay starts with 60, 65, 81, 82 (default)
-            }
-        }
+        String network = normalizeNetwork(requestedNetwork);
+        String bin = switch (cardType) {
+            case CREDIT -> switch (network) {
+                case "AMEX" -> "3782"; // American Express starts with 34 or 37
+                case "MASTERCARD" -> "5234"; // Mastercard starts with 51-55
+                default -> "4532"; // VISA starts with 4 (default)
+            };
+            case DEBIT -> switch (network) {
+                case "VISA" -> "4532";
+                case "MASTERCARD" -> "5234";
+                default -> "6011"; // RuPay starts with 60 (default)
+            };
+        };
 
         // Generate random 12 digits (16 total with BIN)
         Random random = new Random();
@@ -578,12 +570,6 @@ public class CardService {
         }
 
         return cardNumber.toString();
-    }
-
-    private String generateDefaultPin() {
-        // Generate random 4-digit PIN
-        Random random = new Random();
-        return String.format("%04d", random.nextInt(10000));
     }
 
     private String generateCvv() {
@@ -631,20 +617,17 @@ public class CardService {
     }
 
     private String determineNetwork(CardType cardType, String requestedNetwork) {
-        if (requestedNetwork != null && !requestedNetwork.isBlank()) {
-            String network = requestedNetwork.toUpperCase();
-
-            // Validate network for card type
-            if (cardType == CardType.CREDIT && "RUPAY".equals(network)) {
-                // RuPay doesn't issue credit cards (as of now)
-                return "VISA";
-            }
-
-            return network;
+        if (requestedNetwork == null || requestedNetwork.isBlank()) {
+            return cardType == CardType.CREDIT ? "VISA" : "RUPAY";
         }
 
-        // Default networks
-        return cardType == CardType.CREDIT ? "VISA" : "RUPAY";
+        String network = requestedNetwork.toUpperCase();
+        // RuPay doesn't issue credit cards - fallback to VISA
+        return (cardType == CardType.CREDIT && "RUPAY".equals(network)) ? "VISA" : network;
+    }
+
+    private String normalizeNetwork(String network) {
+        return network == null ? "" : network.toUpperCase();
     }
 
     private String maskCardNumber(String cardNumber) {

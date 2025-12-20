@@ -443,10 +443,8 @@ public class AtmTransactionService {
 
                 if (response == null) {
                         // Fallback
-                        return com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto.builder()
-                                        .status("SUCCESS")
-                                        .message("PIN Change Processed")
-                                        .build();
+                        return new com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto(
+                                        "SUCCESS", "PIN Change Processed");
                 }
 
                 return response;

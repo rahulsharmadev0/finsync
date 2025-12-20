@@ -38,12 +38,6 @@ public class PinChangeDto {
     /**
      * Response DTO for PIN change.
      */
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class PinChangeResponseDto {
-        private String status;
-        private String message;
+    public record PinChangeResponseDto(String status, String message) {
     }
 }

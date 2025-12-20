@@ -303,11 +303,7 @@ public class AtmAuthService {
         log.info("Session created: sessionId={}, atmId={}, accountId={}",
                 sessionId, request.getAtmId(), account.getAccountId());
 
-        return PinVerificationResponseDto.builder()
-                .sessionId(sessionId)
-                .expiresIn(SESSION_TIMEOUT_SECONDS)
-                .accountId(account.getAccountId())
-                .build();
+        return new PinVerificationResponseDto(sessionId, SESSION_TIMEOUT_SECONDS, account.getAccountId());
     }
 
     /**

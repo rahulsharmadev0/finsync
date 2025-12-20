@@ -24,13 +24,6 @@ public class PinVerificationDto {
      * Response DTO for successful PIN verification.
      * Creates an ATM session.
      */
-    @Data
-    @Builder
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class PinVerificationResponseDto {
-        private String sessionId;
-        private Integer expiresIn;
-        private String accountId;
+    public record PinVerificationResponseDto(String sessionId, Integer expiresIn, String accountId) {
     }
 }

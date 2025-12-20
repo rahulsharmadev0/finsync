@@ -44,14 +44,13 @@ public class ExternalBalanceStep implements TransactionStep<TransactionContext, 
                         "Card network error: " + networkResponse.getResponseMessage());
             }
 
-            BalanceResponseDto response = BalanceResponseDto.builder()
-                    .accountNumber(networkResponse.getAccountNumber())
-                    .accountType(networkResponse.getAccountType())
-                    .balance(BigDecimal.valueOf(networkResponse.getTotalBalance().getValue()))
-                    .holdAmount(BigDecimal.valueOf(networkResponse.getHoldAmount().getValue()))
-                    .availableBalance(BigDecimal.valueOf(networkResponse.getAvailableBalance().getValue()))
-                    .currency(networkResponse.getAvailableBalance().getCurrency())
-                    .build();
+            BalanceResponseDto response = new BalanceResponseDto(
+                    networkResponse.getAccountNumber(),
+                    networkResponse.getAccountType(),
+                    BigDecimal.valueOf(networkResponse.getTotalBalance().getValue()),
+                    BigDecimal.valueOf(networkResponse.getHoldAmount().getValue()),
+                    BigDecimal.valueOf(networkResponse.getAvailableBalance().getValue()),
+                    networkResponse.getAvailableBalance().getCurrency());
 
             context.putData("balanceResponse", response);
 
