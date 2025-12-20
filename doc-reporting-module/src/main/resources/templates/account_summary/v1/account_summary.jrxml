@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports
+              http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="account_summary"
+              pageWidth="595"
+              pageHeight="842"
+              columnWidth="535"
+              leftMargin="30"
+              rightMargin="30"
+              topMargin="20"
+              bottomMargin="20"
+              uuid="3E90A349-8106-40DD-B419-6637417F9E84">
+    
+    <!-- Parameters -->
+    <parameter name="accountNumber" class="java.lang.String"/>
+    <parameter name="accountHolderName" class="java.lang.String"/>
+    <parameter name="accountType" class="java.lang.String"/>
+    <parameter name="accountStatus" class="java.lang.String"/>
+    <parameter name="address" class="java.lang.String"/>
+    <parameter name="currentBalance" class="java.math.BigDecimal"/>
+    <parameter name="holdAmount" class="java.math.BigDecimal"/>
+    <parameter name="availableBalance" class="java.math.BigDecimal"/>
+    <parameter name="currency" class="java.lang.String"/>
+    <parameter name="openedAt" class="java.lang.String"/>
+    <parameter name="closedAt" class="java.lang.String"/>
+    <parameter name="branchName" class="java.lang.String"/>
+    <parameter name="ifscCode" class="java.lang.String"/>
+    <parameter name="branchAddress" class="java.lang.String"/>
+    <parameter name="branchPhone" class="java.lang.String"/>
+    <parameter name="branchEmail" class="java.lang.String"/>
+    <parameter name="nomineeRegistered" class="java.lang.Boolean"/>
+    <parameter name="linkedCardsCount" class="java.lang.Integer"/>
+    <parameter name="generatedDate" class="java.lang.String"/>
+    
+    <!-- Title Band -->
+    <title>
+        <band height="120">
+            <rectangle>
+                <reportElement x="0" y="0" width="535" height="70" backcolor="#F0F0F0" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <graphicElement>
+                    <pen lineWidth="1.0" lineColor="#000000"/>
+                </graphicElement>
+            </rectangle>
+            
+            <staticText>
+                <reportElement x="10" y="10" width="515" height="25" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="18" isBold="true"/>
+                </textElement>
+                <text><![CDATA[FINSYNC BANK]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="10" y="40" width="515" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="12" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Account Summary]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="10" y="95" width="100" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font size="9"/></textElement>
+                <text><![CDATA[Generated On:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="120" y="95" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font size="9"/></textElement>
+                <textFieldExpression><![CDATA[$P{generatedDate}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+    
+    <!-- Detail Band -->
+    <detail>
+        <band height="450">
+            <!-- Account Information Section -->
+            <rectangle>
+                <reportElement x="0" y="10" width="535" height="30" backcolor="#E0E0E0" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="15" width="200" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Account Information]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="20" y="50" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Account Number:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="50" width="200" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{accountNumber}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="75" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Account Holder:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="75" width="300" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{accountHolderName}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="100" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Account Type:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="100" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{accountType}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="125" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Status:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="125" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{accountStatus}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="150" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Opened On:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="150" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{openedAt}]]></textFieldExpression>
+            </textField>
+            
+            <!-- Balance Information Section -->
+            <rectangle>
+                <reportElement x="0" y="190" width="535" height="30" backcolor="#E0E0E0" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="195" width="200" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Balance Information]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="20" y="230" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Current Balance:]]></text>
+            </staticText>
+            <textField pattern="#,##0.00">
+                <reportElement x="180" y="230" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font size="11" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{currency} + " " + $P{currentBalance}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="255" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Hold Amount:]]></text>
+            </staticText>
+            <textField pattern="#,##0.00">
+                <reportElement x="180" y="255" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{currency} + " " + $P{holdAmount}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="280" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Available Balance:]]></text>
+            </staticText>
+            <textField pattern="#,##0.00">
+                <reportElement x="180" y="280" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font size="11" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{currency} + " " + $P{availableBalance}]]></textFieldExpression>
+            </textField>
+            
+            <!-- Branch Information Section -->
+            <rectangle>
+                <reportElement x="0" y="320" width="535" height="30" backcolor="#E0E0E0" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+            </rectangle>
+            <staticText>
+                <reportElement x="10" y="325" width="200" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="11" isBold="true"/>
+                </textElement>
+                <text><![CDATA[Branch Information]]></text>
+            </staticText>
+            
+            <staticText>
+                <reportElement x="20" y="360" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Branch Name:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="360" width="300" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{branchName}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="385" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[IFSC Code:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="385" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{ifscCode}]]></textFieldExpression>
+            </textField>
+            
+            <staticText>
+                <reportElement x="20" y="410" width="150" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Phone:]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="180" y="410" width="200" height="20" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textFieldExpression><![CDATA[$P{branchPhone}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+    
+    <!-- Page Footer -->
+    <pageFooter>
+        <band height="40">
+            <line>
+                <reportElement x="0" y="5" width="535" height="1" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+            </line>
+            
+            <staticText>
+                <reportElement x="10" y="15" width="350" height="15" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement>
+                    <font size="8" isItalic="true"/>
+                </textElement>
+                <text><![CDATA[This is a system-generated document. No signature required.]]></text>
+            </staticText>
+            
+            <textField>
+                <reportElement x="435" y="15" width="100" height="15" uuid="3E90A349-8106-40DD-B419-6637417F9E84"/>
+                <textElement textAlignment="Right">
+                    <font size="9"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+</jasperReport>

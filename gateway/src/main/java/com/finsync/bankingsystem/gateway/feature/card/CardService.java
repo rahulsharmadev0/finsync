@@ -17,7 +17,6 @@ import com.finsync.bankingsystem.gateway.feature.card.dto.IssueCardRequestDto;
 import com.finsync.bankingsystem.gateway.core.dto.PaginatedResponse;
 import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
 import com.finsync.bankingsystem.gateway.feature.account.AccountException;
-import com.finsync.bankingsystem.gateway.feature.card.CardException;
 import com.finsync.bankingsystem.gateway.feature.customer.CustomerException;
 import com.finsync.bankingsystem.gateway.integration.hsm.HsmClient;
 
