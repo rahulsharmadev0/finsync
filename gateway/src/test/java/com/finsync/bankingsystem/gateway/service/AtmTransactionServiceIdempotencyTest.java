@@ -1,10 +1,10 @@
 package com.finsync.bankingsystem.gateway.service;
 
-import com.finsync.bankingsystem.gateway.domain.model.*;
+import com.finsync.bankingsystem.gateway.domain.entity.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto.*;
-import com.finsync.bankingsystem.gateway.service.atm.AtmTransactionService;
-import com.finsync.bankingsystem.gateway.dto.DepositDto.*;
+import com.finsync.bankingsystem.gateway.atm.dto.WithdrawDto.*;
+import com.finsync.bankingsystem.gateway.atm.service.AtmTransactionService;
+import com.finsync.bankingsystem.gateway.atm.dto.DepositDto.*;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

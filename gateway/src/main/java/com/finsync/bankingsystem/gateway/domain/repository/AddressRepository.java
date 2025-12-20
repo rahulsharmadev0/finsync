@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.Address;
+import com.finsync.bankingsystem.gateway.domain.entity.Address;
 
 import java.util.List;
 

@@ -3,7 +3,7 @@ package com.finsync.bankingsystem.gateway.domain.repository;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.stereotype.Repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.Account;
+import com.finsync.bankingsystem.gateway.domain.entity.Account;
 
 import java.math.BigDecimal;
 import java.util.List;

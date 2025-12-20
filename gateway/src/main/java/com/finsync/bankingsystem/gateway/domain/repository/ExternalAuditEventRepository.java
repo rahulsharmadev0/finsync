@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.ExternalAuditEvent;
+import com.finsync.bankingsystem.gateway.domain.entity.ExternalAuditEvent;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 

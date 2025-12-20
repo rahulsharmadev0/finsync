@@ -1,9 +1,9 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.IdentityVerification;
-import com.finsync.bankingsystem.gateway.domain.model.IdentityVerification.EntityType;
-import com.finsync.bankingsystem.gateway.domain.model.IdentityVerification.VerificationStatus;
-import com.finsync.bankingsystem.gateway.domain.model.IdentityVerification.VerificationType;
+import com.finsync.bankingsystem.gateway.domain.entity.IdentityVerification;
+import com.finsync.bankingsystem.gateway.domain.entity.IdentityVerification.EntityType;
+import com.finsync.bankingsystem.gateway.domain.entity.IdentityVerification.VerificationStatus;
+import com.finsync.bankingsystem.gateway.domain.entity.IdentityVerification.VerificationType;
 
 import java.util.List;
 import java.util.Optional;

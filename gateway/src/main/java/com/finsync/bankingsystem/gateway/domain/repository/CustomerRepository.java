@@ -1,7 +1,7 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.Customer;
-import com.finsync.bankingsystem.gateway.domain.model.Customer.CustomerStatus;
+import com.finsync.bankingsystem.gateway.domain.entity.Customer;
+import com.finsync.bankingsystem.gateway.domain.entity.Customer.CustomerStatus;
 
 import java.util.List;
 import java.util.Optional;

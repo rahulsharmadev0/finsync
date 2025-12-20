@@ -1,7 +1,7 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.Transaction;
-import com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus;
+import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
+import com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.stereotype.Repository;
 

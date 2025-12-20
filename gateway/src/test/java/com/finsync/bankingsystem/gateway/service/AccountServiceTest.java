@@ -1,16 +1,17 @@
 package com.finsync.bankingsystem.gateway.service;
 
-import com.finsync.bankingsystem.gateway.domain.model.Account;
-import com.finsync.bankingsystem.gateway.domain.model.Customer;
+import com.finsync.bankingsystem.gateway.domain.entity.Account;
+import com.finsync.bankingsystem.gateway.domain.entity.Customer;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.IdentityVerificationRepository;
-import com.finsync.bankingsystem.gateway.dto.account.CloseAccountRequestDto;
-import com.finsync.bankingsystem.gateway.dto.account.CreateAccountRequestDto;
-import com.finsync.bankingsystem.gateway.dto.account.UpdateAccountRequestDto;
-import com.finsync.bankingsystem.gateway.exception.AccountException;
+import com.finsync.bankingsystem.gateway.feature.account.dto.CloseAccountRequestDto;
+import com.finsync.bankingsystem.gateway.feature.account.dto.CreateAccountRequestDto;
+import com.finsync.bankingsystem.gateway.feature.account.dto.UpdateAccountRequestDto;
+import com.finsync.bankingsystem.gateway.feature.account.AccountException;
+import com.finsync.bankingsystem.gateway.feature.account.AccountService;
 
-import com.finsync.bankingsystem.gateway.exception.CustomerException;
+import com.finsync.bankingsystem.gateway.feature.customer.CustomerException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

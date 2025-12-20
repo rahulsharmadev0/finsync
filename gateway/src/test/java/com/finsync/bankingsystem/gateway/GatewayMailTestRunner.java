@@ -2,7 +2,7 @@ package com.finsync.bankingsystem.gateway;
 
 import com.finsync.asyncmail.model.MailConfig;
 import com.finsync.asyncmail.service.EmailService;
-import com.finsync.bankingsystem.gateway.config.AsyncMailConfig;
+import com.finsync.bankingsystem.gateway.core.config.AsyncMailConfig;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 

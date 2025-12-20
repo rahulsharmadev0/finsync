@@ -1,14 +1,16 @@
 package com.finsync.bankingsystem.gateway.service.atm;
 
-import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
-import com.finsync.bankingsystem.gateway.domain.model.Card;
+import com.finsync.bankingsystem.gateway.domain.entity.AtmSession;
+import com.finsync.bankingsystem.gateway.domain.entity.Card;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
-import com.finsync.bankingsystem.gateway.dto.WithdrawDto;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionResponseDto;
-import com.finsync.bankingsystem.gateway.execution.Result;
-import com.finsync.bankingsystem.gateway.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.execution.TransactionExecutor;
+import com.finsync.bankingsystem.gateway.atm.dto.WithdrawDto;
+import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
+import com.finsync.bankingsystem.gateway.atm.execution.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
+import com.finsync.bankingsystem.gateway.atm.execution.TransactionExecutor;
+import com.finsync.bankingsystem.gateway.atm.service.AtmAuthService;
+import com.finsync.bankingsystem.gateway.atm.service.AtmTransactionService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,11 +57,11 @@ public class AtmTransactionServiceRefactorTest {
     @Mock
     private AtmRepository atmRepository;
     @Mock
-    private com.finsync.bankingsystem.gateway.service.CardNetworkClient cardNetworkClient;
+    private com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient cardNetworkClient;
     @Mock
     private com.finsync.bankingsystem.gateway.domain.repository.AccountRepository accountRepository;
     @Mock
-    private com.finsync.bankingsystem.gateway.service.CardService cardService;
+    private com.finsync.bankingsystem.gateway.feature.card.CardService cardService;
 
     // Remove @InjectMocks
     private AtmTransactionService atmTransactionService;
@@ -189,7 +191,7 @@ public class AtmTransactionServiceRefactorTest {
         String cardNumber = "1111222233334444";
         String acctId = "ACCT001";
 
-        com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto request = new com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto();
+        com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositRequestDto();
         request.setAtmId(atmId);
         request.setSessionToken(sessionToken);
         request.setEncryptedPin(pin);
@@ -220,7 +222,7 @@ public class AtmTransactionServiceRefactorTest {
         });
 
         // Act
-        com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositResponseDto response = atmTransactionService
                 .deposit(request, idempotencyKey);
 
         // Assert
@@ -242,7 +244,7 @@ public class AtmTransactionServiceRefactorTest {
         BigDecimal amount = new BigDecimal("2000.00");
         String cardNumber = "9999888877776666";
 
-        com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto request = new com.finsync.bankingsystem.gateway.dto.DepositDto.DepositRequestDto();
+        com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositRequestDto();
         request.setAtmId(atmId);
         request.setSessionToken(sessionToken);
         request.setEncryptedPin(pin);
@@ -266,7 +268,7 @@ public class AtmTransactionServiceRefactorTest {
         });
 
         // Act
-        com.finsync.bankingsystem.gateway.dto.DepositDto.DepositResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositResponseDto response = atmTransactionService
                 .deposit(request, idempotencyKey);
 
         // Assert
@@ -290,7 +292,7 @@ public class AtmTransactionServiceRefactorTest {
         String fromAcctId = "ACCT001";
         String recipientAcct = "9876543210";
 
-        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto request = new com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto();
+        com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferRequestDto();
         request.setAtmId(atmId);
         request.setSessionToken(sessionToken);
         request.setEncryptedPin(pin);
@@ -315,19 +317,19 @@ public class AtmTransactionServiceRefactorTest {
             txnResp.setTransactionId("TXN-TRF-INT-1");
             txnResp.setSenderBalanceAfter(new BigDecimal("4500.00"));
             txnResp.setTransactionStatus(
-                    com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus.APPROVED);
+                    com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
 
             ctx.putData("transactionResponse", txnResp);
             return Result.success(null);
         });
 
         // Act
-        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferResponseDto response = atmTransactionService
                 .transfer(request, idempotencyKey);
 
         // Assert
         assertThat(response.getStatus())
-                .isEqualTo(com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus.APPROVED);
+                .isEqualTo(com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
         assertThat(response.getTransactionId()).isEqualTo("TXN-TRF-INT-1");
         assertThat(response.getBalanceAfter()).isEqualByComparingTo("4500.00");
         assertThat(response.getMessage()).isEqualTo("Transfer Successful");
@@ -347,7 +349,7 @@ public class AtmTransactionServiceRefactorTest {
         String cardNumber = "9999888877776666";
         String recipientAcct = "9876543210";
 
-        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto request = new com.finsync.bankingsystem.gateway.dto.TransferDto.TransferRequestDto();
+        com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferRequestDto();
         request.setAtmId(atmId);
         request.setSessionToken(sessionToken);
         request.setEncryptedPin(pin);
@@ -368,19 +370,19 @@ public class AtmTransactionServiceRefactorTest {
             txnResp.setTransactionId("TXN-TRF-EXT-1");
             txnResp.setSenderBalanceAfter(null); // External might not return balance
             txnResp.setTransactionStatus(
-                    com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus.APPROVED);
+                    com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
 
             ctx.putData("transactionResponse", txnResp);
             return Result.success(null);
         });
 
         // Act
-        com.finsync.bankingsystem.gateway.dto.TransferDto.TransferResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferResponseDto response = atmTransactionService
                 .transfer(request, idempotencyKey);
 
         // Assert
         assertThat(response.getStatus())
-                .isEqualTo(com.finsync.bankingsystem.gateway.domain.model.Transaction.TransactionStatus.APPROVED);
+                .isEqualTo(com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
         assertThat(response.getTransactionId()).isEqualTo("TXN-TRF-EXT-1");
 
         verify(externalTransferExecutor).execute(eq(null), any(TransactionContext.class));
@@ -396,19 +398,19 @@ public class AtmTransactionServiceRefactorTest {
         when(atmAuthService.validateSessionWithPin(anyString(), anyString(), anyString())).thenReturn(mockSession);
         when(internalPinChangeExecutor.execute(any(), any(TransactionContext.class))).thenAnswer(inv -> {
             TransactionContext ctx = inv.getArgument(1);
-            com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto resp = new com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto(
+            com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto resp = new com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto(
                     "SUCCESS", "PIN changed successfully");
             ctx.putData("pinChangeResponse", resp);
             return Result.success(null);
         });
 
-        com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto request = new com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto();
+        com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto();
         request.setSessionToken("valid-token");
         request.setAtmId("ATM001");
         request.setEncryptedOldPin("old-pin");
         request.setEncryptedNewPin("new-pin");
 
-        com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto response = atmTransactionService
                 .changePIN(request);
 
         assertThat(response).isNotNull();
@@ -427,7 +429,7 @@ public class AtmTransactionServiceRefactorTest {
         RuntimeException ex = new RuntimeException("External PIN change not yet supported");
         when(externalPinChangeExecutor.execute(any(), any(TransactionContext.class))).thenReturn(Result.failure(ex));
 
-        com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto request = new com.finsync.bankingsystem.gateway.dto.PinChangeDto.PinChangeRequestDto();
+        com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto();
         request.setSessionToken("valid-token-ext");
         request.setAtmId("ATM001");
         request.setEncryptedOldPin("old-pin");
@@ -455,7 +457,7 @@ public class AtmTransactionServiceRefactorTest {
 
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin)).thenReturn(session);
 
-        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto expectedResponse = new com.finsync.bankingsystem.gateway.dto.BalanceResponseDto(
+        com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto expectedResponse = new com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto(
                 null, null, java.math.BigDecimal.valueOf(1000), null, null, null);
 
         // Mock executor: it should populate the response in the context
@@ -466,7 +468,7 @@ public class AtmTransactionServiceRefactorTest {
         });
 
         // Act
-        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto response = atmTransactionService
                 .getBalance(sessionToken, atmId, encryptedPin);
 
         // Assert
@@ -491,7 +493,7 @@ public class AtmTransactionServiceRefactorTest {
 
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin)).thenReturn(session);
 
-        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto expectedResponse = new com.finsync.bankingsystem.gateway.dto.BalanceResponseDto(
+        com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto expectedResponse = new com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto(
                 null, null, java.math.BigDecimal.valueOf(2000), null, null, null);
 
         // Mock executor
@@ -502,7 +504,7 @@ public class AtmTransactionServiceRefactorTest {
         });
 
         // Act
-        com.finsync.bankingsystem.gateway.dto.BalanceResponseDto response = atmTransactionService
+        com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto response = atmTransactionService
                 .getBalance(sessionToken, atmId, encryptedPin);
 
         // Assert

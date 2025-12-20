@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 import com.banking.hsm.HsmModule;
-import com.finsync.bankingsystem.gateway.exception.CardException;
+import com.finsync.bankingsystem.gateway.feature.card.CardException;
 
 /**
  * Small test main to produce encrypted PINs for manual tests using only

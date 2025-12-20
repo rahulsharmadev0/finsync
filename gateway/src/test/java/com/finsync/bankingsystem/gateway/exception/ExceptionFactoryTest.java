@@ -1,5 +1,6 @@
 package com.finsync.bankingsystem.gateway.exception;
 
+import com.finsync.bankingsystem.gateway.core.exception.ApiException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 

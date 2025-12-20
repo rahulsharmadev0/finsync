@@ -1,14 +1,15 @@
 package com.finsync.bankingsystem.gateway.service;
 
-import com.finsync.bankingsystem.gateway.domain.model.Address;
-import com.finsync.bankingsystem.gateway.domain.model.Customer;
-import com.finsync.bankingsystem.gateway.domain.model.Customer.Gender;
-import com.finsync.bankingsystem.gateway.domain.model.IdentityVerification;
+import com.finsync.bankingsystem.gateway.domain.entity.Address;
+import com.finsync.bankingsystem.gateway.domain.entity.Customer;
+import com.finsync.bankingsystem.gateway.domain.entity.Customer.Gender;
+import com.finsync.bankingsystem.gateway.domain.entity.IdentityVerification;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
-import com.finsync.bankingsystem.gateway.dto.customer.CreateCustomerRequestDto;
-import com.finsync.bankingsystem.gateway.dto.customer.UpdateCustomerRequestDto;
+import com.finsync.bankingsystem.gateway.feature.customer.dto.CreateCustomerRequestDto;
+import com.finsync.bankingsystem.gateway.feature.customer.dto.UpdateCustomerRequestDto;
 
-import com.finsync.bankingsystem.gateway.exception.CustomerException;
+import com.finsync.bankingsystem.gateway.feature.customer.CustomerException;
+import com.finsync.bankingsystem.gateway.feature.customer.CustomerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

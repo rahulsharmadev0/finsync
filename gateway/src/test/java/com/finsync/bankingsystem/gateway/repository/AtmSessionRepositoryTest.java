@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
+import com.finsync.bankingsystem.gateway.domain.entity.AtmSession;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmSessionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;

@@ -1,8 +1,8 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.Transaction;
-import com.finsync.bankingsystem.gateway.dto.common.PaginatedResponse;
-import com.finsync.bankingsystem.gateway.dto.transaction.TransactionSearchRequestDto;
+import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
+import com.finsync.bankingsystem.gateway.core.dto.PaginatedResponse;
+import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionSearchRequestDto;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

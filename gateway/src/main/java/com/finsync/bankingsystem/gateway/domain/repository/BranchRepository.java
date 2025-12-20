@@ -1,7 +1,7 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.Branch;
-import com.finsync.bankingsystem.gateway.domain.model.Branch.BranchType;
+import com.finsync.bankingsystem.gateway.domain.entity.Branch;
+import com.finsync.bankingsystem.gateway.domain.entity.Branch.BranchType;
 import org.springframework.data.jdbc.repository.query.Query;
 import org.springframework.data.repository.ListCrudRepository;
 import org.springframework.data.repository.query.Param;

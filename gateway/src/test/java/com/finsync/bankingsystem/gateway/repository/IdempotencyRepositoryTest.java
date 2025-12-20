@@ -1,7 +1,7 @@
 package com.finsync.bankingsystem.gateway.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord.IdempotencyRecordStatus;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord.IdempotencyRecordStatus;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyRedisRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
