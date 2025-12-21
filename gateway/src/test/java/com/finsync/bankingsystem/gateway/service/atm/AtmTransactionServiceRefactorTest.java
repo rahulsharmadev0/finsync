@@ -14,7 +14,6 @@ import com.finsync.bankingsystem.gateway.atm.service.AtmTransactionService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -55,6 +54,11 @@ public class AtmTransactionServiceRefactorTest {
     private TransactionExecutor<Void, Void> externalBalanceExecutor;
 
     @Mock
+    private TransactionExecutor<Void, Void> internalMiniStatementExecutor;
+    @Mock
+    private TransactionExecutor<Void, Void> externalMiniStatementExecutor;
+
+    @Mock
     private AtmRepository atmRepository;
     @Mock
     private com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient cardNetworkClient;
@@ -80,7 +84,9 @@ public class AtmTransactionServiceRefactorTest {
                 internalPinChangeExecutor,
                 externalPinChangeExecutor,
                 internalBalanceExecutor,
-                externalBalanceExecutor);
+                externalBalanceExecutor,
+                internalMiniStatementExecutor,
+                externalMiniStatementExecutor);
     }
 
     @Test
@@ -512,5 +518,101 @@ public class AtmTransactionServiceRefactorTest {
         assertThat(response.balance()).isEqualTo(java.math.BigDecimal.valueOf(2000));
         verify(externalBalanceExecutor).execute(any(), any(TransactionContext.class));
         verify(internalBalanceExecutor, never()).execute(any(), any(TransactionContext.class));
+    }
+
+    @Test
+    public void testGetMiniStatementInternal_Success() {
+        // Arrange
+        String sessionToken = "valid-token";
+        String atmId = "ATM001";
+        String encryptedPin = "enc-pin";
+        String cardNumber = "1111222233334444";
+        String accountId = "ACCT001";
+
+        com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto request = com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto
+                .builder()
+                .sessionToken(sessionToken)
+                .atmId(atmId)
+                .encryptedPin(encryptedPin)
+                .build();
+
+        AtmSession session = new AtmSession();
+        session.setSessionId(sessionToken);
+        session.setAtmId(atmId);
+        session.setCardNumber(cardNumber);
+        session.setIsExternalCard(false);
+
+        when(atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin)).thenReturn(session);
+        when(cardRepository.findByCardNumber(cardNumber))
+                .thenReturn(Optional.of(Card.builder().accountId(accountId).build()));
+
+        com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto expectedResponse = com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto
+                .builder()
+                .success(true)
+                .message("Mini Statement Generated")
+                .transactions(java.util.Collections.emptyList())
+                .build();
+
+        when(internalMiniStatementExecutor.execute(any(), any(TransactionContext.class))).thenAnswer(inv -> {
+            TransactionContext ctx = inv.getArgument(1);
+            assertThat((String) ctx.getData("accountId")).isEqualTo(accountId);
+            ctx.putData("miniStatementResponse", expectedResponse);
+            return Result.success(null);
+        });
+
+        // Act
+        com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto response = atmTransactionService
+                .getMiniStatement(request);
+
+        // Assert
+        assertThat(response.isSuccess()).isTrue();
+        verify(internalMiniStatementExecutor).execute(any(), any(TransactionContext.class));
+        verify(externalMiniStatementExecutor, never()).execute(any(), any());
+    }
+
+    @Test
+    public void testGetMiniStatementExternal_Success() {
+        // Arrange
+        String sessionToken = "valid-token-ext";
+        String atmId = "ATM001";
+        String encryptedPin = "enc-pin";
+        String cardNumber = "9999888877776666";
+
+        com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto request = com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto
+                .builder()
+                .sessionToken(sessionToken)
+                .atmId(atmId)
+                .encryptedPin(encryptedPin)
+                .build();
+
+        AtmSession session = new AtmSession();
+        session.setSessionId(sessionToken);
+        session.setAtmId(atmId);
+        session.setCardNumber(cardNumber);
+        session.setIsExternalCard(true);
+
+        when(atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin)).thenReturn(session);
+
+        com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto expectedResponse = com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto
+                .builder()
+                .success(true)
+                .message("External Mini Statement")
+                .transactions(java.util.Collections.emptyList())
+                .build();
+
+        when(externalMiniStatementExecutor.execute(any(), any(TransactionContext.class))).thenAnswer(inv -> {
+            TransactionContext ctx = inv.getArgument(1);
+            ctx.putData("miniStatementResponse", expectedResponse);
+            return Result.success(null);
+        });
+
+        // Act
+        com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto response = atmTransactionService
+                .getMiniStatement(request);
+
+        // Assert
+        assertThat(response.isSuccess()).isTrue();
+        verify(externalMiniStatementExecutor).execute(any(), any(TransactionContext.class));
+        verify(internalMiniStatementExecutor, never()).execute(any(), any());
     }
 }

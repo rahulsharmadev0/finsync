@@ -48,6 +48,9 @@ service CardNetworkService {
   
   // Process initial authentication for cross-bank ATM sessions
   rpc ProcessInitAuth(InitAuthRequest) returns (InitAuthResponse);
+
+  // Get mini statement
+  rpc GetMiniStatement(MiniStatementRequest) returns (MiniStatementResponse);
 }
 
 // Card Validation Request
@@ -238,6 +241,38 @@ message InitAuthRequest {
   string acquiring_bank_id = 5; // Bank ID of the ATM
   string request_id = 6;
   int64 timestamp = 7;
+}
+
+// ============================================================================
+// MINI STATEMENT
+// ============================================================================
+
+// Mini Statement Request
+message MiniStatementRequest {
+  string card_number = 1;
+  string encrypted_pin = 2;
+  string atm_id = 3;
+  string request_id = 4;
+  int64 timestamp = 5;
+}
+
+// Mini Statement Transaction Item
+message MiniStatementTransaction {
+  string date = 1; // YYYY-MM-DD or formatted
+  string narration = 2; // <CHANNEL>-<Remarks>-<DR/CR>-<REFERENCE>
+  string reference_number = 3;
+  string transaction_type = 4; // DR or CR
+  Amount amount = 5;
+  Amount balance = 6;
+}
+
+// Mini Statement Response
+message MiniStatementResponse {
+  bool success = 1;
+  string response_code = 2;
+  string response_message = 3;
+  repeated MiniStatementTransaction transactions = 4;
+  string request_id = 5;
 }
 
 // Initial Authentication Response (from Card Network to Acquiring Bank)

@@ -76,6 +76,7 @@ service AtmService {
   rpc Transfer (TransferRequest) returns (TransferResponse);
   rpc GetBalance (BalanceRequest) returns (BalanceResponse);
   rpc ChangePin (PinChangeRequest) returns (PinChangeResponse);
+  rpc GetMiniStatement (MiniStatementRequest) returns (MiniStatementResponse);
 
   rpc EndSession (EndSessionRequest) returns (EndSessionResponse);
 }
@@ -226,6 +227,30 @@ message EndSessionRequest {
 message EndSessionResponse {
   TransactionStatus status = 1;
   string message = 2;
+}
+
+// ============================================================================
+// MINI STATEMENT
+// ============================================================================
+
+message MiniStatementRequest {
+  string session_token = 1;
+  string encrypted_pin = 2;
+}
+
+message MiniStatementTransaction {
+  string date = 1;              // YYYY-MM-DD
+  string narration = 2;         // ATM-Withdrawal-DR-TXN123
+  string reference_number = 3; 
+  string transaction_type = 4;  // DR / CR
+  Amount amount = 5;
+  Amount balance = 6;
+}
+
+message MiniStatementResponse {
+  TransactionStatus status = 1;
+  string message = 2;
+  repeated MiniStatementTransaction transactions = 3;
 }
 
 // ============================================================================

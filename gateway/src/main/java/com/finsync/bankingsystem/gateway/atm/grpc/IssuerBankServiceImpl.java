@@ -734,6 +734,126 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
                                 .build();
         }
 
+        /**
+         * Get mini statement history.
+         */
+        @Override
+        public void getMiniStatement(MiniStatementRequest request,
+                        StreamObserver<MiniStatementResponse> responseObserver) {
+
+                log.info("Issuer Bank: Mini Statement request - Card: ****{}",
+                                request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+
+                try {
+                        // 1. Find card by card number
+                        Optional<Card> cardOpt = cardRepository.findByCardNumber(request.getCardNumber());
+
+                        if (cardOpt.isEmpty()) {
+                                MiniStatementResponse response = MiniStatementResponse.newBuilder()
+                                                .setSuccess(false)
+                                                .setResponseCode("CARD_NOT_FOUND")
+                                                .setResponseMessage("Card not found")
+                                                .setRequestId(request.getRequestId())
+                                                .build();
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                return;
+                        }
+
+                        Card card = cardOpt.get();
+
+                        // 2. Validate card status
+                        if (card.getCardStatus() != Card.CardStatus.ACTIVE) {
+                                MiniStatementResponse response = MiniStatementResponse.newBuilder()
+                                                .setSuccess(false)
+                                                .setResponseCode("CARD_" + card.getCardStatus().name())
+                                                .setResponseMessage(
+                                                                "Card is " + card.getCardStatus().name().toLowerCase())
+                                                .setRequestId(request.getRequestId())
+                                                .build();
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                return;
+                        }
+
+                        // 3. Find associated account
+                        Optional<Account> accountOpt = accountRepository.findById(card.getAccountId());
+                        if (accountOpt.isEmpty()) {
+                                MiniStatementResponse response = MiniStatementResponse.newBuilder()
+                                                .setSuccess(false)
+                                                .setResponseCode("ACCOUNT_NOT_FOUND")
+                                                .setResponseMessage("Associated account not found")
+                                                .setRequestId(request.getRequestId())
+                                                .build();
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                return;
+                        }
+
+                        Account account = accountOpt.get();
+                        String accountId = account.getAccountId();
+
+                        // 4. Fetch recent transactions
+                        java.util.List<Transaction> transactions = transactionRepository
+                                        .findTop10ByAccountId(accountId);
+
+                        // 5. Build response
+                        java.util.List<MiniStatementTransaction> protoTransactions = transactions.stream()
+                                        .map(txn -> {
+                                                boolean isCredit = txn.getReceiverAccountId() != null
+                                                                && txn.getReceiverAccountId().equals(accountId);
+                                                String type = isCredit ? "CR" : "DR";
+                                                double balance = isCredit ? txn.getReceiverBalanceAfter().doubleValue()
+                                                                : txn.getSenderBalanceAfter().doubleValue();
+
+                                                // Handle case where balance might be null for old records, though
+                                                // schema enforces not null usually
+                                                if (txn.getReceiverBalanceAfter() == null && isCredit)
+                                                        balance = 0.0;
+                                                if (txn.getSenderBalanceAfter() == null && !isCredit)
+                                                        balance = 0.0;
+
+                                                return MiniStatementTransaction.newBuilder()
+                                                                .setDate(txn.getCreatedAt().toLocalDate().toString())
+                                                                .setNarration(txn.getRemarks() != null
+                                                                                ? txn.getRemarks()
+                                                                                : txn.getTransactionType().name())
+                                                                .setReferenceNumber(txn.getTransactionId())
+                                                                .setTransactionType(type)
+                                                                .setAmount(txn.getAmount().doubleValue())
+                                                                .setBalance(balance)
+                                                                .build();
+                                        })
+                                        .collect(java.util.stream.Collectors.toList());
+
+                        MiniStatementResponse response = MiniStatementResponse.newBuilder()
+                                        .setSuccess(true)
+                                        .setResponseCode("SUCCESS")
+                                        .setResponseMessage("Mini statement retrieved")
+                                        .setRequestId(request.getRequestId())
+                                        .addAllTransactions(protoTransactions)
+                                        .build();
+
+                        responseObserver.onNext(response);
+                        responseObserver.onCompleted();
+
+                        log.info("Issuer Bank: Mini Statement sent - Count: {}", protoTransactions.size());
+
+                } catch (Exception e) {
+                        log.error("Issuer Bank: Mini Statement failed", e);
+
+                        MiniStatementResponse response = MiniStatementResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode("PROCESSING_ERROR")
+                                        .setResponseMessage("Processing failed: " + e.getMessage())
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+
+                        responseObserver.onNext(response);
+                        responseObserver.onCompleted();
+                }
+        }
+
         private String maskAccountNumber(String accountNumber) {
                 if (accountNumber == null || accountNumber.length() < 4) {
                         return "****";

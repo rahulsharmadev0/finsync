@@ -298,6 +298,41 @@ public class CardNetworkClient {
     }
 
     /**
+     * Get Mini Statement from Card Network for external cards.
+     *
+     * @param cardNumber   Card number
+     * @param encryptedPin Encrypted PIN
+     * @param atmId        ATM ID
+     * @return MiniStatementResponse from Card Network
+     */
+    @Loggable(maskedParams = { "cardNumber", "encryptedPin" })
+    public MiniStatementResponse getMiniStatement(
+            String cardNumber,
+            String encryptedPin,
+            String atmId) {
+        String requestId = generateRequestId();
+
+        try {
+            MiniStatementRequest request = MiniStatementRequest.newBuilder()
+                    .setCardNumber(cardNumber)
+                    .setEncryptedPin(encryptedPin)
+                    .setAtmId(atmId)
+                    .setRequestId(requestId)
+                    .setTimestamp(System.currentTimeMillis())
+                    .build();
+
+            MiniStatementResponse response = cardNetworkStub.getMiniStatement(request);
+
+            return response;
+
+        } catch (StatusRuntimeException e) {
+            throw new CardNetworkException("Mini statement failed: " + e.getStatus().getDescription(), e);
+        } catch (Exception e) {
+            throw new CardNetworkException("Mini statement error: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Generate unique request ID for tracking.
      */
     private String generateRequestId() {

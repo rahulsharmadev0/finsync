@@ -257,4 +257,55 @@ public final class AtmGrpcMapper {
             default -> TransactionStatus.TRANSACTION_STATUS_UNSPECIFIED;
         };
     }
+
+    // ======== Mini Statement Mappings ========
+
+    public static MiniStatementDto.RequestDto toMiniStatementDto(MiniStatementRequest grpcRequest, String atmId) {
+        if (grpcRequest == null)
+            return null;
+        return MiniStatementDto.RequestDto.builder()
+                .sessionToken(grpcRequest.getSessionToken())
+                .atmId(atmId)
+                .encryptedPin(grpcRequest.getEncryptedPin())
+                .build();
+    }
+
+    public static MiniStatementResponse toMiniStatementGrpc(MiniStatementDto.ResponseDto dtoResponse) {
+        MiniStatementResponse.Builder b = MiniStatementResponse.newBuilder();
+        if (dtoResponse == null)
+            return b.build();
+
+        b.setStatus(dtoResponse.isSuccess() ? TransactionStatus.APPROVED : TransactionStatus.FAILED);
+        if (dtoResponse.getMessage() != null)
+            b.setMessage(dtoResponse.getMessage());
+
+        if (dtoResponse.getTransactions() != null) {
+            for (MiniStatementDto.TransactionItemDto item : dtoResponse.getTransactions()) {
+                b.addTransactions(toMiniStatementTransaction(item));
+            }
+        }
+        return b.build();
+    }
+
+    private static MiniStatementTransaction toMiniStatementTransaction(MiniStatementDto.TransactionItemDto item) {
+        if (item == null)
+            return MiniStatementTransaction.getDefaultInstance();
+
+        MiniStatementTransaction.Builder b = MiniStatementTransaction.newBuilder();
+        if (item.getDate() != null)
+            b.setDate(item.getDate());
+        if (item.getNarration() != null)
+            b.setNarration(item.getNarration());
+        if (item.getReferenceNumber() != null)
+            b.setReferenceNumber(item.getReferenceNumber());
+        if (item.getTransactionType() != null)
+            b.setTransactionType(item.getTransactionType());
+
+        if (item.getAmount() != null)
+            b.setAmount(toAmount(item.getAmount()));
+        if (item.getBalance() != null)
+            b.setBalance(toAmount(item.getBalance()));
+
+        return b.build();
+    }
 }

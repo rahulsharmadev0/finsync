@@ -29,6 +29,9 @@ service IssuerBankService {
   
   // Process initial authentication from Card Network
   rpc ProcessInitAuth(IssuerInitAuthRequest) returns (IssuerInitAuthResponse);
+
+  // Get mini statement
+  rpc GetMiniStatement(MiniStatementRequest) returns (MiniStatementResponse);
 }
 
 
@@ -191,4 +194,36 @@ message IssuerInitAuthResponse {
   string bank_id = 11;
   string bank_name = 12;
   string request_id = 13;
+}
+
+// ============================================================================
+// MINI STATEMENT
+// ============================================================================
+
+// Mini Statement Request
+message MiniStatementRequest {
+  string card_number = 1;
+  string encrypted_pin = 2;
+  string atm_id = 3;
+  string request_id = 4;
+  int64 timestamp = 5;
+}
+
+// Mini Statement Transaction Item
+message MiniStatementTransaction {
+  string date = 1; // YYYY-MM-DD or formatted
+  string narration = 2; // <CHANNEL>-<Remarks>-<DR/CR>-<REFERENCE>
+  string reference_number = 3;
+  string transaction_type = 4; // DR or CR
+  double amount = 5;
+  double balance = 6;
+}
+
+// Mini Statement Response
+message MiniStatementResponse {
+  bool success = 1;
+  string response_code = 2;
+  string response_message = 3;
+  repeated MiniStatementTransaction transactions = 4;
+  string request_id = 5;
 }

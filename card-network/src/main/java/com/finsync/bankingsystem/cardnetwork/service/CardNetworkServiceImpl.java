@@ -58,6 +58,51 @@ public class CardNetworkServiceImpl extends CardNetworkServiceGrpc.CardNetworkSe
         }
 
         @Override
+        public void getMiniStatement(MiniStatementRequest request,
+                        StreamObserver<MiniStatementResponse> responseObserver) {
+                log.info("Processing Mini Statement - RequestID: {}, Card: ****{}",
+                                request.getRequestId(),
+                                request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+
+                try {
+                        // Get card details
+                        Optional<Card> cardOpt = cardRepository.findActiveCardByCardNumber(request.getCardNumber());
+
+                        if (cardOpt.isEmpty()) {
+                                MiniStatementResponse response = MiniStatementResponse
+                                                .newBuilder()
+                                                .setSuccess(false)
+                                                .setResponseCode("CARD_NOT_FOUND")
+                                                .setResponseMessage("Card not found or inactive")
+                                                .setRequestId(request.getRequestId())
+                                                .build();
+
+                                responseObserver.onNext(response);
+                                responseObserver.onCompleted();
+                                return;
+                        }
+
+                        Card card = cardOpt.get();
+
+                        // Route to issuer bank for mini statement
+                        MiniStatementResponse response = transactionRoutingService
+                                        .routeMiniStatement(
+                                                        card.getIssuerBankId(),
+                                                        request);
+
+                        responseObserver.onNext(response);
+                        responseObserver.onCompleted();
+
+                        log.info("Mini Statement processed - RequestID: {}, Success: {}",
+                                        request.getRequestId(), response.getSuccess());
+
+                } catch (Exception e) {
+                        log.error("Error processing Mini Statement - RequestID: {}", request.getRequestId(), e);
+                        responseObserver.onError(e);
+                }
+        }
+
+        @Override
         public void processWithdrawal(WithdrawalRequest request, StreamObserver<TransactionResponse> responseObserver) {
                 log.info("Processing withdrawal - RequestID: {}, TxnID: {}, Amount: {}",
                                 request.getRequestId(), request.getTransactionId(), request.getAmount());

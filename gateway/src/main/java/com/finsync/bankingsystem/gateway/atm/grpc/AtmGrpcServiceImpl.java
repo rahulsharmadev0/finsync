@@ -339,6 +339,45 @@ public class AtmGrpcServiceImpl extends AtmServiceGrpc.AtmServiceImplBase {
         }
     }
 
+    /**
+     * GetMiniStatement - Retrieve last 10 transactions.
+     */
+    @Override
+    public void getMiniStatement(com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementRequest request,
+            StreamObserver<com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementResponse> responseObserver) {
+        try {
+            log.info("gRPC GetMiniStatement called: sessionToken={}", request.getSessionToken());
+
+            String atmId = getAtmIdFromSession(request.getSessionToken());
+
+            // Call service
+            com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto dtoResponse = transactionService
+                    .getMiniStatement(
+                            AtmGrpcMapper.toMiniStatementDto(request, atmId));
+
+            // Convert DTO response to gRPC response
+            com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementResponse response = AtmGrpcMapper
+                    .toMiniStatementGrpc(dtoResponse);
+
+            log.info("GetMiniStatement successful: requestId={}", dtoResponse.getRequestId());
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (Exception e) {
+            log.error("GetMiniStatement failed: sessionToken={}, error={}",
+                    request.getSessionToken(), e.getMessage());
+
+            if (e.getMessage() != null && e.getMessage().contains("SESSION_EXPIRED")) {
+                responseObserver.onError(Status.UNAUTHENTICATED
+                        .withDescription(e.getMessage())
+                        .asRuntimeException());
+            } else {
+                responseObserver.onError(mapExceptionToGrpcStatus(e).asRuntimeException());
+            }
+        }
+    }
+
     // ============================================================================
     // Helper Methods
     // ============================================================================

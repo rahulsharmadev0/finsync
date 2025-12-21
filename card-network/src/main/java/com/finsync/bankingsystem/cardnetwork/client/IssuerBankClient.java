@@ -529,6 +529,67 @@ public class IssuerBankClient {
         }
 
         /**
+         * Get mini statement from issuer bank.
+         * 
+         * @param issuerBankEndpoint gRPC endpoint
+         * @param cardNumber         Card number
+         * @param accountNumber      Account number
+         * @param encryptedPin       Encrypted PIN
+         * @param requestId          Request ID
+         * @return MiniStatementResponse
+         */
+        public MiniStatementResponse getMiniStatement(
+                        String issuerBankEndpoint,
+                        String cardNumber,
+                        String accountNumber,
+                        String encryptedPin,
+                        String requestId) {
+
+                log.info("Requesting mini statement from {} - Card: ****{}",
+                                issuerBankEndpoint, cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
+
+                try {
+                        IssuerBankServiceGrpc.IssuerBankServiceBlockingStub stub = clientPool
+                                        .getStub(issuerBankEndpoint);
+
+                        MiniStatementRequest request = MiniStatementRequest.newBuilder()
+                                        .setCardNumber(cardNumber)
+                                        .setEncryptedPin(encryptedPin)
+                                        .setAtmId("CARD_NETWORK")
+                                        .setRequestId(requestId)
+                                        .setTimestamp(System.currentTimeMillis())
+                                        .build();
+
+                        MiniStatementResponse response = stub
+                                        .withDeadlineAfter(10, TimeUnit.SECONDS)
+                                        .getMiniStatement(request);
+
+                        log.info("Mini statement response - RequestID: {}, Success: {}",
+                                        requestId, response.getSuccess());
+
+                        return response;
+
+                } catch (StatusRuntimeException e) {
+                        Status status = e.getStatus();
+                        log.error("gRPC mini statement failed at {} - RequestID: {}, Status: {}",
+                                        issuerBankEndpoint, requestId, status.getCode(), e);
+
+                        throw new IssuerBankException(
+                                        "Failed to get mini statement: " + status.getDescription(),
+                                        status.getCode().name(),
+                                        e);
+                } catch (Exception e) {
+                        log.error("Unexpected error during mini statement at {} - RequestID: {}",
+                                        issuerBankEndpoint, requestId, e);
+
+                        throw new IssuerBankException(
+                                        "Unexpected error during mini statement: " + e.getMessage(),
+                                        "INTERNAL_ERROR",
+                                        e);
+                }
+        }
+
+        /**
          * Mask account number for logging (show only last 4 digits).
          */
         private String maskAccountNumber(String accountNumber) {

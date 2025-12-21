@@ -153,4 +153,26 @@ public class TransactionExecutorConfig {
                 externalPinChangeStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
+
+    // Mini Statement Steps
+    private final com.finsync.bankingsystem.gateway.atm.execution.steps.InternalMiniStatementStep internalMiniStatementStep;
+    private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalMiniStatementStep externalMiniStatementStep;
+
+    @Bean
+    public TransactionExecutor<Void, Void> internalMiniStatementExecutor() {
+        // Pipeline: Check Availability -> Internal Mini Statement
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
+                atmBalanceCheckStep, // Reuse balance check for availability/auth checks
+                internalMiniStatementStep);
+        return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
+    }
+
+    @Bean
+    public TransactionExecutor<Void, Void> externalMiniStatementExecutor() {
+        // Pipeline: Check Availability -> External Mini Statement
+        List<TransactionStep<TransactionContext, ?>> steps = List.of(
+                atmBalanceCheckStep,
+                externalMiniStatementStep);
+        return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
+    }
 }

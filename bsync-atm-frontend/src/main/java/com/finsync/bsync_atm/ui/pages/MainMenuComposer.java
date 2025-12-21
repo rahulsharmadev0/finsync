@@ -97,7 +97,7 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 
 	@Listen("onClick = #statementBtn")
 	public void onStatement(Event event) {
-		AtmMessageBox.showInfo("Bank Statement feature coming soon!", "Info");
+		Executions.sendRedirect("mini-statement.zul");
 	}
 
 	@Listen("onClick = #pinChangeBtn")

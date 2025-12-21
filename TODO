@@ -7,3 +7,36 @@
 5. Add mini-statement pdf send via email
 
 ---
+
+Job:
+Creating mini-statement feature for ATM
+
+What mini-statement feature does:
+
+- Fetches transaction history till last 30 days from database;
+
+What mini-statement contains:
+
+- date,
+- narration,
+- referenceNumber,
+- transactionType,
+- amount,
+- balance
+
+## narration:
+
+narration format
+<CHANNEL>-<Remarks>-<DR/CR>-<REFERENCE>
+
+| Narration Component | Column                   |
+| ------------------- | ------------------------ |
+| Channel             | `channel_type`           |
+| DR / CR             | `transaction_type`       |
+| Merchant / Entity   | `remarks` _(or derived)_ |
+| Reference           | `transaction_id`         |
+
+narration examples:
+
+- UPI-DR-ZERODHA BROKING-570518477520
+- UPI-CR-WONGDHEN CAFE-570763807306

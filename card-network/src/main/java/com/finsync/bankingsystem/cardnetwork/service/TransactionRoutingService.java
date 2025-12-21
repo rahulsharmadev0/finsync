@@ -569,4 +569,95 @@ public class TransactionRoutingService {
                                 .setTimestamp(System.currentTimeMillis())
                                 .build();
         }
+
+        /**
+         * Route mini statement request to issuer bank.
+         */
+        public MiniStatementResponse routeMiniStatement(String issuerBankId,
+                        MiniStatementRequest request) {
+                log.info("Routing mini statement to issuer bank: {} for card: ****{}",
+                                issuerBankId,
+                                request.getCardNumber().substring(Math.max(0, request.getCardNumber().length() - 4)));
+
+                Optional<IssuerBank> bankOpt = issuerBankRepository.findActiveBankById(issuerBankId);
+
+                if (bankOpt.isEmpty()) {
+                        log.error("Issuer bank not found or inactive: {}", issuerBankId);
+                        return MiniStatementResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode("BANK_NOT_FOUND")
+                                        .setResponseMessage("Issuer bank not found or unavailable")
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+                }
+
+                IssuerBank bank = bankOpt.get();
+
+                try {
+                        // Get account number from card
+                        String accountNumber = cardRepository.findByCardNumber(request.getCardNumber())
+                                        .map(card -> card.getAccountNumber())
+                                        .orElse("");
+
+                        // Make real gRPC call to issuer bank
+                        // Wrapper to avoid namespace collision - returns Gateway defined response
+                        com.finsync.bankingsystem.gateway.grpc.MiniStatementResponse issuerResponse = issuerBankClient
+                                        .getMiniStatement(
+                                                        bank.getGrpcEndpoint(),
+                                                        request.getCardNumber(),
+                                                        accountNumber,
+                                                        request.getEncryptedPin(),
+                                                        request.getRequestId());
+
+                        log.info("Mini statement response - RequestID: {}, Success: {}",
+                                        request.getRequestId(), issuerResponse.getSuccess());
+
+                        // Map issuer response transactions to local proto transactions
+                        java.util.List<MiniStatementTransaction> transactions = issuerResponse.getTransactionsList()
+                                        .stream()
+                                        .map(t -> MiniStatementTransaction.newBuilder()
+                                                        .setDate(t.getDate())
+                                                        .setNarration(t.getNarration())
+                                                        .setReferenceNumber(t.getReferenceNumber())
+                                                        .setTransactionType(t.getTransactionType())
+                                                        .setAmount(com.finsync.bankingsystem.cardnetwork.grpc.Amount
+                                                                        .newBuilder()
+                                                                        .setValue(t.getAmount())
+                                                                        .setCurrency("INR")
+                                                                        .build())
+                                                        .setBalance(com.finsync.bankingsystem.cardnetwork.grpc.Amount
+                                                                        .newBuilder()
+                                                                        .setValue(t.getBalance())
+                                                                        .setCurrency("INR")
+                                                                        .build())
+                                                        .build())
+                                        .collect(java.util.stream.Collectors.toList());
+
+                        // Convert to Card Network response
+                        return MiniStatementResponse.newBuilder()
+                                        .setSuccess(issuerResponse.getSuccess())
+                                        .setResponseCode(issuerResponse.getResponseCode())
+                                        .setResponseMessage(issuerResponse.getResponseMessage())
+                                        .setRequestId(issuerResponse.getRequestId())
+                                        .addAllTransactions(transactions)
+                                        .build();
+
+                } catch (IssuerBankClient.IssuerBankException e) {
+                        log.error("Failed to communicate with issuer bank: {}", issuerBankId, e);
+                        return MiniStatementResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode(e.getErrorCode())
+                                        .setResponseMessage("Bank communication error: " + e.getMessage())
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+                } catch (Exception e) {
+                        log.error("Error routing mini statement to bank: {}", issuerBankId, e);
+                        return MiniStatementResponse.newBuilder()
+                                        .setSuccess(false)
+                                        .setResponseCode("ROUTING_ERROR")
+                                        .setResponseMessage("Error communicating with issuer bank")
+                                        .setRequestId(request.getRequestId())
+                                        .build();
+                }
+        }
 }

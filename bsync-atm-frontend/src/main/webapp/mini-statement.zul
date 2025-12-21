@@ -1,0 +1,72 @@
+<?page title="Mini Statement" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<zk>
+	<window apply="com.finsync.bsync_atm.ui.pages.MiniStatementComposer" height="100%">
+		<!-- header component -->
+		<header id="headerComp"/>
+		
+		<!-- PIN Input Section -->
+		<vbox id="pinInputSection" sclass="virtualCardContainer" align="center" spacing="16px">
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="Mini Statement" sclass="accHolder"/>
+					<label value="Enter PIN to view statement"/>
+				</vbox>
+				<hbox align="center" style="cursor:pointer" onClick='Executions.sendRedirect("main-menu.zul")'>
+					<image src="/assets/back.svg" class="icon18"/>
+					<label value="Back"/>
+				</hbox>
+			</hbox>
+			
+			<hbox width="100%" spacing="20px" style="position: relative;">
+				<numpad id="mainNumpad" targetId="pinBox"/>
+				
+				<vlayout sclass="mid-content">
+					<vlayout>
+						<label sclass="mid-content-title" value="Enter PIN"/>
+						<textbox id="pinBox" readonly="true" type="password" maxlength="4" 
+								 style="width:100%;" placeholder="****" sclass="inputBox"/>
+					</vlayout>
+					
+					<hbox style="margin-left:auto;">
+						<button id="getStatementBtn" label="Get Statement" sclass="verifyBtn"/>
+					</hbox>
+				</vlayout>
+			</hbox>
+		</vbox>
+		
+		<!-- Statement Display Section (Initially Hidden) -->
+		<vbox id="statementDisplaySection" visible="false" sclass="virtualCardContainer" align="center" spacing="16px" vflex="1">
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="Mini Statement" sclass="accHolder"/>
+					<label id="accountNumberLabel" value="Account: ***********"/>
+				</vbox>
+				<hbox align="center" style="cursor:pointer" id="backBtn">
+					<image src="/assets/back.svg" class="icon18"/>
+					<label value="Back"/>
+				</hbox>
+			</hbox>
+			
+			<vlayout sclass="mid-content" height="400px">
+				<listbox id="transactionList" emptyMessage="No transactions available" vflex="1" width="100%" checkmark="false" style="background:transparent; border:none;">
+					<listhead>
+						<listheader label="Date" width="120px"/>
+						<listheader label="Narration" hflex="1"/>
+						<listheader label="Ref No." width="120px"/>
+						<listheader label="Amount" width="120px" align="right"/>
+						<listheader label="Balance" width="120px" align="right"/>
+					</listhead>
+					<!-- Items populated by Composer -->
+				</listbox>
+				
+				<hbox align="center" pack="end" width="100%">
+					<button id="printBtn" label="Print Statement" sclass="verifyBtn" width="160px"/>
+				</hbox>
+			</vlayout>
+		</vbox>
+		
+		<!-- footer component -->
+		<footer id="footerComp"/>
+	</window>
+</zk>

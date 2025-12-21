@@ -53,6 +53,8 @@ public class AtmTransactionService {
         private final TransactionExecutor<Void, Void> externalPinChangeExecutor;
         private final TransactionExecutor<Void, Void> internalBalanceExecutor;
         private final TransactionExecutor<Void, Void> externalBalanceExecutor;
+        private final TransactionExecutor<Void, Void> internalMiniStatementExecutor;
+        private final TransactionExecutor<Void, Void> externalMiniStatementExecutor;
 
         /**
          * Process cash withdrawal with idempotency.
@@ -448,5 +450,54 @@ public class AtmTransactionService {
                 }
 
                 return response;
+        }
+
+        /**
+         * Get Mini Statement.
+         */
+        @Transactional
+        public com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto getMiniStatement(
+                        @Valid com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto request) {
+
+                log.info("Mini Statement request: sessionToken={}, atmId={}", request.getSessionToken(),
+                                request.getAtmId());
+
+                // Validate session
+                AtmSession session = atmAuthService.validateSessionWithPin(
+                                request.getSessionToken(),
+                                request.getAtmId(),
+                                request.getEncryptedPin());
+
+                String txnId = UUID.randomUUID().toString();
+                String idempotencyKey = UUID.randomUUID().toString();
+
+                TransactionContext ctx = TransactionContext.of(txnId, idempotencyKey, request.getAtmId());
+
+                ctx.putData("cardNumber", session.getCardNumber());
+                ctx.putData("encryptedPin", request.getEncryptedPin());
+
+                // For internal processing we might need accountId
+                if (Boolean.FALSE.equals(session.getIsExternalCard())) {
+                        com.finsync.bankingsystem.gateway.domain.entity.Card card = cardRepository
+                                        .findByCardNumber(session.getCardNumber())
+                                        .orElseThrow(() -> AtmException.INVALID_PIN.toException());
+                        ctx.putData("accountId", card.getAccountId());
+                }
+
+                boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
+                Result<Void> result;
+
+                if (isExternal) {
+                        result = externalMiniStatementExecutor.execute(null, ctx);
+                } else {
+                        result = internalMiniStatementExecutor.execute(null, ctx);
+                }
+
+                if (result.isFailure()) {
+                        throw (RuntimeException) result.getError().get();
+                }
+
+                return (com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto) ctx
+                                .getData("miniStatementResponse");
         }
 }
