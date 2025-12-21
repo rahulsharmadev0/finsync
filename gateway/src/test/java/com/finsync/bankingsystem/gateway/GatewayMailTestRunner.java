@@ -31,7 +31,10 @@ public class GatewayMailTestRunner implements CommandLineRunner {
                     "TEST_TXN",
                     "1.00 INR",
                     "100.00 INR",
-                    "Manual test from GatewayMailTestRunner");
+                    "1234",
+                    "Manual test from GatewayMailTestRunner",
+                    "2025-12-21",
+                    "debited from");
 
             System.out.println("Test email submitted. Check logs for MOCK EMAIL output.");
         } catch (Exception e) {

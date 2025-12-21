@@ -19,5 +19,6 @@ public interface EmailService extends AutoCloseable {
 
     void sendStatement(String to, byte[] pdf, String period);
 
-    void sendTransactionAlert(String to, String transactionType, String amount, String balance, String details);
+    void sendTransactionAlert(String to, String transactionType, String amount, String balance, String accountLast4,
+            String narration, String date, String action);
 }

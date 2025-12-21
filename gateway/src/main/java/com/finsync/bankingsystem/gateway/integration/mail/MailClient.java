@@ -36,7 +36,7 @@ public class MailClient {
     @PreDestroy
     public void shutdown() {
         log.info("Stopping async mail service...");
-        emailService.stop();
+        emailService.close();
         log.info("Async mail service stopped");
     }
 
@@ -90,9 +90,10 @@ public class MailClient {
      * @param details         Additional transaction details
      */
     @Loggable
-    public void sendTransactionAlert(String email, String transactionType,
-            String amount, String balance, String details) {
-        emailService.sendTransactionAlert(email, transactionType, amount, balance, details);
+    public void sendTransactionAlert(String email, String transactionType, String amount, String balance,
+            String accountLast4, String narration, String date, String action) {
+        emailService.sendTransactionAlert(email, transactionType, amount, balance, accountLast4, narration, date,
+                action);
     }
 
     // ==================== Statement Operations ====================

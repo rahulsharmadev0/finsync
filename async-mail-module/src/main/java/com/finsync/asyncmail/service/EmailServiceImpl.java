@@ -76,12 +76,16 @@ public class EmailServiceImpl implements EmailService {
     }
 
     @Override
-    public void sendTransactionAlert(String to, String transactionType, String amount, String balance, String details) {
+    public void sendTransactionAlert(String to, String transactionType, String amount, String balance,
+            String accountLast4, String narration, String date, String action) {
         String body = templateEngine.render("transaction-alert.html", Map.of(
                 "transactionType", transactionType,
                 "amount", amount,
                 "balance", balance,
-                "details", details));
+                "accountLast4", accountLast4,
+                "narration", narration,
+                "date", date,
+                "action", action));
         reactor.submit(new MailEvent(to, "Transaction Alert: " + transactionType, body, null));
     }
 }

@@ -10,7 +10,7 @@ public class DemoMain {
 
         // Use a dummy config - connection will fail but Reactor should handle it
         // gracefully. UPDATED: Using mock=true to verify mock mode.
-        MailConfig config = new MailConfig("localhost", 2525, "user", "pass", false, false, true);
+        MailConfig config = new MailConfig("localhost", 2525, "user", "pass", false, false);
         EmailService emailService = new EmailServiceImpl(config);
 
         emailService.start();
@@ -24,14 +24,14 @@ public class DemoMain {
 
         System.out.println("Testing Transaction Alert...");
         emailService.sendTransactionAlert("customer@example.com", "WITHDRAWAL", "5000.00 INR", "45000.00 INR",
-                "ATM Withdrawal at MG Road");
+                "9982", "ATM Withdrawal at MG Road", "21-DEC-2025", "debited from");
 
         System.out.println("Emails dispatched to queue. Main thread continuing...");
 
         // Wait specifically to allow async worker to pick up tasks and log errors
         Thread.sleep(2000);
 
-        emailService.stop();
+        emailService.close();
         System.out.println("Demo finished.");
     }
 }

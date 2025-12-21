@@ -32,11 +32,13 @@ class AsyncMailIntegrationTest {
                 "TEST_TXN",
                 "500.00 INR",
                 "1500.00 INR",
-                "Integration Test from JUnit"
-        );
-        
+                "5678",
+                "Integration Test from JUnit",
+                "2025-12-21",
+                "added to");
+
         System.out.println("Test email submitted. Check logs for MOCK EMAIL output.");
-        
+
         // Allow some time for the async thread to process and print
         Thread.sleep(2000);
     }
