@@ -32,9 +32,14 @@ public class InternalMiniStatementStep implements TransactionStep<TransactionCon
                 return Result.failure(new RuntimeException("Account ID not found in context"));
             }
 
-            LocalDateTime thirtyDaysAgo = LocalDateTime.now().minusDays(30);
+            Integer daysAgo = (Integer) context.getData("daysAgo");
+            if (daysAgo == null || daysAgo <= 0) {
+                daysAgo = 30;
+            }
+
+            LocalDateTime startDate = LocalDateTime.now().minusDays(daysAgo);
             List<Transaction> transactions = transactionRepository.findByAccountIdAndDateRange(accountId,
-                    thirtyDaysAgo);
+                    startDate);
 
             List<MiniStatementDto.TransactionItemDto> items = transactions.stream()
                     .map(txn -> mapToDto(txn, accountId))

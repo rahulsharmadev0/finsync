@@ -43,7 +43,7 @@ VALUES
 -- ============================================================================
 INSERT INTO users (id, username, email, password_hash, role, first_name, last_name, enabled)
 VALUES 
-('USER-HDFC-001', 'amit_hdfc', 'amit.hdfc@example.com', '$2a$10$D/..passwordhash...', 'CUSTOMER', 'Amit', 'Kumar', TRUE),
+('USER-HDFC-001', 'amit_hdfc', 'rahulsharmadev.talk@gmail.com', '$2a$10$D/..passwordhash...', 'CUSTOMER', 'Amit', 'Kumar', TRUE),
 ('USER-HDFC-002', 'sneha_hdfc', 'sneha.hdfc@example.com', '$2a$10$D/..passwordhash...', 'CUSTOMER', 'Sneha', 'Reddy', TRUE),
 ('USER-HDFC-003', 'vikram_hdfc', 'vikram.hdfc@example.com', '$2a$10$D/..passwordhash...', 'CUSTOMER', 'Vikram', 'Malhotra', TRUE),
 ('USER-HDFC-004', 'neha_hdfc', 'neha.hdfc@example.com', '$2a$10$D/..passwordhash...', 'CUSTOMER', 'Neha', 'Desai', TRUE),
@@ -54,7 +54,7 @@ VALUES
 -- ============================================================================
 INSERT INTO customer (customer_id, customer_number, first_name, last_name, email, phone, customer_status, date_of_birth, gender, address_id)
 VALUES 
-('CUST-HDFC-001', 'HDFC2001', 'Amit', 'Kumar', 'amit.hdfc@example.com', '9876543201', 'ACTIVE', '1988-03-10', 'MALE', 'ADDR-HDFC-CU-001'),
+('CUST-HDFC-001', 'HDFC2001', 'Amit', 'Kumar', 'rahulsharmadev.talk@gmail.com', '9876543201', 'ACTIVE', '1988-03-10', 'MALE', 'ADDR-HDFC-CU-001'),
 ('CUST-HDFC-002', 'HDFC2002', 'Sneha', 'Reddy', 'sneha.hdfc@example.com', '9876543202', 'ACTIVE', '1995-11-25', 'FEMALE', 'ADDR-HDFC-CU-002'),
 ('CUST-HDFC-003', 'HDFC2003', 'Vikram', 'Malhotra', 'vikram.hdfc@example.com', '9876543203', 'ACTIVE', '1987-07-30', 'MALE', 'ADDR-HDFC-CU-003'),
 ('CUST-HDFC-004', 'HDFC2004', 'Neha', 'Desai', 'neha.hdfc@example.com', '9876543204', 'ACTIVE', '1993-04-18', 'FEMALE', 'ADDR-HDFC-CU-004'),

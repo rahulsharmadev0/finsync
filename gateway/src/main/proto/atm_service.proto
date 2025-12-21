@@ -236,6 +236,7 @@ message EndSessionResponse {
 message MiniStatementRequest {
   string session_token = 1;
   string encrypted_pin = 2;
+  int32 days_ago = 3;
 }
 
 message MiniStatementTransaction {

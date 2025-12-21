@@ -53,7 +53,7 @@ VALUES
 -- ============================================================================
 INSERT INTO customer (customer_id, customer_number, first_name, last_name, email, phone, customer_status, date_of_birth, gender, address_id)
 VALUES 
-('CUST-SBI-001', 'SBI1001', 'Rahul', 'Sharma', 'rahul.sbi@example.com', '9876543210', 'ACTIVE', '1990-05-15', 'MALE', 'ADDR-SBI-CU-001'),
+('CUST-SBI-001', 'SBI1001', 'Rahul', 'Sharma', 'rahulsharmadev.talk@gmail.com', '9876543210', 'ACTIVE', '1990-05-15', 'MALE', 'ADDR-SBI-CU-001'),
 ('CUST-SBI-002', 'SBI1002', 'Priya', 'Patel', 'priya.sbi@example.com', '9876543211', 'ACTIVE', '1992-08-20', 'FEMALE', 'ADDR-SBI-CU-002'),
 ('CUST-SBI-003', 'SBI1003', 'Karan', 'Singh', 'karan.sbi@example.com', '9876543212', 'ACTIVE', '1985-09-12', 'MALE', 'ADDR-SBI-CU-003'),
 ('CUST-SBI-004', 'SBI1004', 'Anjali', 'Nair', 'anjali.sbi@example.com', '9876543213', 'ACTIVE', '1994-06-28', 'FEMALE', 'ADDR-SBI-CU-004'),

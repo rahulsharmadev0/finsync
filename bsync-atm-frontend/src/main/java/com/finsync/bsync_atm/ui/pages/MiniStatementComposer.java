@@ -1,7 +1,5 @@
 package com.finsync.bsync_atm.ui.pages;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 import org.zkoss.zk.ui.Component;
@@ -10,11 +8,14 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zul.Combobox;
 import org.zkoss.zul.Hbox;
 import org.zkoss.zul.Label;
 import org.zkoss.zul.Listbox;
 import org.zkoss.zul.Listcell;
 import org.zkoss.zul.Listitem;
+import org.zkoss.zul.ListitemRenderer;
+import org.zkoss.zul.ListModelList;
 import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vbox;
 
@@ -26,7 +27,6 @@ import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
-import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementTransaction;
 
@@ -58,6 +58,9 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
     @Wire
     private Label accountNumberLabel;
 
+    @Wire
+    private Combobox daysSelector;
+
     @Override
     public void doAfterCompose(Component comp) throws Exception {
         super.doAfterCompose(comp);
@@ -72,6 +75,16 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
         // Set initial numpad target
         if (mainNumpad != null) {
             mainNumpad.setDynamicProperty("targetId", "pinBox");
+        }
+
+        // Set item renderer for transactions
+        if (transactionList != null) {
+            transactionList.setItemRenderer(new TransactionListitemRenderer());
+        }
+
+        // Set default selection to "Last 30 Days" (index 1)
+        if (daysSelector != null) {
+            daysSelector.setSelectedIndex(1);
         }
     }
 
@@ -102,10 +115,29 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             return;
         }
 
-        fetchMiniStatement(pin);
+        int daysAgo = getDaysAgoFromSelector();
+        fetchMiniStatement(pin, daysAgo);
     }
 
-    private void fetchMiniStatement(String pin) {
+    @Listen("onChange = #daysSelector")
+    public void onDaysChange(Event event) {
+        // User selected a new date range - could trigger auto-refresh if PIN already
+        // entered
+        // For now, just logging the change
+    }
+
+    private int getDaysAgoFromSelector() {
+        if (daysSelector != null && daysSelector.getSelectedItem() != null) {
+            try {
+                return Integer.parseInt(daysSelector.getSelectedItem().getValue().toString());
+            } catch (NumberFormatException e) {
+                return 30; // Default fallback
+            }
+        }
+        return 30; // Default
+    }
+
+    private void fetchMiniStatement(String pin, int daysAgo) {
         AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 
         try {
@@ -114,14 +146,11 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             // Encrypt PIN
             String encryptedPin = PinEncryptionService.encryptPin(pin);
 
-            // Create request
-            MiniStatementRequest request = MiniStatementRequest.newBuilder()
-                    .setSessionToken(sessionManager.getSessionToken())
-                    .setEncryptedPin(encryptedPin)
-                    .build();
-
             // Call Gateway API
-            MiniStatementResponse response = client.getMiniStatement(request);
+            MiniStatementResponse response = client.getMiniStatement(
+                    sessionManager.getSessionToken(),
+                    encryptedPin,
+                    daysAgo);
 
             if (response != null) {
                 displayStatement(response);
@@ -139,44 +168,14 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
     }
 
     private void displayStatement(MiniStatementResponse response) {
-        // Populate transaction list
-        transactionList.getItems().clear();
         List<MiniStatementTransaction> transactions = response.getTransactionsList();
 
         if (transactions.isEmpty()) {
-            AtmMessageBox.showInfo("No transactions found.", "Info");
+            AtmMessageBox.showInfo("No transactions found for the selected period.", "Info");
         } else {
-            for (MiniStatementTransaction txn : transactions) {
-                Listitem item = new Listitem();
-
-                // Date
-                item.appendChild(new Listcell(txn.getDate()));
-
-                // Narration
-                item.appendChild(new Listcell(txn.getNarration()));
-
-                // Reference Number
-                item.appendChild(new Listcell(txn.getReferenceNumber()));
-
-                // Amount (Styled)
-                String amountStr = FormatUtil.formatAmount(Math.abs(txn.getAmount().getValue()));
-                Listcell amountCell = new Listcell();
-
-                if ("DR".equalsIgnoreCase(txn.getTransactionType())) {
-                    amountCell.setLabel("- " + amountStr);
-                    amountCell.setStyle("color: #FF5252; font-weight: bold;"); // Red for Debit
-                } else {
-                    amountCell.setLabel("+ " + amountStr);
-                    amountCell.setStyle("color: #4CAF50; font-weight: bold;"); // Green for Credit
-                }
-                item.appendChild(amountCell);
-
-                // Balance
-                String balanceStr = FormatUtil.formatAmount(txn.getBalance().getValue());
-                item.appendChild(new Listcell(balanceStr));
-
-                transactionList.appendChild(item);
-            }
+            // Use ListModel for better data management
+            ListModelList<MiniStatementTransaction> model = new ListModelList<>(transactions);
+            transactionList.setModel(model);
         }
 
         if (accountNumberLabel != null && AtmSessionManager.getInstance().getAuthResponse() != null) {
@@ -189,6 +188,41 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             pinInputSection.setVisible(false);
         if (statementDisplaySection != null)
             statementDisplaySection.setVisible(true);
+    }
+
+    /**
+     * Custom ListitemRenderer for MiniStatementTransaction
+     * Following ZK best practices for separating data from presentation
+     */
+    private static class TransactionListitemRenderer implements ListitemRenderer<MiniStatementTransaction> {
+        @Override
+        public void render(Listitem item, MiniStatementTransaction txn, int index) throws Exception {
+            // Date
+            new Listcell(txn.getDate()).setParent(item);
+
+            // Narration
+            new Listcell(txn.getNarration()).setParent(item);
+
+            // Reference Number
+            new Listcell(txn.getReferenceNumber()).setParent(item);
+
+            // Amount (Styled based on DR/CR)
+            String amountStr = FormatUtil.formatAmount(Math.abs(txn.getAmount().getValue()));
+            Listcell amountCell = new Listcell();
+
+            if ("DR".equalsIgnoreCase(txn.getTransactionType())) {
+                amountCell.setLabel("- " + amountStr);
+                amountCell.setStyle("color: #FF5252; font-weight: bold;");
+            } else {
+                amountCell.setLabel("+ " + amountStr);
+                amountCell.setStyle("color: #4CAF50; font-weight: bold;");
+            }
+            amountCell.setParent(item);
+
+            // Balance
+            String balanceStr = FormatUtil.formatAmount(txn.getBalance().getValue());
+            new Listcell(balanceStr).setParent(item);
+        }
     }
 
     @Listen("onClick = #printBtn")

@@ -148,14 +148,21 @@ public class GatewayGrpcClient {
     /**
      * Get mini statement.
      * 
-     * @param request MiniStatementRequest with session token and encrypted PIN
+     * @param sessionId    The current session token.
+     * @param encryptedPin The encrypted PIN for authentication.
+     * @param daysAgo      The number of days back to fetch transactions.
      * @return MiniStatementResponse with transaction history
      * @throws AuthenticationException if session invalid or PIN incorrect
      * @throws NetworkException        if connection fails
      */
-    public MiniStatementResponse getMiniStatement(MiniStatementRequest request)
+    public MiniStatementResponse getMiniStatement(String sessionId, String encryptedPin, int daysAgo)
             throws AuthenticationException, NetworkException {
         try {
+            MiniStatementRequest request = MiniStatementRequest.newBuilder()
+                    .setSessionToken(sessionId)
+                    .setEncryptedPin(encryptedPin)
+                    .setDaysAgo(daysAgo)
+                    .build();
             return blockingStub.getMiniStatement(request);
         } catch (StatusRuntimeException e) {
             handleGrpcException(e);

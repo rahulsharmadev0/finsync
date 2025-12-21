@@ -25,13 +25,13 @@
 					
 					<!-- Custom amount input -->
 					<vbox hflex="1">
-						<label value="${labels.withdraw.amount.label}"/>
+					<label value="${labels.withdraw.amount.label}" sclass="field-label"/>
 						<textbox id="amountBox" readonly="true" hflex="1" placeholder="${labels.withdraw.amount.placeholder}" sclass="inputBox"/>
 					</vbox>
 					
 					<!-- PIN input -->
 					<vbox hflex="1">
-						<label value="${labels.withdraw.pin.label}"/>
+					<label value="${labels.withdraw.pin.label}" sclass="field-label"/>
 						<textbox id="pinBox" readonly="true" type="password" hflex="1" placeholder="${labels.withdraw.pin.placeholder}" sclass="inputBox"/>
 					</vbox>
 					

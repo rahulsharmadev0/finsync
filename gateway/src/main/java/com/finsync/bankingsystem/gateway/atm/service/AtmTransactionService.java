@@ -82,8 +82,10 @@ public class AtmTransactionService {
 
                 // Populate Context
                 ctx.putData("amount", request.getAmount());
+                ctx.putData("transactionType", "WITHDRAWAL");
                 ctx.putData("cardNumber", session.getCardNumber());
                 ctx.putData("encryptedPin", request.getEncryptedPin());
+                ctx.putData("transactionType", "WITHDRAWAL");
 
                 Result<Void> result;
 
@@ -196,6 +198,7 @@ public class AtmTransactionService {
                 ctx.putData("amount", request.getAmount());
                 ctx.putData("cardNumber", session.getCardNumber());
                 ctx.putData("encryptedPin", request.getEncryptedPin());
+                ctx.putData("transactionType", "DEPOSIT");
 
                 Result<Void> result;
 
@@ -268,6 +271,7 @@ public class AtmTransactionService {
                 ctx.putData("amount", request.getAmount());
                 ctx.putData("cardNumber", session.getCardNumber());
                 ctx.putData("encryptedPin", request.getEncryptedPin());
+                ctx.putData("transactionType", "TRANSFER");
                 ctx.putData("recipientAccountNumber", request.getRecipientAccountNumber());
                 ctx.putData("recipientIfsc", request.getRecipientIfsc());
 
@@ -456,11 +460,9 @@ public class AtmTransactionService {
          * Get Mini Statement.
          */
         @Transactional
+        @Loggable
         public com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto getMiniStatement(
                         @Valid com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto request) {
-
-                log.info("Mini Statement request: sessionToken={}, atmId={}", request.getSessionToken(),
-                                request.getAtmId());
 
                 // Validate session
                 AtmSession session = atmAuthService.validateSessionWithPin(
@@ -475,6 +477,7 @@ public class AtmTransactionService {
 
                 ctx.putData("cardNumber", session.getCardNumber());
                 ctx.putData("encryptedPin", request.getEncryptedPin());
+                ctx.putData("daysAgo", request.getDaysAgo());
 
                 // For internal processing we might need accountId
                 if (Boolean.FALSE.equals(session.getIsExternalCard())) {

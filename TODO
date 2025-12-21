@@ -40,3 +40,14 @@ narration examples:
 
 - UPI-DR-ZERODHA BROKING-570518477520
 - UPI-CR-WONGDHEN CAFE-570763807306
+
+Integrate AsyncMailModule & DocReportingModule in Gatway:
+
+1. First Create Config for AsyncMailModule & DocReportingModule
+2. When to use AsyncMailModule
+
+   - When transaction happens (like deposit, withdrawal, transfer), send transaction alert email to user.
+   - When mini-statement request came, asynchronously send mini-statement pdf (by DocReportingModule) to user.
+     NOTE: Do not use send email for Balance Enquiry request.
+
+3. requied mail config is present in {application}.properties, Please check it.

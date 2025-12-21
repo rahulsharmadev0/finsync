@@ -29,9 +29,4 @@ public interface TransactionRepository extends ListCrudRepository<Transaction, S
                         "AND created_at >= :startDate " +
                         "ORDER BY created_at DESC")
         List<Transaction> findByAccountIdAndDateRange(String accountId, LocalDateTime startDate);
-
-        @org.springframework.data.jdbc.repository.query.Query("SELECT * FROM transaction " +
-                        "WHERE sender_account_id = :accountId OR receiver_account_id = :accountId " +
-                        "ORDER BY created_at DESC LIMIT 10")
-        List<Transaction> findTop10ByAccountId(String accountId);
 }

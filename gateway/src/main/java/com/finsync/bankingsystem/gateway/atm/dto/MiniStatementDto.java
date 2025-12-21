@@ -16,6 +16,7 @@ public class MiniStatementDto {
         @NotBlank
         private String atmId;
         private String encryptedPin;
+        private int daysAgo;
     }
 
     @Data

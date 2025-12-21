@@ -49,62 +49,79 @@ public class TransactionExecutorConfig {
     private final InternalTransferStep internalTransferStep;
     private final ExternalTransferStep externalTransferStep;
 
+    // Mail Alert Step
+    private final com.finsync.bankingsystem.gateway.atm.execution.steps.SendTransactionAlertStep sendTransactionAlertStep;
+
+    // Mini Statement Email Step
+    private final com.finsync.bankingsystem.gateway.atm.execution.steps.SendMiniStatementEmailStep sendMiniStatementEmailStep;
+
     @Bean
     public TransactionExecutor<Void, Void> internalWithdrawalExecutor() {
-        // Pipeline: Check Availability -> Debit Account -> Dispense Cash
+        // Pipeline: Check Availability -> Debit Account -> Dispense Cash -> Send Email
+        // Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmAvailabilityStep,
                 internalWithdrawalStep,
-                atmCashDispenseStep);
+                atmCashDispenseStep,
+                sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
     @Bean
     public TransactionExecutor<Void, Void> externalWithdrawalExecutor() {
-        // Pipeline: Check Availability -> Call Card Network -> Dispense Cash
+        // Pipeline: Check Availability -> Call Card Network -> Dispense Cash -> Send
+        // Email Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmAvailabilityStep,
                 externalWithdrawalStep,
-                atmCashDispenseStep);
+                atmCashDispenseStep,
+                sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
     @Bean
     public TransactionExecutor<Void, Void> internalDepositExecutor() {
-        // Pipeline: Check Availability -> Credit Account -> Accept Cash (Update
-        // Balance)
+        // Pipeline: Check Availability -> Credit Account -> Accept Cash -> Send Email
+        // Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmDepositCheckStep,
                 internalDepositStep,
-                atmCashAcceptStep);
+                atmCashAcceptStep,
+                sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
     @Bean
     public TransactionExecutor<Void, Void> externalDepositExecutor() {
-        // Pipeline: Check Availability -> Call Network -> Accept Cash (Update Balance)
+        // Pipeline: Check Availability -> Call Network -> Accept Cash -> Send Email
+        // Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmDepositCheckStep,
                 externalDepositStep,
-                atmCashAcceptStep);
+                atmCashAcceptStep,
+                sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
     @Bean
     public TransactionExecutor<Void, Void> internalTransferExecutor() {
-        // Pipeline: Check Availability -> Transfer (Debit Sender, Credit Receiver)
+        // Pipeline: Check Availability -> Transfer (Debit Sender, Credit Receiver) ->
+        // Send Email Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmTransferCheckStep,
-                internalTransferStep);
+                internalTransferStep,
+                sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
     @Bean
     public TransactionExecutor<Void, Void> externalTransferExecutor() {
-        // Pipeline: Check Availability -> External Transfer (Placeholder)
+        // Pipeline: Check Availability -> External Transfer (Placeholder) -> Send Email
+        // Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmTransferCheckStep,
-                externalTransferStep);
+                externalTransferStep,
+                sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
@@ -160,19 +177,21 @@ public class TransactionExecutorConfig {
 
     @Bean
     public TransactionExecutor<Void, Void> internalMiniStatementExecutor() {
-        // Pipeline: Check Availability -> Internal Mini Statement
+        // Pipeline: Check Availability -> Internal Mini Statement -> Send Email
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmBalanceCheckStep, // Reuse balance check for availability/auth checks
-                internalMiniStatementStep);
+                internalMiniStatementStep,
+                sendMiniStatementEmailStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 
     @Bean
     public TransactionExecutor<Void, Void> externalMiniStatementExecutor() {
-        // Pipeline: Check Availability -> External Mini Statement
+        // Pipeline: Check Availability -> External Mini Statement -> Send Email
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmBalanceCheckStep,
-                externalMiniStatementStep);
+                externalMiniStatementStep,
+                sendMiniStatementEmailStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
 }

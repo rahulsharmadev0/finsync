@@ -63,7 +63,8 @@ public class EmailServiceImpl implements EmailService {
             String body = templateEngine.render("statement.html", Map.of("period", period));
             reactor.submit(new MailEvent(to, "Account Statement: " + period, body, tempFile));
 
-            tempFile.delete();
+            // tempFile.delete() removed to allow async processing. Cleaned up in
+            // MailReactor.
 
             // Note: Temp file deletion strategy might be needed in a real app,
             // but for async dispatch, we rely on the implementation to handle it or OS

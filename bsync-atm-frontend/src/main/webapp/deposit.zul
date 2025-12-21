@@ -23,13 +23,13 @@
 				<vlayout sclass="mid-content" spacing="10px">
 					<!-- Amount input -->
 					<vbox hflex="1">
-						<label value="${labels.deposit.amount.label}" sclass="mid-content-title"/>
+						<label value="${labels.deposit.amount.label}" sclass="field-label"/>
 						<textbox id="amountBox" readonly="true" hflex="1" placeholder="${labels.deposit.amount.placeholder}" sclass="inputBox"/>
 					</vbox>
 					
 					<!-- PIN input -->
 					<vbox hflex="1">
-						<label value="${labels.deposit.pin.label}"/>
+						<label value="${labels.deposit.pin.label}" sclass="field-label"/>
 						<textbox id="pinBox" readonly="true" type="password" hflex="1" placeholder="${labels.deposit.pin.placeholder}" sclass="inputBox"/>
 					</vbox>
 					

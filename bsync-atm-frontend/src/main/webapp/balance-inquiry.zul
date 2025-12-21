@@ -23,7 +23,7 @@
 				<vlayout sclass="mid-content" spacing="10px">
 					<!-- PIN input for verification -->
 					<vbox hflex="1" id="pinInputSection">
-						<label value="${labels.balance.pin.label}" sclass="mid-content-title"/>
+						<label value="${labels.balance.pin.label}" sclass="field-label"/>
 						<textbox id="pinBox" readonly="true" type="password" hflex="1" placeholder="${labels.balance.pin.placeholder}" sclass="inputBox"/>
 						
 						<hbox style="margin-left:auto;margin-top:20px;">
@@ -38,24 +38,24 @@
 						<grid style="border:none;color:white;">
 							<rows>
 								<row>
-									<label value="${labels.balance.available.label}" style="font-size:16px;"/>
-									<label id="availableBalanceLabel" style="font-size:16px;font-weight:bold;"/>
+									<label value="${labels.balance.available.label}" sclass="field-label"/>
+									<label id="availableBalanceLabel" sclass="data-value"/>
 								</row>
 								<row>
-									<label value="${labels.balance.total.label}" style="font-size:16px;"/>
-									<label id="totalBalanceLabel" style="font-size:16px;font-weight:bold;"/>
+									<label value="${labels.balance.total.label}" sclass="field-label"/>
+									<label id="totalBalanceLabel" sclass="data-value"/>
 								</row>
 								<row>
-									<label value="${labels.balance.hold.label}" style="font-size:16px;"/>
-									<label id="holdAmountLabel" style="font-size:16px;font-weight:bold;"/>
+									<label value="${labels.balance.hold.label}" sclass="field-label"/>
+									<label id="holdAmountLabel" sclass="data-value"/>
 								</row>
 								<row>
-									<label value="${labels.balance.accountType.label}" style="font-size:16px;"/>
-									<label id="accountTypeLabel" style="font-size:16px;"/>
+									<label value="${labels.balance.accountType.label}" sclass="field-label"/>
+									<label id="accountTypeLabel" sclass="info-text"/>
 								</row>
 								<row>
-									<label value="${labels.balance.accountNumber.label}" style="font-size:16px;"/>
-									<label id="accountNumberLabel" style="font-size:16px;"/>
+									<label value="${labels.balance.accountNumber.label}" sclass="field-label"/>
+									<label id="accountNumberLabel" sclass="info-text"/>
 								</row>
 							</rows>
 						</grid>

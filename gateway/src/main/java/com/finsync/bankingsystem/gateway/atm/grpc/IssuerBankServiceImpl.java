@@ -36,6 +36,8 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
         private final TransactionRepository transactionRepository;
         private final CustomerRepository customerRepository;
         private final CardRepository cardRepository;
+        private final com.finsync.bankingsystem.gateway.integration.mail.MailClient mailClient;
+        private final com.finsync.bankingsystem.gateway.integration.pdf.PdfClient pdfClient;
 
         /**
          * Process withdrawal request from Card Network.
@@ -180,6 +182,20 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
                         log.info("Issuer Bank: Withdrawal approved - TxnId: {}, Balance: {}",
                                         request.getTransactionId(), balanceAfter);
 
+                        // Send Email Alert
+                        if (customer != null && customer.getEmail() != null) {
+                                mailClient.sendTransactionAlert(
+                                                customer.getEmail(),
+                                                "WITHDRAWAL",
+                                                String.valueOf(request.getAmount()),
+                                                String.valueOf(balanceAfter),
+                                                account.getAccountNumber().substring(
+                                                                Math.max(0, account.getAccountNumber().length() - 4)),
+                                                "Withdrawal via Card Network from ATM " + request.getAtmId(),
+                                                LocalDateTime.now().toString(),
+                                                "DEBIT");
+                        }
+
                 } catch (Exception e) {
                         log.error("Issuer Bank: Withdrawal failed - TxnId: {}", request.getTransactionId(), e);
 
@@ -311,6 +327,20 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
                         log.info("Issuer Bank: Deposit accepted - TxnId: {}, Balance: {}",
                                         request.getTransactionId(), balanceAfter);
 
+                        // Send Email Alert
+                        if (customer != null && customer.getEmail() != null) {
+                                mailClient.sendTransactionAlert(
+                                                customer.getEmail(),
+                                                "DEPOSIT",
+                                                String.valueOf(request.getAmount()),
+                                                String.valueOf(balanceAfter),
+                                                account.getAccountNumber().substring(
+                                                                Math.max(0, account.getAccountNumber().length() - 4)),
+                                                "Deposit via Card Network at ATM " + request.getAtmId(),
+                                                LocalDateTime.now().toString(),
+                                                "CREDIT");
+                        }
+
                 } catch (Exception e) {
                         log.error("Issuer Bank: Deposit failed - TxnId: {}", request.getTransactionId(), e);
 
@@ -416,6 +446,20 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
 
                         log.info("Issuer Bank: Fund transfer successful - TxnId: {}, Balance: {}",
                                         request.getTransactionId(), balanceAfter);
+
+                        // Send Email Alert
+                        if (customer != null && customer.getEmail() != null) {
+                                mailClient.sendTransactionAlert(
+                                                customer.getEmail(),
+                                                "TRANSFER",
+                                                String.valueOf(request.getAmount()),
+                                                String.valueOf(balanceAfter),
+                                                recipientAccount.getAccountNumber().substring(Math.max(0,
+                                                                recipientAccount.getAccountNumber().length() - 4)),
+                                                "Fund transfer received | Ref: " + request.getTransactionId(),
+                                                LocalDateTime.now().toString(),
+                                                "CREDIT");
+                        }
 
                 } catch (Exception e) {
                         log.error("Issuer Bank: Fund transfer failed - TxnId: {}", request.getTransactionId(), e);
@@ -792,10 +836,11 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
 
                         Account account = accountOpt.get();
                         String accountId = account.getAccountId();
+                        LocalDateTime thirtyDaysAgo = LocalDateTime.now().minusDays(30);
 
                         // 4. Fetch recent transactions
                         java.util.List<Transaction> transactions = transactionRepository
-                                        .findTop10ByAccountId(accountId);
+                                        .findByAccountIdAndDateRange(accountId, thirtyDaysAgo);
 
                         // 5. Build response
                         java.util.List<MiniStatementTransaction> protoTransactions = transactions.stream()
@@ -838,6 +883,82 @@ public class IssuerBankServiceImpl extends IssuerBankServiceGrpc.IssuerBankServi
                         responseObserver.onCompleted();
 
                         log.info("Issuer Bank: Mini Statement sent - Count: {}", protoTransactions.size());
+
+                        // Send Mini Statement Email
+                        try {
+                                log.info("Issuer Bank: Attempting to send mini statement email for Account: {}",
+                                                account.getAccountNumber());
+                                Customer customer = customerRepository.findById(account.getCustomerId()).orElse(null);
+
+                                if (customer == null) {
+                                        log.warn("Issuer Bank: Customer not found for Account: {}",
+                                                        account.getAccountNumber());
+                                } else if (customer.getEmail() == null) {
+                                        log.warn("Issuer Bank: Customer email is null for Customer: {}",
+                                                        customer.getCustomerId());
+                                } else {
+                                        log.info("Issuer Bank: Found customer with email: {}", customer.getEmail());
+
+                                        // Convert to DTOs for PdfClient
+                                        java.util.List<com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.TransactionItemDto> dtos = transactions
+                                                        .stream()
+                                                        .map(txn -> {
+                                                                boolean isCredit = txn.getReceiverAccountId() != null
+                                                                                && txn.getReceiverAccountId()
+                                                                                                .equals(accountId);
+                                                                String type = isCredit ? "CR" : "DR";
+                                                                java.math.BigDecimal balance;
+                                                                if (isCredit) {
+                                                                        balance = txn.getReceiverBalanceAfter() != null
+                                                                                        ? txn.getReceiverBalanceAfter()
+                                                                                        : java.math.BigDecimal.ZERO;
+                                                                } else {
+                                                                        balance = txn.getSenderBalanceAfter() != null
+                                                                                        ? txn.getSenderBalanceAfter()
+                                                                                        : java.math.BigDecimal.ZERO;
+                                                                }
+
+                                                                return com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.TransactionItemDto
+                                                                                .builder()
+                                                                                .date(txn.getCreatedAt().toLocalDate()
+                                                                                                .toString())
+                                                                                .narration(txn.getRemarks() != null
+                                                                                                ? txn.getRemarks()
+                                                                                                : txn.getTransactionType()
+                                                                                                                .name())
+                                                                                .referenceNumber(txn.getTransactionId())
+                                                                                .transactionType(type)
+                                                                                .amount(txn.getAmount())
+                                                                                .balance(balance)
+                                                                                .build();
+                                                        })
+                                                        .collect(java.util.stream.Collectors.toList());
+
+                                        log.info("Issuer Bank: Converted {} transactions to DTOs. Calling PdfClient...",
+                                                        dtos.size());
+
+                                        byte[] pdf = pdfClient.generateMiniStatementPdf(
+                                                        account.getAccountNumber(),
+                                                        customer.getFirstName() + " " + customer.getLastName(),
+                                                        account.getAccountType().name(),
+                                                        "FinSync Branch",
+                                                        account.getIfscCode(),
+                                                        dtos,
+                                                        30);
+
+                                        log.info("Issuer Bank: PDF Generated. Sending email...");
+
+                                        mailClient.sendAccountStatement(
+                                                        customer.getEmail(),
+                                                        pdf,
+                                                        "Last 30 Days");
+
+                                        log.info("Issuer Bank: Email request sent to MailClient.");
+                                }
+                        } catch (Exception e) {
+                                log.error("Issuer Bank: Failed to send mini statement email", e);
+                                // Don't fail the gRPC response if email fails
+                        }
 
                 } catch (Exception e) {
                         log.error("Issuer Bank: Mini Statement failed", e);

@@ -267,6 +267,7 @@ public final class AtmGrpcMapper {
                 .sessionToken(grpcRequest.getSessionToken())
                 .atmId(atmId)
                 .encryptedPin(grpcRequest.getEncryptedPin())
+                .daysAgo(grpcRequest.getDaysAgo())
                 .build();
     }
 

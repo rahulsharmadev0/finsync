@@ -68,6 +68,18 @@ public class MailReactor {
         } catch (Exception e) {
             System.err.println("[Thread-" + Thread.currentThread().threadId() + "] Failed to send mail to: "
                     + event.to() + ". Error: " + e.getMessage());
+        } finally {
+            // Cleanup attachment if it was a temp file
+            if (event.attachment() != null && event.attachment().exists()) {
+                try {
+                    boolean deleted = event.attachment().delete();
+                    if (!deleted) {
+                        System.err.println("Failed to delete temp attachment: " + event.attachment().getAbsolutePath());
+                    }
+                } catch (Exception ignored) {
+                    // Ignore deletion errors
+                }
+            }
         }
     }
 }

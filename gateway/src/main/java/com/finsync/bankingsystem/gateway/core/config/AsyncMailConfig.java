@@ -31,15 +31,11 @@ public class AsyncMailConfig {
     @Value("${mail.starttls:false}")
     private boolean startTls;
 
-    @Value("${mail.mock:true}") // Default to true for safety/dev
-    private boolean mock;
-
     private EmailService emailService;
 
     @Bean
     public EmailService emailService() {
-        log.info("Initializing Async Mail Service with mock={}", mock);
-        MailConfig config = new MailConfig(host, port, username, password, auth, startTls, mock);
+        MailConfig config = new MailConfig(host, port, username, password, auth, startTls);
         this.emailService = new EmailServiceImpl(config);
 
         // Start the reactor
@@ -52,7 +48,7 @@ public class AsyncMailConfig {
     public void onDestroy() {
         if (emailService != null) {
             log.info("Stopping Async Mail Service...");
-            emailService.stop();
+            emailService.close();
         }
     }
 }

@@ -23,22 +23,7 @@
         <protobuf.version>3.25.3</protobuf.version>
         <proto.classifier>${os.detected.classifier}</proto.classifier>
     </properties>
-
-    <profiles>
-        <profile>
-            <id>apple-silicon</id>
-            <activation>
-                <os>
-                    <family>mac</family>
-                    <arch>aarch64</arch>
-                </os>
-            </activation>
-            <properties>
-                <proto.classifier>osx-x86_64</proto.classifier>
-            </properties>
-        </profile>
-    </profiles>
-
+    
     <!-- Repositories -->
     <repositories>
         <repository>

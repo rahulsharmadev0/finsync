@@ -21,7 +21,7 @@
 					</hbox>
 					<hbox>
 						<button id="balanceBtn" label="${labels.mainmenu.actions.balanceInquiryLabel}" sclass="btn"/>
-						<button id="statementBtn" label="${labels.mainmenu.actions.bankStatementLabel}" sclass="btn"/>
+						<button id="statementBtn" label="${labels.mainmenu.actions.miniStatementLabel}" sclass="btn"/>
 						<button id="pinChangeBtn" label="${labels.mainmenu.actions.pinChangeLabel}" sclass="btn"/>
 					</hbox>
 				</vlayout>
