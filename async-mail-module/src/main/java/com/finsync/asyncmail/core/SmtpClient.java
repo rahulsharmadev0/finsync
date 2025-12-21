@@ -45,19 +45,6 @@ public class SmtpClient {
     }
 
     public void send(MailEvent event) throws MessagingException, IOException {
-        if (config.mock()) {
-            System.out.println("================= MOCK EMAIL SENT =================");
-            System.out.println("To: " + event.to());
-            System.out.println("Subject: " + event.subject());
-            System.out.println("Body Snippet: "
-                    + (event.body().length() > 100 ? event.body().substring(0, 100) + "..." : event.body()));
-            if (event.attachment() != null) {
-                System.out.println("Attachment: " + event.attachment().getName());
-            }
-            System.out.println("==================================================");
-            return;
-        }
-
         Message message = new MimeMessage(session);
         message.setFrom(new InternetAddress(config.username()));
         message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(event.to()));

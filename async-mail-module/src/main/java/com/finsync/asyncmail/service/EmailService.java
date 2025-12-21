@@ -1,8 +1,6 @@
 package com.finsync.asyncmail.service;
 
-import java.time.LocalDate;
-
-public interface EmailService {
+public interface EmailService extends AutoCloseable {
     /**
      * Start the async reactor. Must be called on application startup.
      */
@@ -11,7 +9,7 @@ public interface EmailService {
     /**
      * Stop the async reactor. Should be called on application shutdown.
      */
-    void stop();
+    void close();
 
     void sendOtp(String to, String otp);
 
