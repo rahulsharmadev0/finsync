@@ -108,6 +108,13 @@
             <version>2.13.1</version>
         </dependency>
 
+        <!-- Internal Dependencies in gRPC -->
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>failureaccess</artifactId>
+            <version>1.0.2</version>
+        </dependency>
+
         <!-- gRPC Dependencies -->
         <dependency>
             <groupId>io.grpc</groupId>
