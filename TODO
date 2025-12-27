@@ -51,3 +51,5 @@ Integrate AsyncMailModule & DocReportingModule in Gatway:
      NOTE: Do not use send email for Balance Enquiry request.
 
 3. requied mail config is present in {application}.properties, Please check it.
+
+---

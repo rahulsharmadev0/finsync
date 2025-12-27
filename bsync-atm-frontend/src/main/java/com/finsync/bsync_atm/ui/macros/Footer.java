@@ -16,6 +16,7 @@ public class Footer extends HtmlMacroComponent {
 
 	private static final long serialVersionUID = -9184500394397278221L;
 
+	// Footer macro component
 	public Footer() {
 		setMacroURI("/WEB-INF/macros/footer.zul");
 	}

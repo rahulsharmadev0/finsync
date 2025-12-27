@@ -3,7 +3,6 @@ package com.finsync.bsync_atm.ui.pages;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
-import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Textbox;
@@ -14,16 +13,16 @@ import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.util.HashUtil;
-import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
+import com.finsync.bsync_atm.ui.util.FormatUtil;
 
 /**
  * Virtual Card Login page — composer explicitly sets numpad's target via
  * setDynamicProperty.
  */
-public class VirtualCardLoginComposer extends SelectorComposer<Component> {
+public class VirtualCardLoginComposer extends BaseComposer<Component> {
 
 	private static final long serialVersionUID = 5615908697032033855L;
 
@@ -33,14 +32,19 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	private Textbox expiryBox;
 	@Wire
 	private Textbox cvvBox;
-	@Wire
-	private Numpad mainNumpad;
+	// mainNumpad is in BaseComposer
 
 	@Wire
 	private Component footerComp;
 
-	private void setNumpadTarget(String targetId) {
-		mainNumpad.setDynamicProperty("targetId", targetId);
+	@Override
+	protected boolean requiresAuthentication() {
+		return false;
+	}
+
+	@Override
+	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
+		// No specific init logic for login besides standard wiring
 	}
 
 	@Listen("onClick = #cardNumberBox; onFocus = #cardNumberBox")
@@ -71,36 +75,19 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 	@Listen("onNumpadInput = #cardNumberBox")
 	public void onCardNumberInput(Event event) {
 		String value = cardNumberBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 16)
-			digitsOnly = digitsOnly.substring(0, 16);
-		StringBuilder formatted = new StringBuilder();
-		for (int i = 0; i < digitsOnly.length(); i++) {
-			if (i > 0 && i % 4 == 0)
-				formatted.append(" - ");
-			formatted.append(digitsOnly.charAt(i));
-		}
-		cardNumberBox.setValue(formatted.toString());
+		cardNumberBox.setValue(FormatUtil.formatCardNumber(value));
 	}
 
 	@Listen("onNumpadInput = #expiryBox")
 	public void onExpiryInput(Event event) {
 		String value = expiryBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 6)
-			digitsOnly = digitsOnly.substring(0, 6);
-		if (digitsOnly.length() >= 2) {
-			String formatted = digitsOnly.substring(0, 2);
-			if (digitsOnly.length() > 2)
-				formatted += "/" + digitsOnly.substring(2);
-			expiryBox.setValue(formatted);
-		}
+		expiryBox.setValue(FormatUtil.formatExpiry(value));
 	}
 
 	@Listen("onNumpadInput = #cvvBox")
 	public void onCvvInput(Event event) {
 		String value = cvvBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
+		String digitsOnly = FormatUtil.cleanDigits(value);
 		if (digitsOnly.length() > 3)
 			digitsOnly = digitsOnly.substring(0, 3);
 		cvvBox.setValue(digitsOnly);
@@ -116,11 +103,14 @@ public class VirtualCardLoginComposer extends SelectorComposer<Component> {
 		String cvvVal = cvvBox.getValue();
 
 		// Clean input values
-		String cleanCardNumber = cardNum.replaceAll("[^0-9]", "");
-		String cleanCvv = cvvVal;
+		String cleanCardNumber = FormatUtil.cleanDigits(cardNum);
+		String cleanCvv = cvvVal; // CVV is already cleaned in onInput but safer to clean again?
+									// Actually CVV input handler limits to 3 digits.
+									// Let's rely on standard logic, but clean just in case.
+		cleanCvv = FormatUtil.cleanDigits(cvvVal);
 
-		// Format expiry to MM/yyyy format
-		String cleanExpiry = exp.replaceAll("[^0-9]", "");
+		// Format expiry to MM/yyyy format for verification if needed
+		String cleanExpiry = FormatUtil.cleanDigits(exp);
 		String formattedExpiry = "";
 		if (cleanExpiry.length() >= 6) {
 			// Convert MMYYYY to MM/yyyy

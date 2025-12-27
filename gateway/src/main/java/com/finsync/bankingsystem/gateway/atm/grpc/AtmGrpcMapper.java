@@ -138,6 +138,8 @@ public final class AtmGrpcMapper {
             b.setRecipientAccount(dtoResponse.getRecipientAccountNumber());
         if (dtoResponse.getAmount() != null)
             b.setTransferredAmount(toAmount(dtoResponse.getAmount()));
+        if (dtoResponse.getMessage() != null)
+            b.setMessage(dtoResponse.getMessage());
         b.setSenderAccount("");
         return b.build();
     }

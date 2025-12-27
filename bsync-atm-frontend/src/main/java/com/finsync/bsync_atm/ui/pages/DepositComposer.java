@@ -5,7 +5,6 @@ import java.util.UUID;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
-import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Textbox;
@@ -15,17 +14,17 @@ import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
-import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
+import com.finsync.bsync_atm.ui.util.FormatUtil;
 
 /**
  * Deposit page composer - handles cash deposit operations.
  */
-public class DepositComposer extends SelectorComposer<Component> {
+public class DepositComposer extends BaseComposer<Component> {
 	private static final long serialVersionUID = 1L;
 
 	@Wire
@@ -34,48 +33,42 @@ public class DepositComposer extends SelectorComposer<Component> {
 	@Wire
 	private Textbox pinBox;
 
-	@Wire
-	private Numpad mainNumpad;
+	// mainNumpad is in BaseComposer
 
 	@Override
-	public void doAfterCompose(Component comp) throws Exception {
-		super.doAfterCompose(comp);
-
-		// Check authentication
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		if (!sessionManager.isAuthenticated()) {
-			Executions.sendRedirect("virtual-card-login.zul");
-			return;
-		}
-
+	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
 		// Set initial numpad target
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "amountBox");
-		}
+		setNumpadTarget("amountBox");
 	}
 
 	@Listen("onClick = #amountBox; onFocus = #amountBox")
 	public void onAmountBoxActivate(Event event) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "amountBox");
-		}
+		setNumpadTarget("amountBox");
 	}
 
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinBoxActivate(Event event) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "pinBox");
-		}
+		setNumpadTarget("pinBox");
 	}
 
-	@Listen("onNumpadInput = #amountBox")
+	@Listen("onNumpadInput = #amountBox; onChange = #amountBox")
 	public void onAmountInput(Event event) {
 		String value = amountBox.getValue();
+		// Remove existing commas and non-digits
 		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 10) {
-			digitsOnly = digitsOnly.substring(0, 10);
+
+		if (digitsOnly.isEmpty()) {
+			amountBox.setValue("");
+			return;
 		}
-		amountBox.setValue(digitsOnly);
+
+		try {
+			// Parse as long
+			long amount = Long.parseLong(digitsOnly);
+			amountBox.setValue(FormatUtil.formatAmount(amount));
+		} catch (NumberFormatException e) {
+			amountBox.setValue(digitsOnly);
+		}
 	}
 
 	@Listen("onNumpadInput = #pinBox")
@@ -105,7 +98,7 @@ public class DepositComposer extends SelectorComposer<Component> {
 		}
 
 		try {
-			double amount = Double.parseDouble(amountStr);
+			double amount = FormatUtil.parseAmount(amountStr);
 
 			if (amount <= 0) {
 				AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");

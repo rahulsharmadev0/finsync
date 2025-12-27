@@ -331,26 +331,11 @@ public class AtmTransactionService {
         }
 
         private boolean isExternalRecipient(com.finsync.bankingsystem.gateway.domain.entity.IfscCode ifsc) {
-                // Assuming we have a way to check our own bank code.
-                // For now, hardcoding or assuming "FIN" is us, or if logic requires it.
-                // But lacking clear "Our Bank Code" config, checking logic:
-                // If IFSC is null or empty, assume internal? Or simple check.
-                // Let's assume generic check or placeholder.
-                // Better: If InternalTransferStep fails finding account, it fails.
-                // But we need to route.
-                // Let's assume ifsc is provided it MIGHT be external.
-                // If recipientIfsc is not null and code != "FINS001" (Example).
-                // Let's keep it simple: If Card is internal, try internal transfer.
-                // InternalTransferStep validates recipient exists internally.
-                // If recipient doesn't exist internally, it might be external but we need
-                // routing.
-                // Given the placeholder nature of External, let's Route to External if Card is
-                // External.
-                // If Card is Internal, try Internal.
-                // BUT what if Card is Internal and Recipient is External?
-                // User implementation plan for ExternalTransferStep is placeholder.
-                // So if we route to Internal and it fails, it fails.
-                return false; // Delegating decision to caller or logic above.
+                if (ifsc == null || ifsc.getCode() == null) {
+                        return false;
+                }
+                // Check if the IFSC code belongs to our bank (HDFC)
+                return !ifsc.getCode().toUpperCase().startsWith("HDFC");
         }
 
         /**

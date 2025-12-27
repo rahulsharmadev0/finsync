@@ -181,6 +181,7 @@ message TransferResponse {
   string sender_account = 5;
   string recipient_account = 6;
   Amount transferred_amount = 7;
+  string message = 8;
 }
 
 // ============================================================================

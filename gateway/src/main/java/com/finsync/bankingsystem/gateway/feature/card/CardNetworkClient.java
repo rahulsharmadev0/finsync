@@ -367,6 +367,58 @@ public class CardNetworkClient {
     }
 
     /**
+     * Process fund transfer through Card Network.
+     * 
+     * @param senderCardNumber       Sender's card number
+     * @param encryptedPin           Encrypted PIN
+     * @param recipientAccountNumber Recipient's account number
+     * @param recipientBankIfsc      Recipient's bank IFSC code
+     * @param amount                 Amount to transfer
+     * @param atmId                  ATM ID
+     * @param remarks                Transaction remarks
+     * @param transactionId          Transaction ID
+     * @return TransactionResponse from Card Network
+     * @throws CardNetworkException if transfer fails or network error occurs
+     */
+    @Loggable(maskedParams = { "senderCardNumber", "encryptedPin" })
+    public TransactionResponse processFundTransfer(
+            String senderCardNumber,
+            String encryptedPin,
+            String recipientAccountNumber,
+            String recipientBankIfsc,
+            double amount,
+            String atmId,
+            String remarks,
+            String transactionId) {
+
+        String requestId = generateRequestId();
+
+        try {
+            FundTransferRequest request = FundTransferRequest.newBuilder()
+                    .setSenderCardNumber(senderCardNumber)
+                    .setEncryptedPin(encryptedPin)
+                    .setRecipientAccountNumber(recipientAccountNumber)
+                    .setRecipientBankIfsc(recipientBankIfsc)
+                    .setAmount(Amount.newBuilder().setValue(amount).setCurrency("INR").build())
+                    .setAtmId(atmId)
+                    .setRequestId(requestId)
+                    .setTimestamp(System.currentTimeMillis())
+                    .setRemarks(remarks)
+                    .setTransactionId(transactionId)
+                    .build();
+
+            TransactionResponse response = cardNetworkStub.processFundTransfer(request);
+
+            return response;
+
+        } catch (StatusRuntimeException e) {
+            throw new CardNetworkException("Fund transfer failed: " + e.getStatus().getDescription(), e);
+        } catch (Exception e) {
+            throw new CardNetworkException("Fund transfer error: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Custom exception for Card Network errors.
      */
     public static class CardNetworkException extends RuntimeException {

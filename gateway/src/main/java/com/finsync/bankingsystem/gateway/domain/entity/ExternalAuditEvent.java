@@ -2,6 +2,8 @@ package com.finsync.bankingsystem.gateway.domain.entity;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
 
@@ -17,18 +19,37 @@ import java.time.LocalDateTime;
  * - Card Network facilitation services
  * - Any transaction where we provide infrastructure but don't own accounts
  * 
- * This is NOT a financial transaction record - it's an audit trail of services provided.
+ * This is NOT a financial transaction record - it's an audit trail of services
+ * provided.
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Table("external_audit_events")
-public class ExternalAuditEvent {
+public class ExternalAuditEvent implements Persistable<String> {
 
     @Id
     @Column("event_id")
     private String eventId;
+
+    @Transient
+    @Builder.Default
+    private boolean isNew = true;
+
+    @Override
+    public String getId() {
+        return eventId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    public void markNotNew() {
+        this.isNew = false;
+    }
 
     /**
      * Type of service/channel that facilitated the transaction.

@@ -48,6 +48,7 @@ public class TransactionExecutorConfig {
     private final AtmTransferCheckStep atmTransferCheckStep;
     private final InternalTransferStep internalTransferStep;
     private final ExternalTransferStep externalTransferStep;
+    private final com.finsync.bankingsystem.gateway.atm.execution.steps.InternalCreditStep internalCreditStep;
 
     // Mail Alert Step
     private final com.finsync.bankingsystem.gateway.atm.execution.steps.SendTransactionAlertStep sendTransactionAlertStep;
@@ -116,11 +117,13 @@ public class TransactionExecutorConfig {
 
     @Bean
     public TransactionExecutor<Void, Void> externalTransferExecutor() {
-        // Pipeline: Check Availability -> External Transfer (Placeholder) -> Send Email
+        // Pipeline: Check Availability -> External Transfer (Auth) -> Internal Credit
+        // (if Applicable) -> Send Email
         // Alert
         List<TransactionStep<TransactionContext, ?>> steps = List.of(
                 atmTransferCheckStep,
                 externalTransferStep,
+                internalCreditStep, // Attempt to credit local if recipient is internal
                 sendTransactionAlertStep);
         return new DefaultTransactionExecutor<>(steps, eventPublisher, idempotencyService);
     }
