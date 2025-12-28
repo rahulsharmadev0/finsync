@@ -63,6 +63,12 @@ public class SendMiniStatementEmailStep implements TransactionStep<TransactionCo
             String branch = "FinSync Branch"; // Placeholder
             String ifsc = (account.getIfscCode() != null) ? account.getIfscCode() : "FINS0000";
 
+            // Extract days_ago from context (default to 30 if not provided)
+            Integer daysAgo = context.getData("daysAgo");
+            if (daysAgo == null || daysAgo <= 0) {
+                daysAgo = 30;
+            }
+
             // Generate PDF
             byte[] pdfBytes = pdfClient.generateMiniStatementPdf(
                     account.getAccountNumber(),
@@ -71,11 +77,11 @@ public class SendMiniStatementEmailStep implements TransactionStep<TransactionCo
                     branch,
                     ifsc,
                     response.getTransactions(),
-                    30 // Default period
-            );
+                    daysAgo);
 
-            // Send Email
-            mailClient.sendAccountStatement(email, pdfBytes, "Mini Statement - Recent Transactions");
+            // Send Email with dynamic subject
+            String emailSubject = String.format("Mini Statement - Last %d Days", daysAgo);
+            mailClient.sendAccountStatement(email, pdfBytes, emailSubject);
 
             log.info("Mini statement email sent successfully to: {}", maskEmail(email));
 

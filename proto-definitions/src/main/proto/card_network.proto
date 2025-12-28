@@ -254,6 +254,7 @@ message MiniStatementRequest {
   string atm_id = 3;
   string request_id = 4;
   int64 timestamp = 5;
+  int32 days_ago = 6; // Number of days to retrieve transactions for (e.g., 7, 30, 90)
 }
 
 // Mini Statement Transaction Item
