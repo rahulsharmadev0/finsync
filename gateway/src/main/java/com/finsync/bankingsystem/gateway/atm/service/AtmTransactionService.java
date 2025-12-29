@@ -1,9 +1,8 @@
 package com.finsync.bankingsystem.gateway.atm.service;
 
 import com.finsync.bankingsystem.gateway.domain.entity.*;
-import com.finsync.bankingsystem.gateway.domain.repository.*;
-import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.atm.execution.steps.SessionValidationStep;
 import com.finsync.bankingsystem.gateway.core.executor.Result;
 import com.finsync.bankingsystem.gateway.core.executor.StepExecutor;
 
@@ -15,123 +14,87 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
-import java.math.BigDecimal;
 import java.util.UUID;
-
-//! TODO: 
-//!  - Refactor code: Integrate with HsmModule and use its methods for PIN validation 
-//!  - Better and seprate exception handling mechanism
-//!  - logs distract code readability
 
 /**
  * ATM Transaction Service:
  * Responsible for handling all ATM-initiated transactions such as withdrawals,
- * deposits, and fund transfers that originate from our ATM network and deligate
- * requests
- * to the Card Network when necessary.
+ * deposits, and fund transfers that originate from our ATM network and delegate
+ * requests to the Card Network when necessary.
+ * 
+ * <p>
+ * <b>Refactored:</b> Service layer now delegates session validation, card
+ * lookup,
+ * and route determination to {@code SessionValidationStep} (GAP-002 fix).
+ * Context is populated with typed fields for compile-time safety.
+ * </p>
  * 
  * Not in Scope:
  * - Does not handle inbound requests coming from the Card Network.
  */
-
 @Slf4j
 @Service
 @Validated
 @RequiredArgsConstructor
 public class AtmTransactionService {
-        private final AtmAuthService atmAuthService;
-        private final CardRepository cardRepository;
 
+        // Session validation step - used to determine route before executor selection
+        private final SessionValidationStep sessionValidationStep;
+
+        // Withdrawal executors
         private final StepExecutor<Void, Void, AtmExecutionContext> internalWithdrawalExecutor;
         private final StepExecutor<Void, Void, AtmExecutionContext> externalWithdrawalExecutor;
+
+        // Deposit executors
         private final StepExecutor<Void, Void, AtmExecutionContext> internalDepositExecutor;
         private final StepExecutor<Void, Void, AtmExecutionContext> externalDepositExecutor;
+
+        // Transfer executors
         private final StepExecutor<Void, Void, AtmExecutionContext> internalTransferExecutor;
         private final StepExecutor<Void, Void, AtmExecutionContext> externalTransferExecutor;
+
+        // PIN change executors
         private final StepExecutor<Void, Void, AtmExecutionContext> internalPinChangeExecutor;
         private final StepExecutor<Void, Void, AtmExecutionContext> externalPinChangeExecutor;
+
+        // Balance inquiry executors
         private final StepExecutor<Void, Void, AtmExecutionContext> internalBalanceExecutor;
         private final StepExecutor<Void, Void, AtmExecutionContext> externalBalanceExecutor;
+
+        // Mini statement executors
         private final StepExecutor<Void, Void, AtmExecutionContext> internalMiniStatementExecutor;
         private final StepExecutor<Void, Void, AtmExecutionContext> externalMiniStatementExecutor;
 
+        // ==================== WITHDRAWAL ====================
+
         /**
          * Process cash withdrawal with idempotency.
-         * NEW FLOW: Validates PIN on every transaction.
+         * Session validation, card lookup, and route determination are handled by
+         * SessionValidationStep.
          */
         @Transactional
         public com.finsync.bankingsystem.gateway.atm.dto.WithdrawDto.WithdrawResponseDto withdraw(
                         @Valid com.finsync.bankingsystem.gateway.atm.dto.WithdrawDto.WithdrawRequestDto request,
                         String idempotencyKey) {
-                log.info("Withdraw request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
-                                request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
+                log.info("Withdraw request: atmId={}, amount={}, idempotencyKey={}",
+                                request.getAtmId(), request.getAmount(), idempotencyKey);
 
-                // Validate session WITH PIN (NEW: PIN validated on every transaction)
-                AtmSession session = atmAuthService.validateSessionWithPin(
-                                request.getSessionToken(),
-                                request.getAtmId(),
-                                request.getEncryptedPin());
+                AtmExecutionContext ctx = createContext(request.getAtmId(), idempotencyKey);
+                ctx.setSessionToken(request.getSessionToken());
+                ctx.setEncryptedPin(request.getEncryptedPin());
+                ctx.setAmount(request.getAmount());
+                ctx.setTransactionType("WITHDRAWAL");
 
-                // Check if this is an external card
-                boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
-                String txnId = UUID.randomUUID().toString();
+                // Execute - first validate session, then route to correct executor
+                executeWithRouting(ctx, internalWithdrawalExecutor, externalWithdrawalExecutor);
 
-                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
-
-                // Populate Context
-                ctx.store("amount", request.getAmount());
-                ctx.store("transactionType", "WITHDRAWAL");
-                ctx.store("cardNumber", session.getCardNumber());
-                ctx.store("encryptedPin", request.getEncryptedPin());
-                ctx.store("transactionType", "WITHDRAWAL");
-
-                Result<Void> result;
-
-                if (isExternal) {
-                        result = externalWithdrawalExecutor.execute(null, ctx);
-                } else {
-                        // Lookup card for internal processing to get account ID
-                        com.finsync.bankingsystem.gateway.domain.entity.Card card = cardRepository
-                                        .findByCardNumber(session.getCardNumber())
-                                        .orElseThrow(() -> AtmException.INVALID_PIN.toException()); // Should be caught
-                                                                                                    // earlier normally
-
-                        ctx.store("accountId", card.getAccountId());
-                        result = internalWithdrawalExecutor.execute(null, ctx);
-                }
-
-                if (result.isFailure()) {
-                        throw (RuntimeException) result.getError().get();
-                }
-
-                // Construct Response based on context data
-                // For simplified flow, we return a standard success response
-                // In a real system, we'd extract the Txn ID from the context (it might be
-                // different for external)
-                String finalTxnId = ctx.get("networkTxnId");
-                if (finalTxnId == null) {
-                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
-                                        .get("transactionResponse");
-                        if (resp != null)
-                                finalTxnId = resp.getTransactionId();
-                        else
-                                finalTxnId = txnId;
-                }
-
-                BigDecimal balanceAfter = ctx.get("balanceAfter");
-                if (balanceAfter == null) { // Try internal response
-                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
-                                        .get("transactionResponse");
-                        if (resp != null)
-                                balanceAfter = resp.getSenderBalanceAfter();
-                }
-
+                // Build response using typed context accessors
                 return com.finsync.bankingsystem.gateway.atm.dto.WithdrawDto.WithdrawResponseDto.builder()
-                                .transactionId(finalTxnId)
+                                .transactionId(ctx.resolveTransactionId())
                                 .status("APPROVED")
                                 .amount(request.getAmount())
                                 .message("Withdrawal successful")
-                                .balanceAfter(balanceAfter)
+                                .balanceAfter(ctx.resolveBalanceAfter())
                                 .build();
         }
 
@@ -171,156 +134,80 @@ public class AtmTransactionService {
          * → Here, we handle only withdrawals initiated at our ATM terminals.
          */
 
+        // ==================== DEPOSIT ====================
+
         /**
          * Process cash deposit with idempotency.
+         * Session validation, card lookup, and route determination are handled by
+         * SessionValidationStep.
          */
         @Loggable
-        // @Transactional // Transaction managed by Executor inner steps or service
-        // calls
         public com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositResponseDto deposit(
                         @Valid com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositRequestDto request,
                         String idempotencyKey) {
-                log.info("Deposit request: sessionToken={}, atmId={}, amount={}, idempotencyKey={}",
-                                request.getSessionToken(), request.getAtmId(), request.getAmount(), idempotencyKey);
+                log.info("Deposit request: atmId={}, amount={}, idempotencyKey={}",
+                                request.getAtmId(), request.getAmount(), idempotencyKey);
 
-                // Validate session
-                AtmSession session = atmAuthService.validateSessionWithPin(
-                                request.getSessionToken(),
-                                request.getAtmId(),
-                                request.getEncryptedPin());
+                // Create context with typed fields (GAP-002 fix)
+                AtmExecutionContext ctx = createContext(request.getAtmId(), idempotencyKey);
+                ctx.setSessionToken(request.getSessionToken());
+                ctx.setEncryptedPin(request.getEncryptedPin());
+                ctx.setAmount(request.getAmount());
+                ctx.setTransactionType("DEPOSIT");
 
-                String txnId = UUID.randomUUID().toString();
-                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
+                // Execute - SessionValidationStep handles session/card/route determination
+                executeWithRouting(ctx, internalDepositExecutor, externalDepositExecutor);
 
-                ctx.store("amount", request.getAmount());
-                ctx.store("cardNumber", session.getCardNumber());
-                ctx.store("encryptedPin", request.getEncryptedPin());
-                ctx.store("transactionType", "DEPOSIT");
-
-                Result<Void> result;
-
-                if (Boolean.TRUE.equals(session.getIsExternalCard())) {
-                        result = externalDepositExecutor.execute(null, ctx);
-                } else {
-                        // Lookup card for internal processing to get account ID
-                        com.finsync.bankingsystem.gateway.domain.entity.Card card = cardRepository
-                                        .findByCardNumber(session.getCardNumber())
-                                        .orElseThrow(() -> AtmException.INVALID_PIN.toException());
-
-                        ctx.store("accountId", card.getAccountId());
-                        result = internalDepositExecutor.execute(null, ctx);
-                }
-
-                if (result.isFailure()) {
-                        throw (RuntimeException) result.getError().get();
-                }
-
-                // Construct Response
-                String finalTxnId = ctx.get("networkTxnId");
-                if (finalTxnId == null) {
-                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
-                                        .get("transactionResponse");
-                        if (resp != null) {
-                                finalTxnId = resp.getTransactionId();
-                        } else {
-                                finalTxnId = txnId;
-                        }
-                }
-
-                BigDecimal balanceAfter = ctx.get("balanceAfter");
-
+                // Build response using typed context accessors
                 return com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositResponseDto.builder()
-                                .transactionId(finalTxnId)
+                                .transactionId(ctx.resolveTransactionId())
                                 .status("APPROVED")
                                 .amount(request.getAmount())
                                 .message("Deposit Successful")
-                                .balanceAfter(balanceAfter)
+                                .balanceAfter(ctx.resolveBalanceAfter())
                                 .build();
         }
 
+        // ==================== TRANSFER ====================
+
         /**
          * Process fund transfer with idempotency.
-         * NEW FLOW: Validates PIN on every transaction.
-         */
-        /**
-         * Process fund transfer with idempotency.
+         * Session validation, card lookup, and route determination are handled by
+         * SessionValidationStep.
+         * 
+         * <p>
+         * Transfer routing is special: external if sender is external OR recipient bank
+         * is different.
+         * </p>
          */
         @Loggable
-        // @Transactional // Transaction managed by Executor inner steps or service
-        // calls
         public com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferResponseDto transfer(
                         @Valid com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferRequestDto request,
                         String idempotencyKey) {
-                log.info("Transfer request: sessionToken={}, atmId={}, toAccount={}, amount={}, idempotencyKey={}",
-                                request.getSessionToken(), request.getAtmId(), request.getRecipientAccountNumber(),
+                log.info("Transfer request: atmId={}, toAccount={}, amount={}, idempotencyKey={}",
+                                request.getAtmId(), request.getRecipientAccountNumber(),
                                 request.getAmount(), idempotencyKey);
 
-                // Validate session
-                AtmSession session = atmAuthService.validateSessionWithPin(
-                                request.getSessionToken(),
-                                request.getAtmId(),
-                                request.getEncryptedPin());
+                // Create context with typed fields (GAP-002 fix)
+                AtmExecutionContext ctx = createContext(request.getAtmId(), idempotencyKey);
+                ctx.setSessionToken(request.getSessionToken());
+                ctx.setEncryptedPin(request.getEncryptedPin());
+                ctx.setAmount(request.getAmount());
+                ctx.setTransactionType("TRANSFER");
+                ctx.setRecipientAccountNumber(request.getRecipientAccountNumber());
+                ctx.setRecipientIfsc(request.getRecipientIfsc());
 
-                String txnId = UUID.randomUUID().toString();
-                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
+                // Execute with special transfer routing (checks both card and recipient)
+                executeTransferWithRouting(ctx, request.getRecipientIfsc());
 
-                ctx.store("amount", request.getAmount());
-                ctx.store("cardNumber", session.getCardNumber());
-                ctx.store("encryptedPin", request.getEncryptedPin());
-                ctx.store("transactionType", "TRANSFER");
-                ctx.store("recipientAccountNumber", request.getRecipientAccountNumber());
-                ctx.store("recipientIfsc", request.getRecipientIfsc());
-
-                Result<Void> result;
-
-                // Logic to decide Internal vs External
-                // If sender is external OR receiver is external (different bank code), it's
-                // external transfer.
-                // For simplicity, checking if card is external OR if recipient bank is
-                // different.
-                // But InternalTransferStep checks if BOTH are internal.
-
-                boolean isExternalCard = Boolean.TRUE.equals(session.getIsExternalCard());
-                boolean isExternalRecipient = isExternalRecipient(request.getRecipientIfsc());
-
-                if (isExternalCard || isExternalRecipient) {
-                        result = externalTransferExecutor.execute(null, ctx);
-                } else {
-                        // Internal Transfer: Sender is ours, Recipient is ours.
-                        // Lookup card to get account ID
-                        com.finsync.bankingsystem.gateway.domain.entity.Card card = cardRepository
-                                        .findByCardNumber(session.getCardNumber())
-                                        .orElseThrow(() -> AtmException.INVALID_PIN.toException());
-
-                        ctx.store("accountId", card.getAccountId());
-                        result = internalTransferExecutor.execute(null, ctx);
-                }
-
-                if (result.isFailure()) {
-                        throw (RuntimeException) result.getError().get();
-                }
-
-                // Construct Response
-                com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
-                                .get("transactionResponse");
-
-                if (resp == null) {
-                        // Should ideally not happen for success internal, maybe for external
-                        // placeholder success
-                        return com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferResponseDto.builder()
-                                        .transactionId(txnId)
-                                        .status(Transaction.TransactionStatus.APPROVED)
-                                        .amount(request.getAmount())
-                                        .recipientAccountNumber(request.getRecipientAccountNumber())
-                                        .message("Transfer processing initiated")
-                                        .build();
-                }
-
+                // Build response using typed context accessors
                 return com.finsync.bankingsystem.gateway.atm.dto.TransferDto.TransferResponseDto.builder()
-                                .transactionId(resp.getTransactionId())
-                                .status(resp.getTransactionStatus())
-                                .amount(resp.getAmount())
-                                .balanceAfter(resp.getSenderBalanceAfter())
+                                .transactionId(ctx.resolveTransactionId())
+                                .status(ctx.getTransactionResponse() != null
+                                                ? ctx.getTransactionResponse().getTransactionStatus()
+                                                : Transaction.TransactionStatus.APPROVED)
+                                .amount(request.getAmount())
+                                .balanceAfter(ctx.resolveBalanceAfter())
                                 .recipientAccountNumber(request.getRecipientAccountNumber())
                                 .message("Transfer Successful")
                                 .build();
@@ -334,151 +221,161 @@ public class AtmTransactionService {
                 return !ifsc.getCode().toUpperCase().startsWith("HDFC");
         }
 
+        // ==================== BALANCE INQUIRY ====================
+
         /**
          * Get account balance.
-         * NEW FLOW: Requires PIN validation for balance inquiry (enhanced security).
+         * Session validation and route determination are handled by
+         * SessionValidationStep.
          */
         @Transactional
-        public com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto getBalance(String sessionToken,
-                        String atmId, String encryptedPin) {
-                log.info("Balance inquiry request: sessionToken={}, atmId={}", sessionToken, atmId);
+        public com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto getBalance(
+                        String sessionToken, String atmId, String encryptedPin) {
+                log.info("Balance inquiry request: atmId={}", atmId);
 
-                AtmSession session = atmAuthService.validateSessionWithPin(sessionToken, atmId, encryptedPin);
+                // Create context with typed fields (GAP-002 fix)
+                AtmExecutionContext ctx = createContext(atmId, UUID.randomUUID().toString());
+                ctx.setSessionToken(sessionToken);
+                ctx.setEncryptedPin(encryptedPin);
 
-                String txnId = UUID.randomUUID().toString();
-                // Potentially generate a deterministic key for idempotency if needed, but
-                // unique
-                // per request is safer here
-                String idempotencyKey = UUID.randomUUID().toString();
+                // Execute - SessionValidationStep handles session/card/route determination
+                executeWithRouting(ctx, internalBalanceExecutor, externalBalanceExecutor);
 
-                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, atmId);
-
-                ctx.store("cardNumber", session.getCardNumber());
-                ctx.store("encryptedPin", encryptedPin); // Required for external calls
-
-                boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
-
-                Result<Void> result;
-
-                if (isExternal) {
-                        result = externalBalanceExecutor.execute(null, ctx);
-                } else {
-                        result = internalBalanceExecutor.execute(null, ctx);
-                }
-
-                if (result.isFailure()) {
-                        throw (RuntimeException) result.getError().get();
-                }
-
-                return ctx.get("balanceResponse");
+                return ctx.getBalanceResponse();
         }
 
-        // Helper methods
+        // ==================== PIN CHANGE ====================
 
         /**
          * Change ATM PIN.
+         * Session validation and route determination are handled by
+         * SessionValidationStep.
+         * 
+         * <p>
+         * Note: For PIN change, we validate the OLD PIN via SessionValidationStep.
+         * </p>
          */
         @Transactional
         public com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto changePIN(
                         @Valid com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto request) {
-                log.info("PIN change request: sessionToken={}, atmId={}", request.getSessionToken(),
-                                request.getAtmId());
+                log.info("PIN change request: atmId={}", request.getAtmId());
 
-                // Validate session - initial check, though detailed check handles pin
-                // validation usually
-                // But for PIN change we validate old pin too.
-                // The validateSessionWithPin checks the 'current' pin sent in request?
-                // request has 'encryptedOldPin'.
-                // The auth service validates it against stored PIN.
+                // Create context with typed fields (GAP-002 fix)
+                AtmExecutionContext ctx = createContext(request.getAtmId(), UUID.randomUUID().toString());
+                ctx.setSessionToken(request.getSessionToken());
+                ctx.setEncryptedPin(request.getEncryptedOldPin()); // Old PIN for validation
 
-                AtmSession session = atmAuthService.validateSessionWithPin(
-                                request.getSessionToken(),
-                                request.getAtmId(),
-                                request.getEncryptedOldPin());
-
-                String txnId = UUID.randomUUID().toString();
-                // Idempotency key not strictly in request here?
-                // Assuming no idempotency key in PinChangeRequestDto based on method signature
-                // So generating random or using one if available.
-                // The interface shows just Valid PinChangeRequestDto.
-                String idempotencyKey = UUID.randomUUID().toString();
-
-                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
-
-                ctx.store("cardNumber", session.getCardNumber());
-                ctx.store("encryptedOldPin", request.getEncryptedOldPin());
+                // Store new PIN in context for the PIN change step to use
                 ctx.store("encryptedNewPin", request.getEncryptedNewPin());
 
-                boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
+                // Execute - SessionValidationStep handles session/card/route determination
+                executeWithRouting(ctx, internalPinChangeExecutor, externalPinChangeExecutor);
 
-                Result<Void> result;
-
-                if (isExternal) {
-                        result = externalPinChangeExecutor.execute(null, ctx);
-                } else {
-                        result = internalPinChangeExecutor.execute(null, ctx);
-                }
-
-                if (result.isFailure()) {
-                        throw (RuntimeException) result.getError().get();
-                }
-
+                // Get response from typed field or use fallback
                 com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto response = ctx
                                 .get("pinChangeResponse");
-
                 if (response == null) {
-                        // Fallback
                         return new com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto(
                                         "SUCCESS", "PIN Change Processed");
                 }
-
                 return response;
         }
 
+        // ==================== MINI STATEMENT ====================
+
         /**
          * Get Mini Statement.
+         * Session validation, card lookup, and route determination are handled by
+         * SessionValidationStep.
          */
         @Transactional
         @Loggable
         public com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto getMiniStatement(
                         @Valid com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.RequestDto request) {
+                log.info("Mini statement request: atmId={}", request.getAtmId());
 
-                // Validate session
-                AtmSession session = atmAuthService.validateSessionWithPin(
-                                request.getSessionToken(),
-                                request.getAtmId(),
-                                request.getEncryptedPin());
+                // Create context with typed fields (GAP-002 fix)
+                AtmExecutionContext ctx = createContext(request.getAtmId(), UUID.randomUUID().toString());
+                ctx.setSessionToken(request.getSessionToken());
+                ctx.setEncryptedPin(request.getEncryptedPin());
+                ctx.setDaysAgo(request.getDaysAgo());
 
+                // Execute - SessionValidationStep handles session/card/route determination
+                executeWithRouting(ctx, internalMiniStatementExecutor, externalMiniStatementExecutor);
+
+                return ctx.get("miniStatementResponse");
+        }
+
+        // ==================== HELPER METHODS ====================
+
+        /**
+         * Creates a new AtmExecutionContext with generated transaction ID.
+         */
+        private AtmExecutionContext createContext(String atmId, String idempotencyKey) {
                 String txnId = UUID.randomUUID().toString();
-                String idempotencyKey = UUID.randomUUID().toString();
+                return new AtmExecutionContext(txnId, idempotencyKey, atmId);
+        }
 
-                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
+        private void executeWithRouting(
+                        AtmExecutionContext ctx,
+                        StepExecutor<Void, Void, AtmExecutionContext> internalExecutor,
+                        StepExecutor<Void, Void, AtmExecutionContext> externalExecutor) {
 
-                ctx.store("cardNumber", session.getCardNumber());
-                ctx.store("encryptedPin", request.getEncryptedPin());
-                ctx.store("daysAgo", request.getDaysAgo());
-
-                // For internal processing we might need accountId
-                if (Boolean.FALSE.equals(session.getIsExternalCard())) {
-                        com.finsync.bankingsystem.gateway.domain.entity.Card card = cardRepository
-                                        .findByCardNumber(session.getCardNumber())
-                                        .orElseThrow(() -> AtmException.INVALID_PIN.toException());
-                        ctx.store("accountId", card.getAccountId());
-                }
-
-                boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
+                // Route to appropriate executor based on determined route
                 Result<Void> result;
-
-                if (isExternal) {
-                        result = externalMiniStatementExecutor.execute(null, ctx);
+                if (ctx.isExternal()) {
+                        log.debug("Routing to external executor for ATM: {}", ctx.getAtmId());
+                        result = externalExecutor.execute(null, ctx);
                 } else {
-                        result = internalMiniStatementExecutor.execute(null, ctx);
+                        log.debug("Routing to internal executor for ATM: {}", ctx.getAtmId());
+                        result = internalExecutor.execute(null, ctx);
                 }
 
                 if (result.isFailure()) {
                         throw (RuntimeException) result.getError().get();
                 }
+        }
 
-                return ctx.get("miniStatementResponse");
+        /**
+         * Special routing for transfers - considers both card type AND recipient bank.
+         * 
+         * <p>
+         * Transfer is external if:
+         * </p>
+         * <ul>
+         * <li>Card is from external bank (Off-Us), OR</li>
+         * <li>Recipient bank is different from ours</li>
+         * </ul>
+         */
+        private void executeTransferWithRouting(
+                        AtmExecutionContext ctx,
+                        com.finsync.bankingsystem.gateway.domain.entity.IfscCode recipientIfsc) {
+
+                // Step 1: Validate session and determine route
+                Result<AtmSession> sessionResult = sessionValidationStep.execute(ctx);
+                if (sessionResult.isFailure()) {
+                        throw (RuntimeException) sessionResult.getError().get();
+                }
+
+                // Step 2: Determine routing - external if card OR recipient is external
+                // Use session from context (set by SessionValidationStep) instead of separate
+                // field
+                boolean externalRecipient = isExternalRecipient(recipientIfsc);
+                boolean isExternalCard = ctx.getSession() != null && ctx.getSession().getIsExternalCard();
+                boolean useExternalExecutor = isExternalCard || externalRecipient;
+
+                Result<Void> result;
+                if (useExternalExecutor) {
+                        log.debug("Routing transfer to external executor (externalCard={}, externalRecipient={})",
+                                        isExternalCard, externalRecipient);
+                        result = externalTransferExecutor.execute(null, ctx);
+                } else {
+                        log.debug("Routing transfer to internal executor");
+                        result = internalTransferExecutor.execute(null, ctx);
+                }
+
+                if (result.isFailure()) {
+                        throw (RuntimeException) result.getError().get();
+                }
         }
 }

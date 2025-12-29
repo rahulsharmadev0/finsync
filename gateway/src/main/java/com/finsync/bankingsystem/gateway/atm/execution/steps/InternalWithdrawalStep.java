@@ -17,14 +17,15 @@ import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalWithdrawalStep implements Step<AtmExecutionContext, Void> {
+public class InternalWithdrawalStep implements Step<AtmExecutionContext, TransactionResponseDto> {
 
     private final TransactionService transactionService;
 
     @Override
-    public Result<Void> execute(AtmExecutionContext ctx) {
-        String accountId = (String) ctx.get("accountId");
-        BigDecimal amount = (BigDecimal) ctx.get("amount");
+    public Result<TransactionResponseDto> execute(AtmExecutionContext ctx) {
+        // Use typed accessors instead of string-keyed map
+        String accountId = ctx.requireAccountId();
+        BigDecimal amount = ctx.requireAmount();
         String atmId = ctx.getAtmId();
 
         log.info("Executing Internal Withdrawal: accountId={}, amount={}", accountId, amount);
@@ -38,19 +39,20 @@ public class InternalWithdrawalStep implements Step<AtmExecutionContext, Void> {
                     atmId,
                     "Withdrawal via internal processing");
 
-            // Store response for final output construction
-            ctx.store("transactionResponse", response);
+            // Store in typed field
+            ctx.setTransactionResponse(response);
 
-            return Result.success(null);
+            // Return typed result (GAP-004 fix)
+            return Result.success(response);
         } catch (Exception e) {
             return Result.failure(e);
         }
     }
 
     @Override
-    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
-        String accountId = (String) ctx.get("accountId");
-        BigDecimal amount = (BigDecimal) ctx.get("amount");
+    public Result<Void> compensate(AtmExecutionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
+        String accountId = ctx.getAccountId();
+        BigDecimal amount = ctx.getAmount();
         String atmId = ctx.getAtmId();
 
         log.warn("Compensating Internal Withdrawal: Refund {} to account {}", amount, accountId);

@@ -25,8 +25,8 @@ public class InternalDepositStep implements Step<AtmExecutionContext, Transactio
 
     @Override
     public Result<TransactionResponseDto> execute(AtmExecutionContext ctx) {
-        String accountId = ctx.get("accountId");
-        BigDecimal amount = ctx.get("amount");
+        String accountId = ctx.requireAccountId();
+        BigDecimal amount = ctx.requireAmount();
         String atmId = ctx.getAtmId();
 
         try {
@@ -42,10 +42,8 @@ public class InternalDepositStep implements Step<AtmExecutionContext, Transactio
                     atmId,
                     "Cash Deposit via Internal Processing");
 
-            // Store response for downstream
-            ctx.store("transactionResponse", response);
-            ctx.store("balanceAfter", response.getReceiverBalanceAfter()); // Credit response typically has receiver
-                                                                           // balance
+            // Store response in typed field
+            ctx.setTransactionResponse(response);
             return Result.success(response);
 
         } catch (Exception e) {
@@ -61,8 +59,8 @@ public class InternalDepositStep implements Step<AtmExecutionContext, Transactio
             try {
                 // Reverse by debiting the credited amount
                 transactionService.createDebitTransaction(
-                        ctx.get("accountId"),
-                        ctx.get("amount"),
+                        ctx.getAccountId(),
+                        ctx.getAmount(),
                         "INR",
                         Transaction.ChannelType.ATM,
                         ctx.getAtmId(),

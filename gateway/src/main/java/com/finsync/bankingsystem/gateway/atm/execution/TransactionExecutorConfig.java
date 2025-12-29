@@ -2,25 +2,12 @@ package com.finsync.bankingsystem.gateway.atm.execution;
 
 import com.finsync.bankingsystem.gateway.core.executor.SequenceStepExecutor;
 import com.finsync.bankingsystem.gateway.core.executor.StepExecutor;
-import com.finsync.bankingsystem.gateway.core.executor.Step;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmAvailabilityStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmCashDispenseStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalWithdrawalStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.InternalWithdrawalStep;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
-
-import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmCashAcceptStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmDepositCheckStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalDepositStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.InternalDepositStep;
-
-import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmTransferCheckStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalTransferStep;
-import com.finsync.bankingsystem.gateway.atm.execution.steps.InternalTransferStep;
+import com.finsync.bankingsystem.gateway.atm.execution.steps.*;
 
 @Configuration
 @RequiredArgsConstructor
@@ -45,17 +32,17 @@ public class TransactionExecutorConfig {
     private final AtmTransferCheckStep atmTransferCheckStep;
     private final InternalTransferStep internalTransferStep;
     private final ExternalTransferStep externalTransferStep;
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.InternalCreditStep internalCreditStep;
+    private final InternalCreditStep internalCreditStep;
 
     // Mail Alert Step
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.SendTransactionAlertStep sendTransactionAlertStep;
-
-    // Mini Statement Email Step
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.SendMiniStatementEmailStep sendMiniStatementEmailStep;
+    private final SendTransactionAlertStep sendTransactionAlertStep;
+    private final SendMiniStatementEmailStep sendMiniStatementEmailStep;
+    private final SessionValidationStep sessionValidationStep;
 
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> internalWithdrawalExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmAvailabilityStep,
                 internalWithdrawalStep,
                 atmCashDispenseStep,
@@ -65,6 +52,7 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> externalWithdrawalExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmAvailabilityStep,
                 externalWithdrawalStep,
                 atmCashDispenseStep,
@@ -74,6 +62,7 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> internalDepositExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmDepositCheckStep,
                 internalDepositStep,
                 atmCashAcceptStep,
@@ -83,6 +72,7 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> externalDepositExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmDepositCheckStep,
                 externalDepositStep,
                 atmCashAcceptStep,
@@ -92,6 +82,7 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> internalTransferExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmTransferCheckStep,
                 internalTransferStep,
                 sendTransactionAlertStep), eventHandler, idempotencyHandler);
@@ -100,6 +91,7 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> externalTransferExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmTransferCheckStep,
                 externalTransferStep,
                 internalCreditStep,
@@ -107,13 +99,14 @@ public class TransactionExecutorConfig {
     }
 
     // Balance Inquiry Steps
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.AtmBalanceCheckStep atmBalanceCheckStep;
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.InternalBalanceStep internalBalanceStep;
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalBalanceStep externalBalanceStep;
+    private final AtmBalanceCheckStep atmBalanceCheckStep;
+    private final InternalBalanceStep internalBalanceStep;
+    private final ExternalBalanceStep externalBalanceStep;
 
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> internalBalanceExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmBalanceCheckStep,
                 internalBalanceStep), eventHandler, idempotencyHandler);
     }
@@ -121,42 +114,20 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> externalBalanceExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmBalanceCheckStep,
-                externalBalanceExecutorStepHack()), eventHandler, idempotencyHandler);
+                externalBalanceStep), eventHandler, idempotencyHandler);
     }
-
-    // Slight hack: renaming local variable helper if needed or just using field
-    // directly.
-    // Wait, externalBalanceExecutor is a field of THIS class? No,
-    // externalBalanceExecutor is a method name I am defining!
-    // The field is externalBalanceStep.
-    // Typo fix: in original code `externalBalanceExecutor` (method) used
-    // `externalBalanceStep`.
-
-    private Step<AtmExecutionContext, ?> externalBalanceExecutorStepHack() {
-        return externalBalanceStep;
-    }
-
-    // Redoing externalBalanceExecutor correctly without helper:
-    /*
-     * @Bean
-     * public StepExecutor<Void, Void, AtmExecutionContext>
-     * externalBalanceExecutor() {
-     * return new SequenceStepExecutor<>(List.of(
-     * atmBalanceCheckStep,
-     * externalBalanceStep), eventHandler, idempotencyHandler);
-     * }
-     */
-    // Let's stick to valid clean replacement.
 
     // PIN Change Steps
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.AtmPinChangeCheckStep atmPinChangeCheckStep;
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.InternalPinChangeStep internalPinChangeStep;
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalPinChangeStep externalPinChangeStep;
+    private final AtmPinChangeCheckStep atmPinChangeCheckStep;
+    private final InternalPinChangeStep internalPinChangeStep;
+    private final ExternalPinChangeStep externalPinChangeStep;
 
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> internalPinChangeExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmPinChangeCheckStep,
                 internalPinChangeStep), eventHandler, idempotencyHandler);
     }
@@ -164,17 +135,19 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> externalPinChangeExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmPinChangeCheckStep,
                 externalPinChangeStep), eventHandler, idempotencyHandler);
     }
 
     // Mini Statement Steps
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.InternalMiniStatementStep internalMiniStatementStep;
-    private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalMiniStatementStep externalMiniStatementStep;
+    private final InternalMiniStatementStep internalMiniStatementStep;
+    private final ExternalMiniStatementStep externalMiniStatementStep;
 
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> internalMiniStatementExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmBalanceCheckStep,
                 internalMiniStatementStep,
                 sendMiniStatementEmailStep), eventHandler, idempotencyHandler);
@@ -183,6 +156,7 @@ public class TransactionExecutorConfig {
     @Bean
     public StepExecutor<Void, Void, AtmExecutionContext> externalMiniStatementExecutor() {
         return new SequenceStepExecutor<>(List.of(
+                sessionValidationStep,
                 atmBalanceCheckStep,
                 externalMiniStatementStep,
                 sendMiniStatementEmailStep), eventHandler, idempotencyHandler);
