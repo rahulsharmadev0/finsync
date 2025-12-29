@@ -3,10 +3,9 @@ package com.finsync.bankingsystem.gateway.atm.service;
 import com.finsync.bankingsystem.gateway.domain.entity.*;
 import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
-import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutor;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.core.executor.StepExecutor;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,18 +42,18 @@ public class AtmTransactionService {
         private final AtmAuthService atmAuthService;
         private final CardRepository cardRepository;
 
-        private final StepExecutor<Void, Void> internalWithdrawalExecutor;
-        private final StepExecutor<Void, Void> externalWithdrawalExecutor;
-        private final StepExecutor<Void, Void> internalDepositExecutor;
-        private final StepExecutor<Void, Void> externalDepositExecutor;
-        private final StepExecutor<Void, Void> internalTransferExecutor;
-        private final StepExecutor<Void, Void> externalTransferExecutor;
-        private final StepExecutor<Void, Void> internalPinChangeExecutor;
-        private final StepExecutor<Void, Void> externalPinChangeExecutor;
-        private final StepExecutor<Void, Void> internalBalanceExecutor;
-        private final StepExecutor<Void, Void> externalBalanceExecutor;
-        private final StepExecutor<Void, Void> internalMiniStatementExecutor;
-        private final StepExecutor<Void, Void> externalMiniStatementExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> internalWithdrawalExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> externalWithdrawalExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> internalDepositExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> externalDepositExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> internalTransferExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> externalTransferExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> internalPinChangeExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> externalPinChangeExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> internalBalanceExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> externalBalanceExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> internalMiniStatementExecutor;
+        private final StepExecutor<Void, Void, AtmExecutionContext> externalMiniStatementExecutor;
 
         /**
          * Process cash withdrawal with idempotency.
@@ -77,15 +76,14 @@ public class AtmTransactionService {
                 boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
                 String txnId = UUID.randomUUID().toString();
 
-                StepExecutorContext ctx = StepExecutorContext.of(
-                                txnId, idempotencyKey, request.getAtmId());
+                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
 
                 // Populate Context
-                ctx.putData("amount", request.getAmount());
-                ctx.putData("transactionType", "WITHDRAWAL");
-                ctx.putData("cardNumber", session.getCardNumber());
-                ctx.putData("encryptedPin", request.getEncryptedPin());
-                ctx.putData("transactionType", "WITHDRAWAL");
+                ctx.store("amount", request.getAmount());
+                ctx.store("transactionType", "WITHDRAWAL");
+                ctx.store("cardNumber", session.getCardNumber());
+                ctx.store("encryptedPin", request.getEncryptedPin());
+                ctx.store("transactionType", "WITHDRAWAL");
 
                 Result<Void> result;
 
@@ -98,7 +96,7 @@ public class AtmTransactionService {
                                         .orElseThrow(() -> AtmException.INVALID_PIN.toException()); // Should be caught
                                                                                                     // earlier normally
 
-                        ctx.putData("accountId", card.getAccountId());
+                        ctx.store("accountId", card.getAccountId());
                         result = internalWithdrawalExecutor.execute(null, ctx);
                 }
 
@@ -110,20 +108,20 @@ public class AtmTransactionService {
                 // For simplified flow, we return a standard success response
                 // In a real system, we'd extract the Txn ID from the context (it might be
                 // different for external)
-                String finalTxnId = (String) ctx.getData("networkTxnId");
+                String finalTxnId = ctx.get("networkTxnId");
                 if (finalTxnId == null) {
-                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = (com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto) ctx
-                                        .getData("transactionResponse");
+                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
+                                        .get("transactionResponse");
                         if (resp != null)
                                 finalTxnId = resp.getTransactionId();
                         else
                                 finalTxnId = txnId;
                 }
 
-                BigDecimal balanceAfter = (BigDecimal) ctx.getData("balanceAfter");
+                BigDecimal balanceAfter = ctx.get("balanceAfter");
                 if (balanceAfter == null) { // Try internal response
-                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = (com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto) ctx
-                                        .getData("transactionResponse");
+                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
+                                        .get("transactionResponse");
                         if (resp != null)
                                 balanceAfter = resp.getSenderBalanceAfter();
                 }
@@ -192,13 +190,12 @@ public class AtmTransactionService {
                                 request.getEncryptedPin());
 
                 String txnId = UUID.randomUUID().toString();
-                StepExecutorContext ctx = StepExecutorContext
-                                .of(txnId, idempotencyKey, request.getAtmId());
+                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
 
-                ctx.putData("amount", request.getAmount());
-                ctx.putData("cardNumber", session.getCardNumber());
-                ctx.putData("encryptedPin", request.getEncryptedPin());
-                ctx.putData("transactionType", "DEPOSIT");
+                ctx.store("amount", request.getAmount());
+                ctx.store("cardNumber", session.getCardNumber());
+                ctx.store("encryptedPin", request.getEncryptedPin());
+                ctx.store("transactionType", "DEPOSIT");
 
                 Result<Void> result;
 
@@ -210,7 +207,7 @@ public class AtmTransactionService {
                                         .findByCardNumber(session.getCardNumber())
                                         .orElseThrow(() -> AtmException.INVALID_PIN.toException());
 
-                        ctx.putData("accountId", card.getAccountId());
+                        ctx.store("accountId", card.getAccountId());
                         result = internalDepositExecutor.execute(null, ctx);
                 }
 
@@ -219,10 +216,10 @@ public class AtmTransactionService {
                 }
 
                 // Construct Response
-                String finalTxnId = (String) ctx.getData("networkTxnId");
+                String finalTxnId = ctx.get("networkTxnId");
                 if (finalTxnId == null) {
-                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = (com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto) ctx
-                                        .getData("transactionResponse");
+                        com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
+                                        .get("transactionResponse");
                         if (resp != null) {
                                 finalTxnId = resp.getTransactionId();
                         } else {
@@ -230,7 +227,7 @@ public class AtmTransactionService {
                         }
                 }
 
-                BigDecimal balanceAfter = (BigDecimal) ctx.getData("balanceAfter");
+                BigDecimal balanceAfter = ctx.get("balanceAfter");
 
                 return com.finsync.bankingsystem.gateway.atm.dto.DepositDto.DepositResponseDto.builder()
                                 .transactionId(finalTxnId)
@@ -265,15 +262,14 @@ public class AtmTransactionService {
                                 request.getEncryptedPin());
 
                 String txnId = UUID.randomUUID().toString();
-                StepExecutorContext ctx = StepExecutorContext
-                                .of(txnId, idempotencyKey, request.getAtmId());
+                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
 
-                ctx.putData("amount", request.getAmount());
-                ctx.putData("cardNumber", session.getCardNumber());
-                ctx.putData("encryptedPin", request.getEncryptedPin());
-                ctx.putData("transactionType", "TRANSFER");
-                ctx.putData("recipientAccountNumber", request.getRecipientAccountNumber());
-                ctx.putData("recipientIfsc", request.getRecipientIfsc());
+                ctx.store("amount", request.getAmount());
+                ctx.store("cardNumber", session.getCardNumber());
+                ctx.store("encryptedPin", request.getEncryptedPin());
+                ctx.store("transactionType", "TRANSFER");
+                ctx.store("recipientAccountNumber", request.getRecipientAccountNumber());
+                ctx.store("recipientIfsc", request.getRecipientIfsc());
 
                 Result<Void> result;
 
@@ -296,7 +292,7 @@ public class AtmTransactionService {
                                         .findByCardNumber(session.getCardNumber())
                                         .orElseThrow(() -> AtmException.INVALID_PIN.toException());
 
-                        ctx.putData("accountId", card.getAccountId());
+                        ctx.store("accountId", card.getAccountId());
                         result = internalTransferExecutor.execute(null, ctx);
                 }
 
@@ -305,8 +301,8 @@ public class AtmTransactionService {
                 }
 
                 // Construct Response
-                com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = (com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto) ctx
-                                .getData("transactionResponse");
+                com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto resp = ctx
+                                .get("transactionResponse");
 
                 if (resp == null) {
                         // Should ideally not happen for success internal, maybe for external
@@ -355,11 +351,10 @@ public class AtmTransactionService {
                 // per request is safer here
                 String idempotencyKey = UUID.randomUUID().toString();
 
-                StepExecutorContext ctx = StepExecutorContext
-                                .of(txnId, idempotencyKey, atmId);
+                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, atmId);
 
-                ctx.putData("cardNumber", session.getCardNumber());
-                ctx.putData("encryptedPin", encryptedPin); // Required for external calls
+                ctx.store("cardNumber", session.getCardNumber());
+                ctx.store("encryptedPin", encryptedPin); // Required for external calls
 
                 boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
 
@@ -375,8 +370,7 @@ public class AtmTransactionService {
                         throw (RuntimeException) result.getError().get();
                 }
 
-                return (com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto) ctx
-                                .getData("balanceResponse");
+                return ctx.get("balanceResponse");
         }
 
         // Helper methods
@@ -409,11 +403,11 @@ public class AtmTransactionService {
                 // The interface shows just Valid PinChangeRequestDto.
                 String idempotencyKey = UUID.randomUUID().toString();
 
-                StepExecutorContext ctx = StepExecutorContext.of(txnId, idempotencyKey, request.getAtmId());
+                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
 
-                ctx.putData("cardNumber", session.getCardNumber());
-                ctx.putData("encryptedOldPin", request.getEncryptedOldPin());
-                ctx.putData("encryptedNewPin", request.getEncryptedNewPin());
+                ctx.store("cardNumber", session.getCardNumber());
+                ctx.store("encryptedOldPin", request.getEncryptedOldPin());
+                ctx.store("encryptedNewPin", request.getEncryptedNewPin());
 
                 boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
 
@@ -429,8 +423,8 @@ public class AtmTransactionService {
                         throw (RuntimeException) result.getError().get();
                 }
 
-                com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto response = (com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto) ctx
-                                .getData("pinChangeResponse");
+                com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto response = ctx
+                                .get("pinChangeResponse");
 
                 if (response == null) {
                         // Fallback
@@ -458,18 +452,18 @@ public class AtmTransactionService {
                 String txnId = UUID.randomUUID().toString();
                 String idempotencyKey = UUID.randomUUID().toString();
 
-                StepExecutorContext ctx = StepExecutorContext.of(txnId, idempotencyKey, request.getAtmId());
+                AtmExecutionContext ctx = new AtmExecutionContext(txnId, idempotencyKey, request.getAtmId());
 
-                ctx.putData("cardNumber", session.getCardNumber());
-                ctx.putData("encryptedPin", request.getEncryptedPin());
-                ctx.putData("daysAgo", request.getDaysAgo());
+                ctx.store("cardNumber", session.getCardNumber());
+                ctx.store("encryptedPin", request.getEncryptedPin());
+                ctx.store("daysAgo", request.getDaysAgo());
 
                 // For internal processing we might need accountId
                 if (Boolean.FALSE.equals(session.getIsExternalCard())) {
                         com.finsync.bankingsystem.gateway.domain.entity.Card card = cardRepository
                                         .findByCardNumber(session.getCardNumber())
                                         .orElseThrow(() -> AtmException.INVALID_PIN.toException());
-                        ctx.putData("accountId", card.getAccountId());
+                        ctx.store("accountId", card.getAccountId());
                 }
 
                 boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
@@ -485,7 +479,6 @@ public class AtmTransactionService {
                         throw (RuntimeException) result.getError().get();
                 }
 
-                return (com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto.ResponseDto) ctx
-                                .getData("miniStatementResponse");
+                return ctx.get("miniStatementResponse");
         }
 }

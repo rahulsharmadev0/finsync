@@ -2,9 +2,9 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.feature.transaction.TransactionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,20 +12,20 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalWithdrawalStep implements Step<StepExecutorContext, Void> {
+public class InternalWithdrawalStep implements Step<AtmExecutionContext, Void> {
 
     private final TransactionService transactionService;
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String accountId = (String) ctx.getData("accountId");
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
-        String atmId = ctx.atmId();
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String accountId = (String) ctx.get("accountId");
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
+        String atmId = ctx.getAtmId();
 
         log.info("Executing Internal Withdrawal: accountId={}, amount={}", accountId, amount);
 
@@ -39,7 +39,7 @@ public class InternalWithdrawalStep implements Step<StepExecutorContext, Void> {
                     "Withdrawal via internal processing");
 
             // Store response for final output construction
-            ctx.putData("transactionResponse", response);
+            ctx.store("transactionResponse", response);
 
             return Result.success(null);
         } catch (Exception e) {
@@ -48,10 +48,10 @@ public class InternalWithdrawalStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
-        String accountId = (String) ctx.getData("accountId");
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
-        String atmId = ctx.atmId();
+    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
+        String accountId = (String) ctx.get("accountId");
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
+        String atmId = ctx.getAtmId();
 
         log.warn("Compensating Internal Withdrawal: Refund {} to account {}", amount, accountId);
 

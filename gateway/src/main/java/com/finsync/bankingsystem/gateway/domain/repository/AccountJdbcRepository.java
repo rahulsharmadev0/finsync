@@ -113,14 +113,83 @@ public class AccountJdbcRepository {
      * Result of atomic transfer operation.
      * Contains before/after balances for both sender and receiver.
      */
-    @Value
-    @Builder
     public static class TransferResult {
-        boolean success;
-        BigDecimal senderBalanceBefore;
-        BigDecimal senderBalanceAfter;
-        BigDecimal receiverBalanceBefore;
-        BigDecimal receiverBalanceAfter;
+        private final boolean success;
+        private final BigDecimal senderBalanceBefore;
+        private final BigDecimal senderBalanceAfter;
+        private final BigDecimal receiverBalanceBefore;
+        private final BigDecimal receiverBalanceAfter;
+
+        public TransferResult(boolean success, BigDecimal senderBalanceBefore, BigDecimal senderBalanceAfter,
+                BigDecimal receiverBalanceBefore, BigDecimal receiverBalanceAfter) {
+            this.success = success;
+            this.senderBalanceBefore = senderBalanceBefore;
+            this.senderBalanceAfter = senderBalanceAfter;
+            this.receiverBalanceBefore = receiverBalanceBefore;
+            this.receiverBalanceAfter = receiverBalanceAfter;
+        }
+
+        public boolean isSuccess() {
+            return success;
+        }
+
+        public BigDecimal getSenderBalanceBefore() {
+            return senderBalanceBefore;
+        }
+
+        public BigDecimal getSenderBalanceAfter() {
+            return senderBalanceAfter;
+        }
+
+        public BigDecimal getReceiverBalanceBefore() {
+            return receiverBalanceBefore;
+        }
+
+        public BigDecimal getReceiverBalanceAfter() {
+            return receiverBalanceAfter;
+        }
+
+        public static TransferResultBuilder builder() {
+            return new TransferResultBuilder();
+        }
+
+        public static class TransferResultBuilder {
+            private boolean success;
+            private BigDecimal senderBalanceBefore;
+            private BigDecimal senderBalanceAfter;
+            private BigDecimal receiverBalanceBefore;
+            private BigDecimal receiverBalanceAfter;
+
+            public TransferResultBuilder success(boolean success) {
+                this.success = success;
+                return this;
+            }
+
+            public TransferResultBuilder senderBalanceBefore(BigDecimal val) {
+                this.senderBalanceBefore = val;
+                return this;
+            }
+
+            public TransferResultBuilder senderBalanceAfter(BigDecimal val) {
+                this.senderBalanceAfter = val;
+                return this;
+            }
+
+            public TransferResultBuilder receiverBalanceBefore(BigDecimal val) {
+                this.receiverBalanceBefore = val;
+                return this;
+            }
+
+            public TransferResultBuilder receiverBalanceAfter(BigDecimal val) {
+                this.receiverBalanceAfter = val;
+                return this;
+            }
+
+            public TransferResult build() {
+                return new TransferResult(success, senderBalanceBefore, senderBalanceAfter, receiverBalanceBefore,
+                        receiverBalanceAfter);
+            }
+        }
     }
 
     /**

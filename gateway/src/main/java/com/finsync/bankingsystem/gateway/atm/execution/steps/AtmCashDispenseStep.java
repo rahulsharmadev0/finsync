@@ -2,28 +2,28 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmCashDispenseStep implements Step<StepExecutorContext, Void> {
+public class AtmCashDispenseStep implements Step<AtmExecutionContext, Void> {
 
     private final AtmRepository atmRepository;
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String atmId = ctx.atmId();
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String atmId = ctx.getAtmId();
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
 
         log.info("Dispensing Cash: atmId={}, amount={}", atmId, amount);
 
@@ -45,9 +45,9 @@ public class AtmCashDispenseStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
-        String atmId = ctx.atmId();
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
+    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
+        String atmId = ctx.getAtmId();
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
 
         log.warn("Compensating Cash Dispense: Re-crediting {} to ATM {}", amount, atmId);
 

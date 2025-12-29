@@ -3,9 +3,9 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 import com.finsync.bankingsystem.cardnetwork.grpc.BalanceInquiryResponse;
 import com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,20 +14,20 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalBalanceStep implements Step<StepExecutorContext, Void> {
+public class ExternalBalanceStep implements Step<AtmExecutionContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
-        String cardNumber = (String) context.getData("cardNumber");
-        String encryptedPin = (String) context.getData("encryptedPin"); // Provided by ATM
-        String atmId = context.atmId();
+    public Result<Void> execute(AtmExecutionContext context) {
+        String cardNumber = (String) context.get("cardNumber");
+        String encryptedPin = (String) context.get("encryptedPin"); // Provided by ATM
+        String atmId = context.getAtmId();
 
         // Generate Request ID for Network Call (or could reuse txnId)
         String requestId = UUID.randomUUID().toString();
@@ -52,7 +52,7 @@ public class ExternalBalanceStep implements Step<StepExecutorContext, Void> {
                     BigDecimal.valueOf(networkResponse.getAvailableBalance().getValue()),
                     networkResponse.getAvailableBalance().getCurrency());
 
-            context.putData("balanceResponse", response);
+            context.store("balanceResponse", response);
 
             log.info("External Balance Inquiry successful for card: ****{}",
                     cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
@@ -66,7 +66,7 @@ public class ExternalBalanceStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext context, Void outcome, FailureDetail failure) {
         // Read-only step
         return Result.success(null);
     }

@@ -2,8 +2,8 @@ package com.finsync.bankingsystem.gateway.feature.transaction;
 
 import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyJdbcRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,9 +24,9 @@ public class IdempotencyService {
         this.repository = repository;
     }
 
-    public <T> Result<T> execute(StepExecutorContext ctx, Supplier<Result<T>> action) {
-        String idempotencyKey = ctx.idempotencyKey();
-        String atmId = ctx.atmId();
+    public <T> Result<T> execute(AtmExecutionContext ctx, Supplier<Result<T>> action) {
+        String idempotencyKey = ctx.getIdempotencyKey();
+        String atmId = ctx.getAtmId();
 
         Optional<IdempotencyRecord> existingRecord = repository.findByAtmIdAndKey(atmId, idempotencyKey);
 
@@ -64,7 +64,7 @@ public class IdempotencyService {
 
             if (result.isSuccess()) {
                 // We would serialize result.getValue() here
-                repository.markSuccess(atmId, idempotencyKey, ctx.txnId(), "SUCCESS",
+                repository.markSuccess(atmId, idempotencyKey, ctx.getExecutionId(), "SUCCESS",
                         LocalDateTime.now().plusHours(24));
             } else {
                 String errorMsg = result.getError().map(Exception::getMessage).orElse("Unknown Error");

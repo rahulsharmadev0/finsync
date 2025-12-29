@@ -6,9 +6,9 @@ import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.atm.dto.WithdrawDto;
 import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutor;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.StepExecutor;
 import com.finsync.bankingsystem.gateway.atm.service.AtmAuthService;
 import com.finsync.bankingsystem.gateway.atm.service.AtmTransactionService;
 
@@ -33,30 +33,30 @@ public class AtmTransactionServiceRefactorTest {
     @Mock
     private CardRepository cardRepository;
     @Mock
-    private StepExecutor<Void, Void> internalWithdrawalExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> internalWithdrawalExecutor;
     @Mock
-    private StepExecutor<Void, Void> externalWithdrawalExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> externalWithdrawalExecutor;
     @Mock
-    private StepExecutor<Void, Void> internalDepositExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> internalDepositExecutor;
     @Mock
-    private StepExecutor<Void, Void> externalDepositExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> externalDepositExecutor;
     @Mock
-    private StepExecutor<Void, Void> internalTransferExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> internalTransferExecutor;
     @Mock
-    private StepExecutor<Void, Void> externalTransferExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> externalTransferExecutor;
     @Mock
-    private StepExecutor<Void, Void> internalPinChangeExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> internalPinChangeExecutor;
     @Mock
-    private StepExecutor<Void, Void> externalPinChangeExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> externalPinChangeExecutor;
     @Mock
-    private StepExecutor<Void, Void> internalBalanceExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> internalBalanceExecutor;
     @Mock
-    private StepExecutor<Void, Void> externalBalanceExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> externalBalanceExecutor;
 
     @Mock
-    private StepExecutor<Void, Void> internalMiniStatementExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> internalMiniStatementExecutor;
     @Mock
-    private StepExecutor<Void, Void> externalMiniStatementExecutor;
+    private StepExecutor<Void, Void, AtmExecutionContext> externalMiniStatementExecutor;
 
     @Mock
     private AtmRepository atmRepository;
@@ -118,14 +118,14 @@ public class AtmTransactionServiceRefactorTest {
         when(cardRepository.findByCardNumber(cardNumber)).thenReturn(Optional.of(card));
 
         // Executor Mock Behavior
-        when(internalWithdrawalExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(internalWithdrawalExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             // Simulate steps putting data
             TransactionResponseDto txnResp = new TransactionResponseDto();
             txnResp.setTransactionId("TXN-INT-1");
             txnResp.setSenderBalanceAfter(new BigDecimal("5000.00"));
 
-            ctx.putData("transactionResponse", txnResp);
+            ctx.store("transactionResponse", txnResp);
             return Result.success(null);
         });
 
@@ -137,7 +137,7 @@ public class AtmTransactionServiceRefactorTest {
         assertThat(response.getTransactionId()).isEqualTo("TXN-INT-1");
         assertThat(response.getBalanceAfter()).isEqualByComparingTo("5000.00");
 
-        verify(internalWithdrawalExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(internalWithdrawalExecutor).execute(eq(null), any(AtmExecutionContext.class));
         verify(externalWithdrawalExecutor, never()).execute(any(), any());
     }
 
@@ -165,11 +165,11 @@ public class AtmTransactionServiceRefactorTest {
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, pin)).thenReturn(session);
 
         // Executor Mock Behavior
-        when(externalWithdrawalExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(externalWithdrawalExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             // Simulate steps putting data
-            ctx.putData("networkTxnId", "NET-TXN-99");
-            ctx.putData("balanceAfter", new BigDecimal("100.00"));
+            ctx.store("networkTxnId", "NET-TXN-99");
+            ctx.store("balanceAfter", new BigDecimal("100.00"));
 
             return Result.success(null);
         });
@@ -182,7 +182,7 @@ public class AtmTransactionServiceRefactorTest {
         assertThat(response.getTransactionId()).isEqualTo("NET-TXN-99");
         assertThat(response.getBalanceAfter()).isEqualByComparingTo("100.00");
 
-        verify(externalWithdrawalExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(externalWithdrawalExecutor).execute(eq(null), any(AtmExecutionContext.class));
         verify(internalWithdrawalExecutor, never()).execute(any(), any());
     }
 
@@ -215,15 +215,15 @@ public class AtmTransactionServiceRefactorTest {
         when(cardRepository.findByCardNumber(cardNumber)).thenReturn(Optional.of(card));
 
         // Executor Mock Behavior
-        when(internalDepositExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(internalDepositExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             // Simulate steps putting data
             TransactionResponseDto txnResp = new TransactionResponseDto();
             txnResp.setTransactionId("TXN-DEP-INT-1");
             txnResp.setReceiverBalanceAfter(new BigDecimal("6000.00"));
 
-            ctx.putData("transactionResponse", txnResp);
-            ctx.putData("balanceAfter", new BigDecimal("6000.00"));
+            ctx.store("transactionResponse", txnResp);
+            ctx.store("balanceAfter", new BigDecimal("6000.00"));
             return Result.success(null);
         });
 
@@ -236,7 +236,7 @@ public class AtmTransactionServiceRefactorTest {
         assertThat(response.getTransactionId()).isEqualTo("TXN-DEP-INT-1");
         assertThat(response.getBalanceAfter()).isEqualByComparingTo("6000.00");
 
-        verify(internalDepositExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(internalDepositExecutor).execute(eq(null), any(AtmExecutionContext.class));
         verify(externalDepositExecutor, never()).execute(any(), any());
     }
 
@@ -264,11 +264,11 @@ public class AtmTransactionServiceRefactorTest {
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, pin)).thenReturn(session);
 
         // Executor Mock Behavior
-        when(externalDepositExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(externalDepositExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             // Simulate steps putting data
-            ctx.putData("networkTxnId", "NET-DEP-99");
-            ctx.putData("balanceAfter", new BigDecimal("500.00"));
+            ctx.store("networkTxnId", "NET-DEP-99");
+            ctx.store("balanceAfter", new BigDecimal("500.00"));
 
             return Result.success(null);
         });
@@ -282,7 +282,7 @@ public class AtmTransactionServiceRefactorTest {
         assertThat(response.getTransactionId()).isEqualTo("NET-DEP-99");
         assertThat(response.getBalanceAfter()).isEqualByComparingTo("500.00");
 
-        verify(externalDepositExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(externalDepositExecutor).execute(eq(null), any(AtmExecutionContext.class));
         verify(internalDepositExecutor, never()).execute(any(), any());
     }
 
@@ -317,15 +317,15 @@ public class AtmTransactionServiceRefactorTest {
         when(cardRepository.findByCardNumber(cardNumber)).thenReturn(Optional.of(card));
 
         // Executor Mock Behavior
-        when(internalTransferExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(internalTransferExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             TransactionResponseDto txnResp = new TransactionResponseDto();
             txnResp.setTransactionId("TXN-TRF-INT-1");
             txnResp.setSenderBalanceAfter(new BigDecimal("4500.00"));
             txnResp.setTransactionStatus(
                     com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
 
-            ctx.putData("transactionResponse", txnResp);
+            ctx.store("transactionResponse", txnResp);
             return Result.success(null);
         });
 
@@ -340,7 +340,7 @@ public class AtmTransactionServiceRefactorTest {
         assertThat(response.getBalanceAfter()).isEqualByComparingTo("4500.00");
         assertThat(response.getMessage()).isEqualTo("Transfer Successful");
 
-        verify(internalTransferExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(internalTransferExecutor).execute(eq(null), any(AtmExecutionContext.class));
         verify(externalTransferExecutor, never()).execute(any(), any());
     }
 
@@ -370,15 +370,15 @@ public class AtmTransactionServiceRefactorTest {
         when(atmAuthService.validateSessionWithPin(sessionToken, atmId, pin)).thenReturn(session);
 
         // Executor Mock Behavior
-        when(externalTransferExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(externalTransferExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             TransactionResponseDto txnResp = new TransactionResponseDto();
             txnResp.setTransactionId("TXN-TRF-EXT-1");
             txnResp.setSenderBalanceAfter(null); // External might not return balance
             txnResp.setTransactionStatus(
                     com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
 
-            ctx.putData("transactionResponse", txnResp);
+            ctx.store("transactionResponse", txnResp);
             return Result.success(null);
         });
 
@@ -391,7 +391,7 @@ public class AtmTransactionServiceRefactorTest {
                 .isEqualTo(com.finsync.bankingsystem.gateway.domain.entity.Transaction.TransactionStatus.APPROVED);
         assertThat(response.getTransactionId()).isEqualTo("TXN-TRF-EXT-1");
 
-        verify(externalTransferExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(externalTransferExecutor).execute(eq(null), any(AtmExecutionContext.class));
         verify(internalTransferExecutor, never()).execute(any(), any());
     }
 
@@ -402,11 +402,11 @@ public class AtmTransactionServiceRefactorTest {
         mockSession.setIsExternalCard(false);
 
         when(atmAuthService.validateSessionWithPin(anyString(), anyString(), anyString())).thenReturn(mockSession);
-        when(internalPinChangeExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
+        when(internalPinChangeExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
             com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto resp = new com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto(
                     "SUCCESS", "PIN changed successfully");
-            ctx.putData("pinChangeResponse", resp);
+            ctx.store("pinChangeResponse", resp);
             return Result.success(null);
         });
 
@@ -421,7 +421,7 @@ public class AtmTransactionServiceRefactorTest {
 
         assertThat(response).isNotNull();
         assertThat(response.status()).isEqualTo("SUCCESS");
-        verify(internalPinChangeExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(internalPinChangeExecutor).execute(eq(null), any(AtmExecutionContext.class));
     }
 
     @Test
@@ -433,7 +433,7 @@ public class AtmTransactionServiceRefactorTest {
         when(atmAuthService.validateSessionWithPin(anyString(), anyString(), anyString())).thenReturn(mockSession);
 
         RuntimeException ex = new RuntimeException("External PIN change not yet supported");
-        when(externalPinChangeExecutor.execute(any(), any(StepExecutorContext.class))).thenReturn(Result.failure(ex));
+        when(externalPinChangeExecutor.execute(any(), any(AtmExecutionContext.class))).thenReturn(Result.failure(ex));
 
         com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto request = new com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeRequestDto();
         request.setSessionToken("valid-token-ext");
@@ -445,7 +445,7 @@ public class AtmTransactionServiceRefactorTest {
             atmTransactionService.changePIN(request);
         });
 
-        verify(externalPinChangeExecutor).execute(eq(null), any(StepExecutorContext.class));
+        verify(externalPinChangeExecutor).execute(eq(null), any(AtmExecutionContext.class));
     }
 
     @Test
@@ -467,9 +467,9 @@ public class AtmTransactionServiceRefactorTest {
                 null, null, java.math.BigDecimal.valueOf(1000), null, null, null);
 
         // Mock executor: it should populate the response in the context
-        when(internalBalanceExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(invocation -> {
-            StepExecutorContext ctx = invocation.getArgument(1);
-            ctx.putData("balanceResponse", expectedResponse);
+        when(internalBalanceExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(invocation -> {
+            AtmExecutionContext ctx = invocation.getArgument(1);
+            ctx.store("balanceResponse", expectedResponse);
             return Result.success(null);
         });
 
@@ -480,8 +480,8 @@ public class AtmTransactionServiceRefactorTest {
         // Assert
         assertThat(response).isNotNull();
         assertThat(response.balance()).isEqualTo(java.math.BigDecimal.valueOf(1000));
-        verify(internalBalanceExecutor).execute(any(), any(StepExecutorContext.class));
-        verify(externalBalanceExecutor, never()).execute(any(), any(StepExecutorContext.class));
+        verify(internalBalanceExecutor).execute(any(), any(AtmExecutionContext.class));
+        verify(externalBalanceExecutor, never()).execute(any(), any(AtmExecutionContext.class));
     }
 
     @Test
@@ -503,9 +503,9 @@ public class AtmTransactionServiceRefactorTest {
                 null, null, java.math.BigDecimal.valueOf(2000), null, null, null);
 
         // Mock executor
-        when(externalBalanceExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(invocation -> {
-            StepExecutorContext ctx = invocation.getArgument(1);
-            ctx.putData("balanceResponse", expectedResponse);
+        when(externalBalanceExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(invocation -> {
+            AtmExecutionContext ctx = invocation.getArgument(1);
+            ctx.store("balanceResponse", expectedResponse);
             return Result.success(null);
         });
 
@@ -516,8 +516,8 @@ public class AtmTransactionServiceRefactorTest {
         // Assert
         assertThat(response).isNotNull();
         assertThat(response.balance()).isEqualTo(java.math.BigDecimal.valueOf(2000));
-        verify(externalBalanceExecutor).execute(any(), any(StepExecutorContext.class));
-        verify(internalBalanceExecutor, never()).execute(any(), any(StepExecutorContext.class));
+        verify(externalBalanceExecutor).execute(any(), any(AtmExecutionContext.class));
+        verify(internalBalanceExecutor, never()).execute(any(), any(AtmExecutionContext.class));
     }
 
     @Test
@@ -553,10 +553,10 @@ public class AtmTransactionServiceRefactorTest {
                 .transactions(java.util.Collections.emptyList())
                 .build();
 
-        when(internalMiniStatementExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
-            assertThat((String) ctx.getData("accountId")).isEqualTo(accountId);
-            ctx.putData("miniStatementResponse", expectedResponse);
+        when(internalMiniStatementExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
+            assertThat((String) ctx.get("accountId")).isEqualTo(accountId);
+            ctx.store("miniStatementResponse", expectedResponse);
             return Result.success(null);
         });
 
@@ -566,7 +566,7 @@ public class AtmTransactionServiceRefactorTest {
 
         // Assert
         assertThat(response.isSuccess()).isTrue();
-        verify(internalMiniStatementExecutor).execute(any(), any(StepExecutorContext.class));
+        verify(internalMiniStatementExecutor).execute(any(), any(AtmExecutionContext.class));
         verify(externalMiniStatementExecutor, never()).execute(any(), any());
     }
 
@@ -600,9 +600,9 @@ public class AtmTransactionServiceRefactorTest {
                 .transactions(java.util.Collections.emptyList())
                 .build();
 
-        when(externalMiniStatementExecutor.execute(any(), any(StepExecutorContext.class))).thenAnswer(inv -> {
-            StepExecutorContext ctx = inv.getArgument(1);
-            ctx.putData("miniStatementResponse", expectedResponse);
+        when(externalMiniStatementExecutor.execute(any(), any(AtmExecutionContext.class))).thenAnswer(inv -> {
+            AtmExecutionContext ctx = inv.getArgument(1);
+            ctx.store("miniStatementResponse", expectedResponse);
             return Result.success(null);
         });
 
@@ -612,7 +612,7 @@ public class AtmTransactionServiceRefactorTest {
 
         // Assert
         assertThat(response.isSuccess()).isTrue();
-        verify(externalMiniStatementExecutor).execute(any(), any(StepExecutorContext.class));
+        verify(externalMiniStatementExecutor).execute(any(), any(AtmExecutionContext.class));
         verify(internalMiniStatementExecutor, never()).execute(any(), any());
     }
 }

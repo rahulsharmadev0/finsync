@@ -7,10 +7,10 @@ import com.finsync.bankingsystem.gateway.domain.entity.Transaction.ChannelType;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient.CardNetworkException;
 import org.slf4j.Logger;
@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Component
-public class ExternalDepositStep implements Step<StepExecutorContext, TransactionResponseDto> {
+public class ExternalDepositStep implements Step<AtmExecutionContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(ExternalDepositStep.class);
     private final CardNetworkClient cardNetworkClient;
@@ -34,11 +34,11 @@ public class ExternalDepositStep implements Step<StepExecutorContext, Transactio
     }
 
     @Override
-    public Result<TransactionResponseDto> execute(StepExecutorContext ctx) {
-        String cardNumber = ctx.getData("cardNumber");
-        String encryptedPin = ctx.getData("encryptedPin");
-        BigDecimal amount = ctx.getData("amount");
-        String atmId = ctx.atmId();
+    public Result<TransactionResponseDto> execute(AtmExecutionContext ctx) {
+        String cardNumber = ctx.get("cardNumber");
+        String encryptedPin = ctx.get("encryptedPin");
+        BigDecimal amount = ctx.get("amount");
+        String atmId = ctx.getAtmId();
 
         // 1. Create PENDING audit entry
         // 1. Create PENDING audit entry
@@ -56,7 +56,7 @@ public class ExternalDepositStep implements Step<StepExecutorContext, Transactio
         pendingAudit = transactionRepository.save(pendingAudit);
         pendingAudit.markPersisted();
 
-        ctx.putData("auditTxnId", transactionId);
+        ctx.store("auditTxnId", transactionId);
         try {
             String requestId = UUID.randomUUID().toString();
             // 2. Call Card Network
@@ -85,8 +85,8 @@ public class ExternalDepositStep implements Step<StepExecutorContext, Transactio
             pendingAudit.setUpdatedAt(LocalDateTime.now());
             pendingAudit = transactionRepository.save(pendingAudit);
 
-            ctx.putData("networkTxnId", networkResponse.getTransactionId());
-            ctx.putData("balanceAfter", BigDecimal.valueOf(networkResponse.getBalance().getValue()));
+            ctx.store("networkTxnId", networkResponse.getTransactionId());
+            ctx.store("balanceAfter", BigDecimal.valueOf(networkResponse.getBalance().getValue()));
 
             return Result.success(TransactionResponseDto.fromEntity(pendingAudit));
         } catch (CardNetworkException e) {
@@ -101,8 +101,8 @@ public class ExternalDepositStep implements Step<StepExecutorContext, Transactio
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
-        String transactionId = ctx.getData("auditTxnId");
+    public Result<Void> compensate(AtmExecutionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
+        String transactionId = ctx.get("auditTxnId");
         if (transactionId != null) {
             // Update audit to FAILED if not already
             transactionRepository.findById(transactionId).ifPresent(txn -> {

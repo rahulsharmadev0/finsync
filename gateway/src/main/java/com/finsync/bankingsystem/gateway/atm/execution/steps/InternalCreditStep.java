@@ -5,10 +5,10 @@ import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountJdbcRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -22,7 +22,7 @@ import java.math.BigDecimal;
  * but the recipient is Internal (handled by this step).
  */
 @Component
-public class InternalCreditStep implements Step<StepExecutorContext, Void> {
+public class InternalCreditStep implements Step<AtmExecutionContext, Void> {
 
     private static final Logger log = LoggerFactory.getLogger(InternalCreditStep.class);
     private final AccountRepository accountRepository;
@@ -38,11 +38,11 @@ public class InternalCreditStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String recipientAccountNumber = (String) ctx.getData("recipientAccountNumber");
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
-        String atmId = ctx.atmId();
-        String networkTxnId = (String) ctx.getData("networkTxnId"); // Ref from network
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String recipientAccountNumber = (String) ctx.get("recipientAccountNumber");
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
+        String atmId = ctx.getAtmId();
+        String networkTxnId = (String) ctx.get("networkTxnId"); // Ref from network
 
         // Skip if no recipient account (means it's purely external or not Case C)
         // Or if logic in service didn't detect it.
@@ -96,7 +96,7 @@ public class InternalCreditStep implements Step<StepExecutorContext, Void> {
 
             transactionRepository.save(transaction);
 
-            ctx.putData("internalCreditTxnId", transaction.getTransactionId());
+            ctx.store("internalCreditTxnId", transaction.getTransactionId());
 
             return Result.success(null);
 
@@ -107,7 +107,7 @@ public class InternalCreditStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
         // Reverse credit?
         // If this step succeeded but a later step failed.
         // Currently no later steps in this pipeline that would cause rollback of a
@@ -117,8 +117,8 @@ public class InternalCreditStep implements Step<StepExecutorContext, Void> {
         // Sending email failure shouldn't reverse money.
 
         // Implementing basic reversal logic
-        String recipientAccountNumber = (String) ctx.getData("recipientAccountNumber");
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
+        String recipientAccountNumber = (String) ctx.get("recipientAccountNumber");
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
 
         if (recipientAccountNumber != null) {
             try {

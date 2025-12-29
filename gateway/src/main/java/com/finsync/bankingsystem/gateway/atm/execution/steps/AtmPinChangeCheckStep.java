@@ -2,26 +2,26 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmPinChangeCheckStep implements Step<StepExecutorContext, Void> {
+public class AtmPinChangeCheckStep implements Step<AtmExecutionContext, Void> {
 
     private final AtmRepository atmRepository;
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
-        String atmId = context.atmId();
+    public Result<Void> execute(AtmExecutionContext context) {
+        String atmId = context.getAtmId();
 
         Atm atm = atmRepository.findById(atmId)
                 .orElseThrow(() -> AtmException.ATM_NOT_FOUND.toException());
@@ -42,7 +42,7 @@ public class AtmPinChangeCheckStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext context, Void outcome, FailureDetail failure) {
         // Read-only step, no compensation needed
         return Result.success(null);
     }

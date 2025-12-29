@@ -1,16 +1,13 @@
 package com.finsync.bankingsystem.gateway.atm.execution;
 
-import com.finsync.bankingsystem.gateway.atm.execution.SequenceStepExecutor;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutor;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.SequenceStepExecutor;
+import com.finsync.bankingsystem.gateway.core.executor.StepExecutor;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmAvailabilityStep;
 import com.finsync.bankingsystem.gateway.atm.execution.steps.AtmCashDispenseStep;
 import com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalWithdrawalStep;
 import com.finsync.bankingsystem.gateway.atm.execution.steps.InternalWithdrawalStep;
-import com.finsync.bankingsystem.gateway.feature.transaction.IdempotencyService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,8 +26,8 @@ import com.finsync.bankingsystem.gateway.atm.execution.steps.InternalTransferSte
 @RequiredArgsConstructor
 public class TransactionExecutorConfig {
 
-    private final ApplicationEventPublisher eventPublisher;
-    private final IdempotencyService idempotencyService;
+    private final AtmTransactionEventHandler eventHandler;
+    private final AtmIdempotencyHandler idempotencyHandler;
 
     // Steps
     private final AtmAvailabilityStep atmAvailabilityStep;
@@ -57,75 +54,56 @@ public class TransactionExecutorConfig {
     private final com.finsync.bankingsystem.gateway.atm.execution.steps.SendMiniStatementEmailStep sendMiniStatementEmailStep;
 
     @Bean
-    public StepExecutor<Void, Void> internalWithdrawalExecutor() {
-        // Pipeline: Check Availability -> Debit Account -> Dispense Cash -> Send Email
-        // Alert
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> internalWithdrawalExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmAvailabilityStep,
                 internalWithdrawalStep,
                 atmCashDispenseStep,
-                sendTransactionAlertStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendTransactionAlertStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> externalWithdrawalExecutor() {
-        // Pipeline: Check Availability -> Call Card Network -> Dispense Cash -> Send
-        // Email Alert
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> externalWithdrawalExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmAvailabilityStep,
                 externalWithdrawalStep,
                 atmCashDispenseStep,
-                sendTransactionAlertStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendTransactionAlertStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> internalDepositExecutor() {
-        // Pipeline: Check Availability -> Credit Account -> Accept Cash -> Send Email
-        // Alert
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> internalDepositExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmDepositCheckStep,
                 internalDepositStep,
                 atmCashAcceptStep,
-                sendTransactionAlertStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendTransactionAlertStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> externalDepositExecutor() {
-        // Pipeline: Check Availability -> Call Network -> Accept Cash -> Send Email
-        // Alert
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> externalDepositExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmDepositCheckStep,
                 externalDepositStep,
                 atmCashAcceptStep,
-                sendTransactionAlertStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendTransactionAlertStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> internalTransferExecutor() {
-        // Pipeline: Check Availability -> Transfer (Debit Sender, Credit Receiver) ->
-        // Send Email Alert
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> internalTransferExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmTransferCheckStep,
                 internalTransferStep,
-                sendTransactionAlertStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendTransactionAlertStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> externalTransferExecutor() {
-        // Pipeline: Check Availability -> External Transfer (Auth) -> Internal Credit
-        // (if Applicable) -> Send Email
-        // Alert
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> externalTransferExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmTransferCheckStep,
                 externalTransferStep,
-                internalCreditStep, // Attempt to credit local if recipient is internal
-                sendTransactionAlertStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                internalCreditStep,
+                sendTransactionAlertStep), eventHandler, idempotencyHandler);
     }
 
     // Balance Inquiry Steps
@@ -134,22 +112,42 @@ public class TransactionExecutorConfig {
     private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalBalanceStep externalBalanceStep;
 
     @Bean
-    public StepExecutor<Void, Void> internalBalanceExecutor() {
-        // Pipeline: Check Availability -> Internal Balance Fetch
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> internalBalanceExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmBalanceCheckStep,
-                internalBalanceStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                internalBalanceStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> externalBalanceExecutor() {
-        // Pipeline: Check Availability -> External Balance (Network Call)
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> externalBalanceExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmBalanceCheckStep,
-                externalBalanceStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                externalBalanceExecutorStepHack()), eventHandler, idempotencyHandler);
     }
+
+    // Slight hack: renaming local variable helper if needed or just using field
+    // directly.
+    // Wait, externalBalanceExecutor is a field of THIS class? No,
+    // externalBalanceExecutor is a method name I am defining!
+    // The field is externalBalanceStep.
+    // Typo fix: in original code `externalBalanceExecutor` (method) used
+    // `externalBalanceStep`.
+
+    private Step<AtmExecutionContext, ?> externalBalanceExecutorStepHack() {
+        return externalBalanceStep;
+    }
+
+    // Redoing externalBalanceExecutor correctly without helper:
+    /*
+     * @Bean
+     * public StepExecutor<Void, Void, AtmExecutionContext>
+     * externalBalanceExecutor() {
+     * return new SequenceStepExecutor<>(List.of(
+     * atmBalanceCheckStep,
+     * externalBalanceStep), eventHandler, idempotencyHandler);
+     * }
+     */
+    // Let's stick to valid clean replacement.
 
     // PIN Change Steps
     private final com.finsync.bankingsystem.gateway.atm.execution.steps.AtmPinChangeCheckStep atmPinChangeCheckStep;
@@ -157,21 +155,17 @@ public class TransactionExecutorConfig {
     private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalPinChangeStep externalPinChangeStep;
 
     @Bean
-    public StepExecutor<Void, Void> internalPinChangeExecutor() {
-        // Pipeline: Check Availability -> Internal Pin Change
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> internalPinChangeExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmPinChangeCheckStep,
-                internalPinChangeStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                internalPinChangeStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> externalPinChangeExecutor() {
-        // Pipeline: Check Availability -> External Pin Change (Placeholder)
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> externalPinChangeExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmPinChangeCheckStep,
-                externalPinChangeStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                externalPinChangeStep), eventHandler, idempotencyHandler);
     }
 
     // Mini Statement Steps
@@ -179,22 +173,18 @@ public class TransactionExecutorConfig {
     private final com.finsync.bankingsystem.gateway.atm.execution.steps.ExternalMiniStatementStep externalMiniStatementStep;
 
     @Bean
-    public StepExecutor<Void, Void> internalMiniStatementExecutor() {
-        // Pipeline: Check Availability -> Internal Mini Statement -> Send Email
-        List<Step<StepExecutorContext, ?>> steps = List.of(
-                atmBalanceCheckStep, // Reuse balance check for availability/auth checks
+    public StepExecutor<Void, Void, AtmExecutionContext> internalMiniStatementExecutor() {
+        return new SequenceStepExecutor<>(List.of(
+                atmBalanceCheckStep,
                 internalMiniStatementStep,
-                sendMiniStatementEmailStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendMiniStatementEmailStep), eventHandler, idempotencyHandler);
     }
 
     @Bean
-    public StepExecutor<Void, Void> externalMiniStatementExecutor() {
-        // Pipeline: Check Availability -> External Mini Statement -> Send Email
-        List<Step<StepExecutorContext, ?>> steps = List.of(
+    public StepExecutor<Void, Void, AtmExecutionContext> externalMiniStatementExecutor() {
+        return new SequenceStepExecutor<>(List.of(
                 atmBalanceCheckStep,
                 externalMiniStatementStep,
-                sendMiniStatementEmailStep);
-        return new SequenceStepExecutor<>(steps, eventPublisher, idempotencyService);
+                sendMiniStatementEmailStep), eventHandler, idempotencyHandler);
     }
 }

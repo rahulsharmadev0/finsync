@@ -4,9 +4,9 @@ import com.finsync.bankingsystem.cardnetwork.grpc.TransactionResponse;
 import com.finsync.bankingsystem.cardnetwork.grpc.TransactionStatus;
 import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import lombok.RequiredArgsConstructor;
@@ -17,22 +17,22 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalWithdrawalStep implements Step<StepExecutorContext, Void> {
+public class ExternalWithdrawalStep implements Step<AtmExecutionContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
     private final TransactionRepository transactionRepository;
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String cardNumber = (String) ctx.getData("cardNumber");
-        String encryptedPin = (String) ctx.getData("encryptedPin");
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
-        String atmId = ctx.atmId();
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String cardNumber = (String) ctx.get("cardNumber");
+        String encryptedPin = (String) ctx.get("encryptedPin");
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
+        String atmId = ctx.getAtmId();
 
         log.info("Executing External Withdrawal via Card Network: card=****{}",
                 cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
@@ -41,7 +41,7 @@ public class ExternalWithdrawalStep implements Step<StepExecutorContext, Void> {
         String transactionId = Transaction.generateTransactionId(Transaction.ChannelType.ATM);
 
         // Store for potential compensation usage
-        ctx.putData("externalAuditTxnId", transactionId);
+        ctx.store("externalAuditTxnId", transactionId);
 
         Transaction pendingAudit = Transaction.builderForChannel(Transaction.ChannelType.ATM)
                 .transactionId(transactionId)
@@ -89,8 +89,8 @@ public class ExternalWithdrawalStep implements Step<StepExecutorContext, Void> {
             // Construct a minimal response object or put data in context
             // For consistency with Internal step, we can create a mock
             // TransactionResponseDto or just putting raw data
-            ctx.putData("networkTxnId", networkResponse.getTransactionId());
-            ctx.putData("balanceAfter", balanceAfter);
+            ctx.store("networkTxnId", networkResponse.getTransactionId());
+            ctx.store("balanceAfter", balanceAfter);
 
             return Result.success(null);
 
@@ -109,8 +109,8 @@ public class ExternalWithdrawalStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
-        String transactionId = (String) ctx.getData("externalAuditTxnId");
+    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
+        String transactionId = (String) ctx.get("externalAuditTxnId");
 
         log.error(
                 "CRITICAL: External Withdrawal succeeded but subsequent step failed. Manual Reconciliation Required for Txn: {}",

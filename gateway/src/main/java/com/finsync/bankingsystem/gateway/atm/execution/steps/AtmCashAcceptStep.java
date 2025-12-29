@@ -3,19 +3,19 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Component
-public class AtmCashAcceptStep implements Step<StepExecutorContext, Void> {
+public class AtmCashAcceptStep implements Step<AtmExecutionContext, Void> {
 
     private static final Logger log = LoggerFactory.getLogger(AtmCashAcceptStep.class);
     private final AtmRepository atmRepository;
@@ -25,13 +25,13 @@ public class AtmCashAcceptStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String atmId = ctx.atmId();
-        BigDecimal amount = ctx.getData("amount");
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String atmId = ctx.getAtmId();
+        BigDecimal amount = ctx.get("amount");
 
         // Ideally ATM entity is already in context from Check step, but robust to
         // refetch
-        Atm atm = (Atm) ctx.getData("atm");
+        Atm atm = (Atm) ctx.get("atm");
         if (atm == null) {
             atm = atmRepository.findById(atmId)
                     .orElseThrow(() -> AtmException.ATM_NOT_FOUND.toException());
@@ -49,9 +49,9 @@ public class AtmCashAcceptStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
-        String atmId = ctx.atmId();
-        BigDecimal amount = ctx.getData("amount");
+    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
+        String atmId = ctx.getAtmId();
+        BigDecimal amount = ctx.get("amount");
 
         try {
             Atm atm = atmRepository.findById(atmId).orElse(null);

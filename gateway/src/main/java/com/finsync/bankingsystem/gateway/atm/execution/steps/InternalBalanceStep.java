@@ -4,9 +4,9 @@ import com.finsync.bankingsystem.gateway.domain.entity.Account;
 import com.finsync.bankingsystem.gateway.domain.entity.Card;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto;
 import com.finsync.bankingsystem.gateway.feature.account.AccountException;
 import com.finsync.bankingsystem.gateway.feature.card.CardException;
@@ -16,19 +16,19 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalBalanceStep implements Step<StepExecutorContext, Void> {
+public class InternalBalanceStep implements Step<AtmExecutionContext, Void> {
 
     private final AccountRepository accountRepository;
     private final CardRepository cardRepository;
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
-        String cardNumber = (String) context.getData("cardNumber");
+    public Result<Void> execute(AtmExecutionContext context) {
+        String cardNumber = (String) context.get("cardNumber");
 
         if (cardNumber == null) {
             throw new RuntimeException("Card number not found in context");
@@ -52,7 +52,7 @@ public class InternalBalanceStep implements Step<StepExecutorContext, Void> {
                 availableBalance,
                 account.getCurrency());
 
-        context.putData("balanceResponse", response);
+        context.store("balanceResponse", response);
 
         log.info("Internal Balance Inquiry successful for card: ****{}",
                 cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
@@ -61,7 +61,7 @@ public class InternalBalanceStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext context, Void outcome, FailureDetail failure) {
         // Read-only step
         return Result.success(null);
     }

@@ -26,6 +26,39 @@ public class MiniStatementDto {
         private boolean success;
         private String message;
         private List<TransactionItemDto> transactions;
+
+        public boolean isSuccess() {
+            return success;
+        }
+
+        // Add other getters/setters if needed, but isSuccess was the specific error.
+        public String getRequestId() {
+            return requestId;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+
+        public List<TransactionItemDto> getTransactions() {
+            return transactions;
+        }
+
+        public void setRequestId(String requestId) {
+            this.requestId = requestId;
+        }
+
+        public void setSuccess(boolean success) {
+            this.success = success;
+        }
+
+        public void setMessage(String message) {
+            this.message = message;
+        }
+
+        public void setTransactions(List<TransactionItemDto> transactions) {
+            this.transactions = transactions;
+        }
     }
 
     @Data

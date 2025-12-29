@@ -1,4 +1,4 @@
-package com.finsync.bankingsystem.gateway.atm.execution;
+package com.finsync.bankingsystem.gateway.core.executor;
 
 public class FailureDetail {
     private final String code;

@@ -1,8 +1,8 @@
 package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.domain.entity.Account;
 import com.finsync.bankingsystem.gateway.domain.entity.Card;
 import com.finsync.bankingsystem.gateway.domain.entity.Customer;
@@ -10,6 +10,7 @@ import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CustomerRepository;
 import com.finsync.bankingsystem.gateway.integration.mail.MailClient;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -33,7 +34,9 @@ import java.time.format.DateTimeFormatter;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SendTransactionAlertStep implements Step<StepExecutorContext, Void> {
+public class SendTransactionAlertStep implements Step<AtmExecutionContext, Void> {
+
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SendTransactionAlertStep.class);
 
     private final MailClient mailClient;
     private final AccountRepository accountRepository;
@@ -43,7 +46,7 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd-MMM-yyyy");
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
+    public Result<Void> execute(AtmExecutionContext context) {
         // Email sending is async and should not block transaction response
         sendTransactionAlertAsync(context);
         return Result.success(null);
@@ -54,27 +57,27 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
      * Failures are logged but do not propagate to caller.
      */
     @Async
-    protected void sendTransactionAlertAsync(StepExecutorContext context) {
+    protected void sendTransactionAlertAsync(AtmExecutionContext context) {
         try {
             String email = fetchUserEmail(context);
             if (email == null || email.isBlank()) {
-                log.debug("No email found for txn: {}, skipping alert", context.txnId());
+                log.debug("No email found for txn: {}, skipping alert", context.getExecutionId());
                 return;
             }
 
             String transactionType = determineTransactionType(context);
             String action = determineAction(context);
 
-            BigDecimal amount = context.getData("amount");
+            BigDecimal amount = context.get("amount");
             // Validation: Some transactions might not have amount (e.g. non-monetary,
             // though this step implies alert)
             if (amount == null)
                 return;
 
-            BigDecimal balance = context.getData("updatedBalance"); // Might be null for some flows
+            BigDecimal balance = context.get("updatedBalance"); // Might be null for some flows
             String balanceStr = (balance != null) ? balance + " INR" : "Available";
 
-            String accountNumber = context.getData("accountNumber");
+            String accountNumber = context.get("accountNumber");
             if (accountNumber == null)
                 accountNumber = fetchAccountNumber(context);
 
@@ -98,12 +101,12 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
             log.info("Transaction alert email sent successfully: account={}", accountLast4);
 
         } catch (Exception e) {
-            log.error("Failed to send transaction alert email for txn: {}", context.txnId(), e);
+            log.error("Failed to send transaction alert email for txn: {}", context.getExecutionId(), e);
         }
     }
 
-    private String fetchUserEmail(StepExecutorContext context) {
-        String email = context.getData("userEmail");
+    private String fetchUserEmail(AtmExecutionContext context) {
+        String email = context.get("userEmail");
         if (email != null)
             return email;
 
@@ -116,13 +119,13 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
         return null;
     }
 
-    private Account fetchAccountEntity(StepExecutorContext context) {
-        String accountId = context.getData("accountId");
+    private Account fetchAccountEntity(AtmExecutionContext context) {
+        String accountId = context.get("accountId");
         if (accountId != null) {
             return accountRepository.findById(accountId).orElse(null);
         }
 
-        String cardNumber = context.getData("cardNumber");
+        String cardNumber = context.get("cardNumber");
         if (cardNumber != null) {
             Card card = cardRepository.findByCardNumber(cardNumber).orElse(null);
             if (card != null) {
@@ -132,15 +135,15 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
         return null;
     }
 
-    private String fetchAccountNumber(StepExecutorContext context) {
+    private String fetchAccountNumber(AtmExecutionContext context) {
         Account account = fetchAccountEntity(context);
         if (account != null)
             return account.getAccountNumber();
         return "****";
     }
 
-    private String determineTransactionType(StepExecutorContext context) {
-        String txnType = context.getData("transactionType");
+    private String determineTransactionType(AtmExecutionContext context) {
+        String txnType = context.get("transactionType");
         if (txnType == null)
             return "TRANSACTION";
         return switch (txnType.toUpperCase()) {
@@ -151,8 +154,8 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
         };
     }
 
-    private String determineAction(StepExecutorContext context) {
-        String txnType = context.getData("transactionType");
+    private String determineAction(AtmExecutionContext context) {
+        String txnType = context.get("transactionType");
         if (txnType == null)
             return "processed in";
         return switch (txnType.toUpperCase()) {
@@ -162,12 +165,12 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
         };
     }
 
-    private String buildNarration(StepExecutorContext context) {
-        String atmId = context.atmId();
-        String txnType = context.getData("transactionType");
+    private String buildNarration(AtmExecutionContext context) {
+        String atmId = context.getAtmId();
+        String txnType = context.get("transactionType");
 
         if ("TRANSFER".equalsIgnoreCase(txnType)) {
-            String receiverAccount = context.getData("receiverAccountNumber");
+            String receiverAccount = context.get("receiverAccountNumber");
             return "TO A/C " + (receiverAccount != null ? getAccountLast4(receiverAccount) : "****");
         }
 
@@ -179,5 +182,11 @@ public class SendTransactionAlertStep implements Step<StepExecutorContext, Void>
             return "****";
         }
         return accountNumber.substring(accountNumber.length() - 4);
+    }
+
+    @Override
+    public Result<Void> compensate(AtmExecutionContext context, Void outcome, FailureDetail failure) {
+        // No compensation needed
+        return Result.success(null);
     }
 }

@@ -1,29 +1,29 @@
 package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardService;
 import com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalPinChangeStep implements Step<StepExecutorContext, Void> {
+public class InternalPinChangeStep implements Step<AtmExecutionContext, Void> {
 
     private final CardService cardService;
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
-        String cardNumber = (String) context.getData("cardNumber");
-        String encryptedOldPin = (String) context.getData("encryptedOldPin");
-        String encryptedNewPin = (String) context.getData("encryptedNewPin");
-        String atmId = context.atmId();
+    public Result<Void> execute(AtmExecutionContext context) {
+        String cardNumber = (String) context.get("cardNumber");
+        String encryptedOldPin = (String) context.get("encryptedOldPin");
+        String encryptedNewPin = (String) context.get("encryptedNewPin");
+        String atmId = context.getAtmId();
 
         // Perform the PIN change
         cardService.changePin(cardNumber, encryptedOldPin, encryptedNewPin, atmId);
@@ -31,7 +31,7 @@ public class InternalPinChangeStep implements Step<StepExecutorContext, Void> {
         // Prepare Response
         PinChangeResponseDto response = new PinChangeResponseDto("SUCCESS", "PIN changed successfully");
 
-        context.putData("pinChangeResponse", response);
+        context.store("pinChangeResponse", response);
 
         log.info("Internal PIN change successful for card: ****{}",
                 cardNumber.substring(Math.max(0, cardNumber.length() - 4)));
@@ -39,7 +39,7 @@ public class InternalPinChangeStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext context, Void outcome, FailureDetail failure) {
         // PIN change is tough to compensate automatically without knowing the new PIN
         // or resetting.
         // Usually, manual intervention or user notification.

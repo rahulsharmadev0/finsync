@@ -6,10 +6,10 @@ import com.finsync.bankingsystem.gateway.domain.repository.AccountJdbcRepository
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.asyncmail.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,30 +18,27 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 @Component
-public class InternalTransferStep implements Step<StepExecutorContext, TransactionResponseDto> {
+public class InternalTransferStep implements Step<AtmExecutionContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(InternalTransferStep.class);
     private final AccountRepository accountRepository;
     private final AccountJdbcRepository accountJdbcRepository;
     private final TransactionRepository transactionRepository;
-    private final EmailService emailService;
 
     public InternalTransferStep(AccountRepository accountRepository,
             AccountJdbcRepository accountJdbcRepository,
-            TransactionRepository transactionRepository,
-            EmailService emailService) {
+            TransactionRepository transactionRepository) {
         this.accountRepository = accountRepository;
         this.accountJdbcRepository = accountJdbcRepository;
         this.transactionRepository = transactionRepository;
-        this.emailService = emailService;
     }
 
     @Override
-    public Result<TransactionResponseDto> execute(StepExecutorContext ctx) {
-        String senderAccountId = ctx.getData("accountId");
-        String recipientAccountNumber = ctx.getData("recipientAccountNumber");
-        BigDecimal amount = ctx.getData("amount");
-        String atmId = ctx.atmId();
+    public Result<TransactionResponseDto> execute(AtmExecutionContext ctx) {
+        String senderAccountId = ctx.get("accountId");
+        String recipientAccountNumber = ctx.get("recipientAccountNumber");
+        BigDecimal amount = ctx.get("amount");
+        String atmId = ctx.getAtmId();
 
         try {
             // Validate Recipient
@@ -100,9 +97,9 @@ public class InternalTransferStep implements Step<StepExecutorContext, Transacti
             response.setAmount(amount);
             response.setTransactionStatus(Transaction.TransactionStatus.APPROVED);
 
-            ctx.putData("transactionResponse", response);
-            ctx.putData("transferResult", transferResult);
-            ctx.putData("receiverAccount", receiverAccount);
+            ctx.store("transactionResponse", response);
+            ctx.store("transferResult", transferResult);
+            ctx.store("receiverAccount", receiverAccount);
 
             return Result.success(response);
 
@@ -113,7 +110,7 @@ public class InternalTransferStep implements Step<StepExecutorContext, Transacti
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
         // Reverse transfer?
         // Typically, if this step succeeds, the money is moved.
         // Compensation is only called if a LATER step fails.
@@ -122,9 +119,9 @@ public class InternalTransferStep implements Step<StepExecutorContext, Transacti
         // Implementing basic reversal just in case.
 
         if (outcome != null && outcome.getTransactionId() != null) {
-            String senderId = ctx.getData("accountId");
-            Account receiver = ctx.getData("receiverAccount");
-            BigDecimal amount = ctx.getData("amount");
+            String senderId = ctx.get("accountId");
+            Account receiver = ctx.get("receiverAccount");
+            BigDecimal amount = ctx.get("amount");
 
             if (receiver != null) {
                 log.warn("Compensating Internal Transfer: Reversing funds from {} to {}", receiver.getAccountId(),

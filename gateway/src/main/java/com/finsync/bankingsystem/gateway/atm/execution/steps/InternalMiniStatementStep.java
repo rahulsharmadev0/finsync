@@ -1,9 +1,9 @@
 package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,21 +18,21 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalMiniStatementStep implements Step<StepExecutorContext, Void> {
+public class InternalMiniStatementStep implements Step<AtmExecutionContext, Void> {
 
     private final TransactionRepository transactionRepository;
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
-        log.debug("Executing InternalMiniStatementStep for context: {}", context.txnId());
+    public Result<Void> execute(AtmExecutionContext context) {
+        log.debug("Executing InternalMiniStatementStep for context: {}", context.getExecutionId());
 
         try {
-            String accountId = (String) context.getData("accountId");
+            String accountId = (String) context.get("accountId");
             if (accountId == null) {
                 return Result.failure(new RuntimeException("Account ID not found in context"));
             }
 
-            Integer daysAgo = (Integer) context.getData("daysAgo");
+            Integer daysAgo = (Integer) context.get("daysAgo");
             if (daysAgo == null || daysAgo <= 0) {
                 daysAgo = 30;
             }
@@ -46,13 +46,13 @@ public class InternalMiniStatementStep implements Step<StepExecutorContext, Void
                     .collect(Collectors.toList());
 
             MiniStatementDto.ResponseDto response = MiniStatementDto.ResponseDto.builder()
-                    .requestId(context.txnId())
+                    .requestId(context.getExecutionId())
                     .success(true)
                     .message("Mini Statement Generated")
                     .transactions(items)
                     .build();
 
-            context.putData("miniStatementResponse", response);
+            context.store("miniStatementResponse", response);
             return Result.success(null);
 
         } catch (Exception e) {

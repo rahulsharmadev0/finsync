@@ -1,13 +1,13 @@
 package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
-import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.FailureDetail;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import org.springframework.stereotype.Component;
 
 @Component
-public class ExternalTransferStep implements Step<StepExecutorContext, Void> {
+public class ExternalTransferStep implements Step<AtmExecutionContext, Void> {
 
     private final com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient cardNetworkClient;
     private final com.finsync.bankingsystem.gateway.domain.repository.ExternalAuditEventRepository externalAuditEventRepository;
@@ -26,15 +26,15 @@ public class ExternalTransferStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
+    public Result<Void> execute(AtmExecutionContext ctx) {
         String txnId = ctx.txnId();
         String atmId = ctx.atmId();
-        String cardNumber = (String) ctx.getData("cardNumber");
-        String encryptedPin = (String) ctx.getData("encryptedPin");
-        java.math.BigDecimal amount = (java.math.BigDecimal) ctx.getData("amount");
-        String recipientAccount = (String) ctx.getData("recipientAccountNumber");
+        String cardNumber = (String) ctx.get("cardNumber");
+        String encryptedPin = (String) ctx.get("encryptedPin");
+        java.math.BigDecimal amount = (java.math.BigDecimal) ctx.get("amount");
+        String recipientAccount = (String) ctx.get("recipientAccountNumber");
         com.finsync.bankingsystem.gateway.domain.entity.IfscCode recipientIfsc = (com.finsync.bankingsystem.gateway.domain.entity.IfscCode) ctx
-                .getData("recipientIfsc");
+                .get("recipientIfsc");
         String recipientIfscCode = recipientIfsc != null ? recipientIfsc.getCode() : "";
 
         String externalRefId = "EXT-" + java.util.UUID.randomUUID().toString();
@@ -90,7 +90,7 @@ public class ExternalTransferStep implements Step<StepExecutorContext, Void> {
                 externalAuditEventRepository.save(auditEvent);
 
                 // Populate Context for Response
-                ctx.putData("networkTxnId", response.getRequestId()); // Using RequestID as ref
+                ctx.store("networkTxnId", response.getRequestId()); // Using RequestID as ref
 
                 // Return Success
                 com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto respDto = com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto
@@ -101,7 +101,7 @@ public class ExternalTransferStep implements Step<StepExecutorContext, Void> {
                         .amount(amount)
                         .senderBalanceAfter(null)
                         .build();
-                ctx.putData("transactionResponse", respDto);
+                ctx.store("transactionResponse", respDto);
 
                 return Result.success(null);
             } else {
@@ -123,7 +123,7 @@ public class ExternalTransferStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(AtmExecutionContext ctx, Void outcome, FailureDetail failure) {
         return Result.success(null);
     }
 }

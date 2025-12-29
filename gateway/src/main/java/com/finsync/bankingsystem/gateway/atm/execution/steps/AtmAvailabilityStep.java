@@ -2,9 +2,9 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,14 +15,14 @@ import java.math.BigDecimal;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmAvailabilityStep implements Step<StepExecutorContext, Void> {
+public class AtmAvailabilityStep implements Step<AtmExecutionContext, Void> {
 
     private final AtmRepository atmRepository;
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String atmId = ctx.atmId();
-        BigDecimal amount = (BigDecimal) ctx.getData("amount");
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String atmId = ctx.getAtmId();
+        BigDecimal amount = (BigDecimal) ctx.get("amount");
 
         log.info("Checking ATM availability: atmId={}, amount={}", atmId, amount);
 
@@ -39,7 +39,7 @@ public class AtmAvailabilityStep implements Step<StepExecutorContext, Void> {
         }
 
         // Store ATM object for later steps to use if needed (optimization)
-        // ctx.putData("atm", atm);
+        // ctx.store("atm", atm);
 
         return Result.success(null);
     }

@@ -1,4 +1,4 @@
-package com.finsync.bankingsystem.gateway.atm.execution;
+package com.finsync.bankingsystem.gateway.core.executor;
 
 import java.util.Optional;
 import java.util.function.Function;

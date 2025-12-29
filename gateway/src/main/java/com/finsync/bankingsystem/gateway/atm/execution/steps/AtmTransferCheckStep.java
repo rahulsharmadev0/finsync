@@ -3,13 +3,13 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import org.springframework.stereotype.Component;
 
 @Component
-public class AtmTransferCheckStep implements Step<StepExecutorContext, Void> {
+public class AtmTransferCheckStep implements Step<AtmExecutionContext, Void> {
 
     private final AtmRepository atmRepository;
 
@@ -18,8 +18,8 @@ public class AtmTransferCheckStep implements Step<StepExecutorContext, Void> {
     }
 
     @Override
-    public Result<Void> execute(StepExecutorContext ctx) {
-        String atmId = ctx.atmId();
+    public Result<Void> execute(AtmExecutionContext ctx) {
+        String atmId = ctx.getAtmId();
 
         Atm atm = atmRepository.findById(atmId)
                 .orElseThrow(() -> AtmException.ATM_NOT_FOUND.toException());
@@ -29,7 +29,7 @@ public class AtmTransferCheckStep implements Step<StepExecutorContext, Void> {
         // Assuming existence implies active for now, or we could check a general
         // 'active' flag if it existed.
 
-        ctx.putData("atm", atm);
+        ctx.store("atm", atm);
 
         return Result.success(null);
     }

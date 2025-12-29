@@ -2,9 +2,9 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.cardnetwork.grpc.MiniStatementTransaction;
 import com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto;
-import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
-import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.core.executor.Result;
+import com.finsync.bankingsystem.gateway.atm.execution.AtmExecutionContext;
+import com.finsync.bankingsystem.gateway.core.executor.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,18 +17,18 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalMiniStatementStep implements Step<StepExecutorContext, Void> {
+public class ExternalMiniStatementStep implements Step<AtmExecutionContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
 
     @Override
-    public Result<Void> execute(StepExecutorContext context) {
-        log.debug("Executing ExternalMiniStatementStep for context: {}", context.txnId());
+    public Result<Void> execute(AtmExecutionContext context) {
+        log.debug("Executing ExternalMiniStatementStep for context: {}", context.getExecutionId());
 
         try {
-            String cardNumber = (String) context.getData("cardNumber");
-            String encryptedPin = (String) context.getData("encryptedPin");
-            String atmId = context.atmId();
+            String cardNumber = (String) context.get("cardNumber");
+            String encryptedPin = (String) context.get("encryptedPin");
+            String atmId = context.getAtmId();
 
             var grpcResponse = cardNetworkClient.getMiniStatement(cardNumber, encryptedPin, atmId);
 
@@ -47,7 +47,7 @@ public class ExternalMiniStatementStep implements Step<StepExecutorContext, Void
                     .transactions(items)
                     .build();
 
-            context.putData("miniStatementResponse", response);
+            context.store("miniStatementResponse", response);
             return Result.success(null);
 
         } catch (Exception e) {
