@@ -5,8 +5,8 @@ import com.finsync.bankingsystem.cardnetwork.grpc.TransactionStatus;
 import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import lombok.RequiredArgsConstructor;
@@ -22,13 +22,13 @@ import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalWithdrawalStep implements TransactionStep<TransactionContext, Void> {
+public class ExternalWithdrawalStep implements Step<StepExecutorContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
     private final TransactionRepository transactionRepository;
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<Void> execute(StepExecutorContext ctx) {
         String cardNumber = (String) ctx.getData("cardNumber");
         String encryptedPin = (String) ctx.getData("encryptedPin");
         BigDecimal amount = (BigDecimal) ctx.getData("amount");
@@ -109,7 +109,7 @@ public class ExternalWithdrawalStep implements TransactionStep<TransactionContex
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
         String transactionId = (String) ctx.getData("externalAuditTxnId");
 
         log.error(

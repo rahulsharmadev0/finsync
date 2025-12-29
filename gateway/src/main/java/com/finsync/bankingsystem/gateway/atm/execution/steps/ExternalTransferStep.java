@@ -2,12 +2,12 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import org.springframework.stereotype.Component;
 
 @Component
-public class ExternalTransferStep implements TransactionStep<TransactionContext, Void> {
+public class ExternalTransferStep implements Step<StepExecutorContext, Void> {
 
     private final com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient cardNetworkClient;
     private final com.finsync.bankingsystem.gateway.domain.repository.ExternalAuditEventRepository externalAuditEventRepository;
@@ -26,7 +26,7 @@ public class ExternalTransferStep implements TransactionStep<TransactionContext,
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<Void> execute(StepExecutorContext ctx) {
         String txnId = ctx.txnId();
         String atmId = ctx.atmId();
         String cardNumber = (String) ctx.getData("cardNumber");
@@ -123,7 +123,7 @@ public class ExternalTransferStep implements TransactionStep<TransactionContext,
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
         return Result.success(null);
     }
 }

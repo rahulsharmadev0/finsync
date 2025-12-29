@@ -1,8 +1,8 @@
 package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardService;
 import com.finsync.bankingsystem.gateway.atm.dto.PinChangeDto.PinChangeResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -14,12 +14,12 @@ import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalPinChangeStep implements TransactionStep<TransactionContext, Void> {
+public class InternalPinChangeStep implements Step<StepExecutorContext, Void> {
 
     private final CardService cardService;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         String cardNumber = (String) context.getData("cardNumber");
         String encryptedOldPin = (String) context.getData("encryptedOldPin");
         String encryptedNewPin = (String) context.getData("encryptedNewPin");
@@ -39,7 +39,7 @@ public class InternalPinChangeStep implements TransactionStep<TransactionContext
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
         // PIN change is tough to compensate automatically without knowing the new PIN
         // or resetting.
         // Usually, manual intervention or user notification.

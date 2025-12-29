@@ -4,8 +4,8 @@ import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 
 @Component
-public class AtmCashAcceptStep implements TransactionStep<TransactionContext, Void> {
+public class AtmCashAcceptStep implements Step<StepExecutorContext, Void> {
 
     private static final Logger log = LoggerFactory.getLogger(AtmCashAcceptStep.class);
     private final AtmRepository atmRepository;
@@ -25,7 +25,7 @@ public class AtmCashAcceptStep implements TransactionStep<TransactionContext, Vo
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<Void> execute(StepExecutorContext ctx) {
         String atmId = ctx.atmId();
         BigDecimal amount = ctx.getData("amount");
 
@@ -49,7 +49,7 @@ public class AtmCashAcceptStep implements TransactionStep<TransactionContext, Vo
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
         String atmId = ctx.atmId();
         BigDecimal amount = ctx.getData("amount");
 

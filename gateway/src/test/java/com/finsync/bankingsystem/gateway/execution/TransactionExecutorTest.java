@@ -2,9 +2,9 @@ package com.finsync.bankingsystem.gateway.execution;
 
 import com.finsync.bankingsystem.gateway.feature.transaction.event.TransactionEvents;
 import com.finsync.bankingsystem.gateway.feature.transaction.IdempotencyService;
-import com.finsync.bankingsystem.gateway.atm.execution.DefaultTransactionExecutor;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
+import com.finsync.bankingsystem.gateway.atm.execution.SequenceStepExecutor;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,19 +21,19 @@ import static org.mockito.Mockito.*;
 
 class TransactionExecutorTest {
 
-    private DefaultTransactionExecutor<String, String> executor;
+    private SequenceStepExecutor<String, String> executor;
     private ApplicationEventPublisher eventPublisher;
     private IdempotencyService idempotencyService;
-    private TransactionStep<TransactionContext, Object> step1;
-    private TransactionStep<TransactionContext, Object> step2;
+    private Step<StepExecutorContext, Object> step1;
+    private Step<StepExecutorContext, Object> step2;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
         eventPublisher = mock(ApplicationEventPublisher.class);
         idempotencyService = mock(IdempotencyService.class);
-        step1 = mock(TransactionStep.class);
-        step2 = mock(TransactionStep.class);
+        step1 = mock(Step.class);
+        step2 = mock(Step.class);
 
         // Mock idempotency to just run the action
         doAnswer(invocation -> {
@@ -45,12 +45,12 @@ class TransactionExecutorTest {
         when(step1.execute(any())).thenReturn(Result.success("Step1Outcome"));
         when(step2.execute(any())).thenReturn(Result.success("Step2Outcome"));
 
-        executor = new DefaultTransactionExecutor<>(List.of(step1, step2), eventPublisher, idempotencyService);
+        executor = new SequenceStepExecutor<>(List.of(step1, step2), eventPublisher, idempotencyService);
     }
 
     @Test
     void testExecuteSuccess() {
-        TransactionContext ctx = TransactionContext.of("txn-1", "key-1", "atm-1");
+        StepExecutorContext ctx = StepExecutorContext.of("txn-1", "key-1", "atm-1");
         ctx.response("SuccessResponse");
 
         Result<String> result = executor.execute("Request", ctx);
@@ -67,7 +67,7 @@ class TransactionExecutorTest {
 
     @Test
     void testExecuteFailureAndCompensation() {
-        TransactionContext ctx = TransactionContext.of("txn-2", "key-2", "atm-1");
+        StepExecutorContext ctx = StepExecutorContext.of("txn-2", "key-2", "atm-1");
         RuntimeException failure = new RuntimeException("Step 2 Failed");
 
         // Step 1 succeeds

@@ -3,8 +3,8 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,12 +15,12 @@ import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmPinChangeCheckStep implements TransactionStep<TransactionContext, Void> {
+public class AtmPinChangeCheckStep implements Step<StepExecutorContext, Void> {
 
     private final AtmRepository atmRepository;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         String atmId = context.atmId();
 
         Atm atm = atmRepository.findById(atmId)
@@ -42,7 +42,7 @@ public class AtmPinChangeCheckStep implements TransactionStep<TransactionContext
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
         // Read-only step, no compensation needed
         return Result.success(null);
     }

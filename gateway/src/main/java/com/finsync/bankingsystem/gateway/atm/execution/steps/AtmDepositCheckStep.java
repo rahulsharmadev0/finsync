@@ -4,13 +4,13 @@ import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 import org.springframework.stereotype.Component;
 
 @Component
-public class AtmDepositCheckStep implements TransactionStep<TransactionContext, Void> {
+public class AtmDepositCheckStep implements Step<StepExecutorContext, Void> {
 
     private final AtmRepository atmRepository;
 
@@ -19,7 +19,7 @@ public class AtmDepositCheckStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<Void> execute(StepExecutorContext ctx) {
         String atmId = ctx.atmId();
 
         Atm atm = atmRepository.findById(atmId)
@@ -36,7 +36,7 @@ public class AtmDepositCheckStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
         return Result.success(null);
     }
 }

@@ -9,8 +9,8 @@ import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResp
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient.CardNetworkException;
 import org.slf4j.Logger;
@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Component
-public class ExternalDepositStep implements TransactionStep<TransactionContext, TransactionResponseDto> {
+public class ExternalDepositStep implements Step<StepExecutorContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(ExternalDepositStep.class);
     private final CardNetworkClient cardNetworkClient;
@@ -34,7 +34,7 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<TransactionResponseDto> execute(TransactionContext ctx) {
+    public Result<TransactionResponseDto> execute(StepExecutorContext ctx) {
         String cardNumber = ctx.getData("cardNumber");
         String encryptedPin = ctx.getData("encryptedPin");
         BigDecimal amount = ctx.getData("amount");
@@ -101,7 +101,7 @@ public class ExternalDepositStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
         String transactionId = ctx.getData("auditTxnId");
         if (transactionId != null) {
             // Update audit to FAILED if not already

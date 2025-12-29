@@ -3,8 +3,8 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 import com.finsync.bankingsystem.cardnetwork.grpc.MiniStatementTransaction;
 import com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,12 +17,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalMiniStatementStep implements TransactionStep<TransactionContext, Void> {
+public class ExternalMiniStatementStep implements Step<StepExecutorContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         log.debug("Executing ExternalMiniStatementStep for context: {}", context.txnId());
 
         try {

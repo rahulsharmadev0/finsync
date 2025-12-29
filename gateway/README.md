@@ -40,3 +40,7 @@ This project implements a secure ATM ↔ CBS (Core Banking System) communication
 ## REST API Endpoints
 
 Comming soon
+
+
+TODO:
+

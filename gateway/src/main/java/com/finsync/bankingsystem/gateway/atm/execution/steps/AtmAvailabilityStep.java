@@ -3,8 +3,8 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,12 +15,12 @@ import java.math.BigDecimal;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class AtmAvailabilityStep implements TransactionStep<TransactionContext, Void> {
+public class AtmAvailabilityStep implements Step<StepExecutorContext, Void> {
 
     private final AtmRepository atmRepository;
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<Void> execute(StepExecutorContext ctx) {
         String atmId = ctx.atmId();
         BigDecimal amount = (BigDecimal) ctx.getData("amount");
 

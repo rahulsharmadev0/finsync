@@ -5,8 +5,8 @@ import com.finsync.bankingsystem.gateway.domain.repository.*;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionExecutor;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutor;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,18 +43,18 @@ public class AtmTransactionService {
         private final AtmAuthService atmAuthService;
         private final CardRepository cardRepository;
 
-        private final TransactionExecutor<Void, Void> internalWithdrawalExecutor;
-        private final TransactionExecutor<Void, Void> externalWithdrawalExecutor;
-        private final TransactionExecutor<Void, Void> internalDepositExecutor;
-        private final TransactionExecutor<Void, Void> externalDepositExecutor;
-        private final TransactionExecutor<Void, Void> internalTransferExecutor;
-        private final TransactionExecutor<Void, Void> externalTransferExecutor;
-        private final TransactionExecutor<Void, Void> internalPinChangeExecutor;
-        private final TransactionExecutor<Void, Void> externalPinChangeExecutor;
-        private final TransactionExecutor<Void, Void> internalBalanceExecutor;
-        private final TransactionExecutor<Void, Void> externalBalanceExecutor;
-        private final TransactionExecutor<Void, Void> internalMiniStatementExecutor;
-        private final TransactionExecutor<Void, Void> externalMiniStatementExecutor;
+        private final StepExecutor<Void, Void> internalWithdrawalExecutor;
+        private final StepExecutor<Void, Void> externalWithdrawalExecutor;
+        private final StepExecutor<Void, Void> internalDepositExecutor;
+        private final StepExecutor<Void, Void> externalDepositExecutor;
+        private final StepExecutor<Void, Void> internalTransferExecutor;
+        private final StepExecutor<Void, Void> externalTransferExecutor;
+        private final StepExecutor<Void, Void> internalPinChangeExecutor;
+        private final StepExecutor<Void, Void> externalPinChangeExecutor;
+        private final StepExecutor<Void, Void> internalBalanceExecutor;
+        private final StepExecutor<Void, Void> externalBalanceExecutor;
+        private final StepExecutor<Void, Void> internalMiniStatementExecutor;
+        private final StepExecutor<Void, Void> externalMiniStatementExecutor;
 
         /**
          * Process cash withdrawal with idempotency.
@@ -77,7 +77,7 @@ public class AtmTransactionService {
                 boolean isExternal = Boolean.TRUE.equals(session.getIsExternalCard());
                 String txnId = UUID.randomUUID().toString();
 
-                TransactionContext ctx = TransactionContext.of(
+                StepExecutorContext ctx = StepExecutorContext.of(
                                 txnId, idempotencyKey, request.getAtmId());
 
                 // Populate Context
@@ -192,7 +192,7 @@ public class AtmTransactionService {
                                 request.getEncryptedPin());
 
                 String txnId = UUID.randomUUID().toString();
-                TransactionContext ctx = TransactionContext
+                StepExecutorContext ctx = StepExecutorContext
                                 .of(txnId, idempotencyKey, request.getAtmId());
 
                 ctx.putData("amount", request.getAmount());
@@ -265,7 +265,7 @@ public class AtmTransactionService {
                                 request.getEncryptedPin());
 
                 String txnId = UUID.randomUUID().toString();
-                TransactionContext ctx = TransactionContext
+                StepExecutorContext ctx = StepExecutorContext
                                 .of(txnId, idempotencyKey, request.getAtmId());
 
                 ctx.putData("amount", request.getAmount());
@@ -355,7 +355,7 @@ public class AtmTransactionService {
                 // per request is safer here
                 String idempotencyKey = UUID.randomUUID().toString();
 
-                TransactionContext ctx = TransactionContext
+                StepExecutorContext ctx = StepExecutorContext
                                 .of(txnId, idempotencyKey, atmId);
 
                 ctx.putData("cardNumber", session.getCardNumber());
@@ -409,7 +409,7 @@ public class AtmTransactionService {
                 // The interface shows just Valid PinChangeRequestDto.
                 String idempotencyKey = UUID.randomUUID().toString();
 
-                TransactionContext ctx = TransactionContext.of(txnId, idempotencyKey, request.getAtmId());
+                StepExecutorContext ctx = StepExecutorContext.of(txnId, idempotencyKey, request.getAtmId());
 
                 ctx.putData("cardNumber", session.getCardNumber());
                 ctx.putData("encryptedOldPin", request.getEncryptedOldPin());
@@ -458,7 +458,7 @@ public class AtmTransactionService {
                 String txnId = UUID.randomUUID().toString();
                 String idempotencyKey = UUID.randomUUID().toString();
 
-                TransactionContext ctx = TransactionContext.of(txnId, idempotencyKey, request.getAtmId());
+                StepExecutorContext ctx = StepExecutorContext.of(txnId, idempotencyKey, request.getAtmId());
 
                 ctx.putData("cardNumber", session.getCardNumber());
                 ctx.putData("encryptedPin", request.getEncryptedPin());

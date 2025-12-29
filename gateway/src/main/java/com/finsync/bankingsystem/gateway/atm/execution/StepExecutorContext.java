@@ -3,7 +3,7 @@ package com.finsync.bankingsystem.gateway.atm.execution;
 import java.util.HashMap;
 import java.util.Map;
 
-public class TransactionContext {
+public class StepExecutorContext {
     private final String txnId;
     private final String idempotencyKey;
     private final String atmId;
@@ -14,14 +14,14 @@ public class TransactionContext {
         LOCAL, EXTERNAL
     }
 
-    private TransactionContext(String txnId, String idempotencyKey, String atmId) {
+    private StepExecutorContext(String txnId, String idempotencyKey, String atmId) {
         this.txnId = txnId;
         this.idempotencyKey = idempotencyKey;
         this.atmId = atmId;
     }
 
-    public static TransactionContext of(String txnId, String idempotencyKey, String atmId) {
-        return new TransactionContext(txnId, idempotencyKey, atmId);
+    public static StepExecutorContext of(String txnId, String idempotencyKey, String atmId) {
+        return new StepExecutorContext(txnId, idempotencyKey, atmId);
     }
 
     public String atmId() {

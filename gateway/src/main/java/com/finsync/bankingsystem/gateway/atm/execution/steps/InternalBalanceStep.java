@@ -5,8 +5,8 @@ import com.finsync.bankingsystem.gateway.domain.entity.Card;
 import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.CardRepository;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto;
 import com.finsync.bankingsystem.gateway.feature.account.AccountException;
 import com.finsync.bankingsystem.gateway.feature.card.CardException;
@@ -21,13 +21,13 @@ import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalBalanceStep implements TransactionStep<TransactionContext, Void> {
+public class InternalBalanceStep implements Step<StepExecutorContext, Void> {
 
     private final AccountRepository accountRepository;
     private final CardRepository cardRepository;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         String cardNumber = (String) context.getData("cardNumber");
 
         if (cardNumber == null) {
@@ -61,7 +61,7 @@ public class InternalBalanceStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
         // Read-only step
         return Result.success(null);
     }

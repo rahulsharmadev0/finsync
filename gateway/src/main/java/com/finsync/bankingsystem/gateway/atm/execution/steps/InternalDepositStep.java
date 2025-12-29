@@ -4,8 +4,8 @@ import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.feature.transaction.dto.TransactionResponseDto;
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.feature.transaction.TransactionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 
 @Component
-public class InternalDepositStep implements TransactionStep<TransactionContext, TransactionResponseDto> {
+public class InternalDepositStep implements Step<StepExecutorContext, TransactionResponseDto> {
 
     private static final Logger log = LoggerFactory.getLogger(InternalDepositStep.class);
     private final TransactionService transactionService;
@@ -24,7 +24,7 @@ public class InternalDepositStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<TransactionResponseDto> execute(TransactionContext ctx) {
+    public Result<TransactionResponseDto> execute(StepExecutorContext ctx) {
         String accountId = ctx.getData("accountId");
         BigDecimal amount = ctx.getData("amount");
         String atmId = ctx.atmId();
@@ -55,7 +55,7 @@ public class InternalDepositStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, TransactionResponseDto outcome, FailureDetail failure) {
         if (outcome != null && outcome.getTransactionId() != null) {
             log.info("Compensating Internal Deposit: Reversing transaction {}", outcome.getTransactionId());
             try {

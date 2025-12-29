@@ -2,8 +2,8 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.domain.entity.Account;
 import com.finsync.bankingsystem.gateway.domain.entity.Card;
 import com.finsync.bankingsystem.gateway.domain.entity.Customer;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SendMiniStatementEmailStep implements TransactionStep<TransactionContext, Void> {
+public class SendMiniStatementEmailStep implements Step<StepExecutorContext, Void> {
 
     private final PdfClient pdfClient;
     private final MailClient mailClient;
@@ -29,14 +29,14 @@ public class SendMiniStatementEmailStep implements TransactionStep<TransactionCo
     private final CustomerRepository customerRepository;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         // Async execution to not block the ATM response
         processMiniStatementEmailAsync(context);
         return Result.success(null);
     }
 
     @Async
-    protected void processMiniStatementEmailAsync(TransactionContext context) {
+    protected void processMiniStatementEmailAsync(StepExecutorContext context) {
         try {
             MiniStatementDto.ResponseDto response = context.getData("miniStatementResponse");
             if (response == null || !response.isSuccess()) {
@@ -90,7 +90,7 @@ public class SendMiniStatementEmailStep implements TransactionStep<TransactionCo
         }
     }
 
-    private Account fetchAccountEntity(TransactionContext context) {
+    private Account fetchAccountEntity(StepExecutorContext context) {
         // Try getting Account ID
         String accountId = context.getData("accountId");
         if (accountId != null) {

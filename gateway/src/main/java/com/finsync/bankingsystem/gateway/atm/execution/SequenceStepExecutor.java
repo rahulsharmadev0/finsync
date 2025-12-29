@@ -10,14 +10,14 @@ import java.util.Deque;
 import java.util.List;
 
 @Component
-public class DefaultTransactionExecutor<REQ, RESP> implements TransactionExecutor<REQ, RESP> {
+public class SequenceStepExecutor<REQ, RESP> implements StepExecutor<REQ, RESP> {
 
     // Using wildcard to allow list of heterogeneous steps
-    private final List<TransactionStep<TransactionContext, ?>> steps;
+    private final List<Step<StepExecutorContext, ?>> steps;
     private final ApplicationEventPublisher eventPublisher;
     private final IdempotencyService idempotencyService;
 
-    public DefaultTransactionExecutor(List<TransactionStep<TransactionContext, ?>> steps,
+    public SequenceStepExecutor(List<Step<StepExecutorContext, ?>> steps,
             ApplicationEventPublisher eventPublisher,
             IdempotencyService idempotencyService) {
         this.steps = steps;
@@ -26,14 +26,14 @@ public class DefaultTransactionExecutor<REQ, RESP> implements TransactionExecuto
     }
 
     @Override
-    public Result<RESP> execute(REQ request, TransactionContext ctx) {
+    public Result<RESP> execute(REQ request, StepExecutorContext ctx) {
         return idempotencyService.execute(ctx, () -> {
             Deque<StepExecution> executedSteps = new ArrayDeque<>();
 
             eventPublisher.publishEvent(new TransactionEvents.TransactionInitiated(ctx.txnId()));
 
             try {
-                for (TransactionStep<TransactionContext, ?> step : steps) {
+                for (Step<StepExecutorContext, ?> step : steps) {
                     Result<?> result = step.execute(ctx);
                     if (result.isFailure()) {
                         throw result.getError().orElse(new RuntimeException("Unknown step failure"));
@@ -67,13 +67,13 @@ public class DefaultTransactionExecutor<REQ, RESP> implements TransactionExecuto
     }
 
     @SuppressWarnings("unchecked")
-    private <T> void compensateSafely(TransactionContext ctx, TransactionStep<TransactionContext, T> step,
+    private <T> void compensateSafely(StepExecutorContext ctx, Step<StepExecutorContext, T> step,
             Object outcome, FailureDetail failure) {
         // We cast outcome to T. This is safe because we stored T coming from
         // step.execute()
         step.compensate(ctx, (T) outcome, failure);
     }
 
-    private record StepExecution(TransactionStep<TransactionContext, ?> step, Object outcome) {
+    private record StepExecution(Step<StepExecutorContext, ?> step, Object outcome) {
     }
 }

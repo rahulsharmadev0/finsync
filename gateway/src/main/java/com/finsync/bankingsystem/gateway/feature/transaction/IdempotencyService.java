@@ -3,7 +3,7 @@ package com.finsync.bankingsystem.gateway.feature.transaction;
 import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyJdbcRepository;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,7 +24,7 @@ public class IdempotencyService {
         this.repository = repository;
     }
 
-    public <T> Result<T> execute(TransactionContext ctx, Supplier<Result<T>> action) {
+    public <T> Result<T> execute(StepExecutorContext ctx, Supplier<Result<T>> action) {
         String idempotencyKey = ctx.idempotencyKey();
         String atmId = ctx.atmId();
 

@@ -2,8 +2,8 @@ package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.atm.dto.MiniStatementDto;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.domain.entity.Transaction;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +18,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class InternalMiniStatementStep implements TransactionStep<TransactionContext, Void> {
+public class InternalMiniStatementStep implements Step<StepExecutorContext, Void> {
 
     private final TransactionRepository transactionRepository;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         log.debug("Executing InternalMiniStatementStep for context: {}", context.txnId());
 
         try {

@@ -4,8 +4,8 @@ import com.finsync.bankingsystem.cardnetwork.grpc.BalanceInquiryResponse;
 import com.finsync.bankingsystem.gateway.atm.dto.BalanceResponseDto;
 import com.finsync.bankingsystem.gateway.atm.exception.AtmException;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.feature.card.CardNetworkClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,12 +19,12 @@ import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ExternalBalanceStep implements TransactionStep<TransactionContext, Void> {
+public class ExternalBalanceStep implements Step<StepExecutorContext, Void> {
 
     private final CardNetworkClient cardNetworkClient;
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         String cardNumber = (String) context.getData("cardNumber");
         String encryptedPin = (String) context.getData("encryptedPin"); // Provided by ATM
         String atmId = context.atmId();
@@ -66,7 +66,7 @@ public class ExternalBalanceStep implements TransactionStep<TransactionContext, 
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext context, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext context, Void outcome, FailureDetail failure) {
         // Read-only step
         return Result.success(null);
     }

@@ -7,8 +7,8 @@ import com.finsync.bankingsystem.gateway.domain.repository.AccountRepository;
 import com.finsync.bankingsystem.gateway.domain.repository.TransactionRepository;
 import com.finsync.bankingsystem.gateway.atm.execution.FailureDetail;
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -22,7 +22,7 @@ import java.math.BigDecimal;
  * but the recipient is Internal (handled by this step).
  */
 @Component
-public class InternalCreditStep implements TransactionStep<TransactionContext, Void> {
+public class InternalCreditStep implements Step<StepExecutorContext, Void> {
 
     private static final Logger log = LoggerFactory.getLogger(InternalCreditStep.class);
     private final AccountRepository accountRepository;
@@ -38,7 +38,7 @@ public class InternalCreditStep implements TransactionStep<TransactionContext, V
     }
 
     @Override
-    public Result<Void> execute(TransactionContext ctx) {
+    public Result<Void> execute(StepExecutorContext ctx) {
         String recipientAccountNumber = (String) ctx.getData("recipientAccountNumber");
         BigDecimal amount = (BigDecimal) ctx.getData("amount");
         String atmId = ctx.atmId();
@@ -107,7 +107,7 @@ public class InternalCreditStep implements TransactionStep<TransactionContext, V
     }
 
     @Override
-    public Result<Void> compensate(TransactionContext ctx, Void outcome, FailureDetail failure) {
+    public Result<Void> compensate(StepExecutorContext ctx, Void outcome, FailureDetail failure) {
         // Reverse credit?
         // If this step succeeded but a later step failed.
         // Currently no later steps in this pipeline that would cause rollback of a

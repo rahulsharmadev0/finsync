@@ -1,8 +1,8 @@
 package com.finsync.bankingsystem.gateway.atm.execution.steps;
 
 import com.finsync.bankingsystem.gateway.atm.execution.Result;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionContext;
-import com.finsync.bankingsystem.gateway.atm.execution.TransactionStep;
+import com.finsync.bankingsystem.gateway.atm.execution.StepExecutorContext;
+import com.finsync.bankingsystem.gateway.atm.execution.Step;
 import com.finsync.bankingsystem.gateway.domain.entity.Account;
 import com.finsync.bankingsystem.gateway.domain.entity.Card;
 import com.finsync.bankingsystem.gateway.domain.entity.Customer;
@@ -33,7 +33,7 @@ import java.time.format.DateTimeFormatter;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SendTransactionAlertStep implements TransactionStep<TransactionContext, Void> {
+public class SendTransactionAlertStep implements Step<StepExecutorContext, Void> {
 
     private final MailClient mailClient;
     private final AccountRepository accountRepository;
@@ -43,7 +43,7 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd-MMM-yyyy");
 
     @Override
-    public Result<Void> execute(TransactionContext context) {
+    public Result<Void> execute(StepExecutorContext context) {
         // Email sending is async and should not block transaction response
         sendTransactionAlertAsync(context);
         return Result.success(null);
@@ -54,7 +54,7 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
      * Failures are logged but do not propagate to caller.
      */
     @Async
-    protected void sendTransactionAlertAsync(TransactionContext context) {
+    protected void sendTransactionAlertAsync(StepExecutorContext context) {
         try {
             String email = fetchUserEmail(context);
             if (email == null || email.isBlank()) {
@@ -102,7 +102,7 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
         }
     }
 
-    private String fetchUserEmail(TransactionContext context) {
+    private String fetchUserEmail(StepExecutorContext context) {
         String email = context.getData("userEmail");
         if (email != null)
             return email;
@@ -116,7 +116,7 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
         return null;
     }
 
-    private Account fetchAccountEntity(TransactionContext context) {
+    private Account fetchAccountEntity(StepExecutorContext context) {
         String accountId = context.getData("accountId");
         if (accountId != null) {
             return accountRepository.findById(accountId).orElse(null);
@@ -132,14 +132,14 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
         return null;
     }
 
-    private String fetchAccountNumber(TransactionContext context) {
+    private String fetchAccountNumber(StepExecutorContext context) {
         Account account = fetchAccountEntity(context);
         if (account != null)
             return account.getAccountNumber();
         return "****";
     }
 
-    private String determineTransactionType(TransactionContext context) {
+    private String determineTransactionType(StepExecutorContext context) {
         String txnType = context.getData("transactionType");
         if (txnType == null)
             return "TRANSACTION";
@@ -151,7 +151,7 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
         };
     }
 
-    private String determineAction(TransactionContext context) {
+    private String determineAction(StepExecutorContext context) {
         String txnType = context.getData("transactionType");
         if (txnType == null)
             return "processed in";
@@ -162,7 +162,7 @@ public class SendTransactionAlertStep implements TransactionStep<TransactionCont
         };
     }
 
-    private String buildNarration(TransactionContext context) {
+    private String buildNarration(StepExecutorContext context) {
         String atmId = context.atmId();
         String txnType = context.getData("transactionType");
 

@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.atm.execution;
 
-public interface TransactionStep<CTX, T> {
+public interface Step<CTX, T> {
 
     /**
      * Execute a single business step.
