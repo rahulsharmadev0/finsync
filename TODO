@@ -7,3 +7,38 @@
 5. Add mini-statement pdf send via email
 
 ---
+
+Atm Server is responsible to manage multiple atm machines,
+Each atm machine is own independent session, Server keeps session + state for each atm machine
+
+> 1 ZK Session = 1 ATM machine
+
+IMPORTANT: Session is ATM is self contains brain and state, Desktop is ATM screen and only one 1 Desktop per session are allowed;
+
+UI Workflow:
+
+- Inital Atm is not working (not ready to use), it will show ENGINEER login screen, At First Engineer need to login and have to select ATM server to connect.
+- After successful connection, ATM available to use.
+
+path: /secure/\*\*
+access: ROLE_ENGINEER
+purpose: secure pages for engineer such as dashboard, logs ...etc
+
+path: /secure/login.zul
+access: IS_AUTHENTICATED_ANONYMOUSLY
+purpose: login page for engineer
+
+path: /{xyz}.zul
+access: IS_AUTHENTICATED_ANONYMOUSLY
+purpose: public pages for atm such as card login, main-menu, withdraw ...etc
+
+## ENGINEER Login (/secure/login.zul)
+
+1. Login by Bank given User, Password
+2. If not connected with Bank ATM, (Bank have ATM table, ATM machine should connect with Bank ATM)
+
+- Show Available ATM list, Engineer need to select ATM to connect with ATM machine.
+
+3. Else show dashboard
+   - Show ATM details
+   - Show ATM activity logs. (includes card login, transaction, etc.)
