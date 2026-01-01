@@ -7,19 +7,10 @@ echo "=========================================="
 
 build_module() {
     echo "------------------------------------------"
-    echo " CLEANING $1..."
-    echo "------------------------------------------"
-    cd "$1"
-    rm -rf target
-    cd ..
-}
-
-build_module() {
-    echo "------------------------------------------"
     echo " BUILDING $1..."
     echo "------------------------------------------"
     cd "$1"
-    mvn install -DskipTests
+    mvn clean install -DskipTests
     cd ..
 }
 
@@ -31,9 +22,9 @@ build_module "async-mail-module"
 build_module "otp-module"
 build_module "doc-reporting-module"
 
-# 2. Services
-build_module "card-network"
+# 2. Services (gateway MUST be built before card-network)
 build_module "gateway"
+build_module "card-network"
 
 # 3. Frontend
 build_module "bsync-atm-frontend"

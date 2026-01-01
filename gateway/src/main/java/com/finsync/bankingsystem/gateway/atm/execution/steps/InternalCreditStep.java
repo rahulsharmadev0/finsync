@@ -82,7 +82,7 @@ public class InternalCreditStep implements Step<AtmExecutionContext, Void> {
             // Create Transaction Record (Incoming Transfer)
             Transaction transaction = Transaction.builderForChannel(Transaction.ChannelType.ATM)
                     .channelId(atmId)
-                    .senderAccountId("EXTERNAL") // or card number masked
+                    .senderAccountId(null) // Null for external senders (FK constraint)
                     .receiverAccountId(receiverAccount.getAccountId())
                     .transactionType(Transaction.TransactionType.TRANSFER) // or DEPOSIT?
                     .amount(amount)
