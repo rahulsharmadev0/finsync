@@ -7,38 +7,137 @@
 5. Add mini-statement pdf send via email
 
 ---
+---
+---
 
-Atm Server is responsible to manage multiple atm machines,
-Each atm machine is own independent session, Server keeps session + state for each atm machine
 
-> 1 ZK Session = 1 ATM machine
 
-IMPORTANT: Session is ATM is self contains brain and state, Desktop is ATM screen and only one 1 Desktop per session are allowed;
+You are a senior software architect with deep expertise in Java, ZK Framework, Spring Security,
+stateful UI systems, and distributed backend design.
 
-UI Workflow:
+Your task is to design and help implement/integrate features given below in current project.
 
-- Inital Atm is not working (not ready to use), it will show ENGINEER login screen, At First Engineer need to login and have to select ATM server to connect.
-- After successful connection, ATM available to use.
+========================
+SYSTEM OVERVIEW
+========================
 
-path: /secure/\*\*
-access: ROLE_ENGINEER
-purpose: secure pages for engineer such as dashboard, logs ...etc
+The ATM Server manages multiple ATM machines concurrently.
 
-path: /secure/login.zul
-access: IS_AUTHENTICATED_ANONYMOUSLY
-purpose: login page for engineer
+Key rules:
+- Each ATM machine operates in its own **independent session**.
+- The server maintains **session,state and lifecycle per ATM machine**.
+- Exactly:
+    > 1 ZK Session = 1 ATM Machine
+- Each session allows **only one Desktop (UI screen)**.
+- No Desktop sharing or multi-tab behavior is allowed.
 
-path: /{xyz}.zul
-access: IS_AUTHENTICATED_ANONYMOUSLY
-purpose: public pages for atm such as card login, main-menu, withdraw ...etc
+========================
+UI & STATE MODEL
+========================
 
-## ENGINEER Login (/secure/login.zul)
+- Session = ATM Machine (brain + lifecycle)
+- Desktop = ATM Screen (single instance per session)
 
-1. Login by Bank given User, Password
-2. If not connected with Bank ATM, (Bank have ATM table, ATM machine should connect with Bank ATM)
+========================
+ATM LIFECYCLE & WORKFLOW
+========================
 
-- Show Available ATM list, Engineer need to select ATM to connect with ATM machine.
+Initial State:
+- ATM is NOT operational.
+- ATM shows **Engineer Login Screen**.
 
-3. Else show dashboard
-   - Show ATM details
-   - Show ATM activity logs. (includes card login, transaction, etc.)
+Engineer Login Flow:
+1. Engineer logs in using bank-provided credentials (username/password).
+2. After login:
+   - If the ATM machine is NOT connected to any Bank ATM record:
+     - Fetch available ATM records from Bank system.
+     - Display selectable ATM list.
+     - Engineer selects one ATM to bind this machine.
+   - If already connected:
+     - Redirect to Engineer Dashboard.
+
+Once ATM is successfully connected:
+- ATM becomes operational.
+- Public ATM screens become available (card login, menu, withdrawal, etc.).
+
+========================
+SECURITY & ACCESS CONTROL
+========================
+
+Path: /secure/**
+Access: ROLE_ENGINEER
+Purpose:
+- Engineer-only pages (dashboard, logs, configuration, maintenance)
+
+Path: /secure/login.zul
+Access: IS_AUTHENTICATED_ANONYMOUSLY
+Purpose:
+- Engineer login page
+
+Path: /{xyz}.zul
+Access: IS_AUTHENTICATED_ANONYMOUSLY
+Purpose:
+- Public ATM pages:
+  - Card login
+  - Main menu
+  - Withdraw
+  - Deposit
+  - Balance inquiry
+  - Mini statement
+  - PIN change
+
+========================
+ENGINEER DASHBOARD REQUIREMENTS
+========================
+
+The Engineer Dashboard must display:
+
+1. ATM Metadata
+   - ATM ID
+   - Location
+   - ATM Type: ENUM('ONSITE', 'OFFSITE')
+   - ATM Status: ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE')
+
+2. Cash & Capability Details
+   - current_cash_balance
+   - total_cash_capacity
+   - cash_withdrawal_enabled
+   - cash_deposit_enabled
+   - balance_inquiry_enabled
+   - mini_statement_enabled
+   - pin_change_enabled
+
+3. Maintenance Information
+   - last_maintenance_at
+   - next_maintenance_at
+   - last_cash_refilled_at
+
+4. Bank Information
+   - Acquirer bank name
+   - IFSC code
+
+5. Activity Logs
+   - Engineer login events
+   - Card login attempts
+   - Transactions
+   - Errors and exceptions
+
+========================
+EXPECTED OUTPUT FROM YOU
+========================
+
+1. High-level system architecture (client, server, session model)
+2. ZK session & desktop lifecycle handling strategy
+3. Spring Security configuration strategy
+4. Recommended domain model & database schema
+5. Session safety and concurrency considerations
+6. Best practices for ATM-grade reliability and fault handling
+7. (Optional) Code snippets where helpful
+
+
+
+Golden Rules
+
+One transaction at a time per ATM
+Idempotency keys for every banking call
+UI disabled during processing
