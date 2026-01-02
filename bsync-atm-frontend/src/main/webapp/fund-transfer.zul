@@ -23,7 +23,7 @@
 						<keyboard id="mainKeyboard"/>
 					</window>
 
-					<vlayout sclass="mid-content">
+					<vlayout sclass="mid-content" id="fundtransferContent">
 						<!-- Step 1: Receiver Details -->
 						<vlayout id="step1Layout" spacing="10px">
 							<label sclass="mid-content-title" value="${labels.fundtransfer.receiver.detailsLabel}"/>
