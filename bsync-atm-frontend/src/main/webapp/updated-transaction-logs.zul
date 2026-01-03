@@ -1,0 +1,103 @@
+<?page title="Transaction Logs" contentType="text/html;charset=UTF-8"?>
+
+<zk>
+    <style src="css/transaction-logs.css"/>
+    <window width="100%" border="none">
+        <div sclass="page-wrapper">
+
+            <!-- HEADER -->
+            <hlayout width="100%" valign="middle" sclass="header-bar">
+                <label value="TRANSACTION LOGS" sclass="content-title"/>
+
+                <hlayout hflex="1"/>
+
+                <button label="ALL" sclass="log-btn"/>
+                <button label="WITHDRAWAL" sclass="log-btn"/>
+                <button label="DEPOSIT" sclass="log-btn"/>
+                <button label="BALANCE" sclass="log-btn"/>
+                <button label="STATEMENT" sclass="log-btn"/>
+                <button label="⟳" sclass="log-btn refresh-btn"/>
+            </hlayout>
+
+            <!-- TABLE -->
+            <grid width="100%">
+                <columns>
+                    <column label="TIMESTAMP" width="200px" sclass="column-header"/>
+                    <column label="TYPE" width="300px" sclass="column-header"/>
+                    <column label="DESCRIPTION" sclass="column-header"/>
+                    <column label="SEVERITY" width="200px" align="center" sclass="column-header"/>
+                </columns>
+
+                <rows sclass="grid-content">
+
+                    <row>
+                        <vlayout>
+                            <label value="2 Jan 2026"/>
+                            <label value="14:23:15" sclass="text-grey"/>
+                        </vlayout>
+
+                        <hlayout>
+                            <label value="⇄"/>
+                            <label value="WITHDRAWAL" sclass="txn-badge"/>
+                        </hlayout>
+
+                        <label value="Cash Withdrawal - ₹5,000 - Transaction ID: TXN789456123"/>
+                        <label value="ⓘ" sclass="severity-icon"/>
+                    </row>
+
+                    <row>
+                        <vlayout>
+                            <label value="2 Jan 2026"/>
+                            <label value="14:18:42" sclass="text-grey"/>
+                        </vlayout>
+
+                        <hlayout>
+                            <label value="⇄"/>
+                            <label value="BALANCE" sclass="txn-badge"/>
+                        </hlayout>
+
+                        <label value="Balance Inquiry - Account ****4521"/>
+                        <label value="ⓘ" sclass="severity-icon"/>
+                    </row>
+
+                    <row>
+                        <vlayout>
+                            <label value="2 Jan 2026"/>
+                            <label value="12:30:55" sclass="text-grey"/>
+                        </vlayout>
+
+                        <hlayout>
+                            <label value="⇄"/>
+                            <label value="WITHDRAWAL" sclass="txn-badge"/>
+                        </hlayout>
+
+                        <label value="Cash Withdrawal - ₹10,000 - Transaction ID: TXN789456089"/>
+                        <label value="ⓘ" sclass="severity-icon"/>
+                    </row>
+
+                    <row>
+                        <vlayout>
+                            <label value="2 Jan 2026"/>
+                            <label value="11:25:18" sclass="text-grey"/>
+                        </vlayout>
+
+                        <hlayout>
+                            <label value="⇄"/>
+                            <label value="DEPOSIT" sclass="txn-badge"/>
+                        </hlayout>
+
+                        <label value="Cash Deposit - ₹25,000 - Transaction ID: TXN789455987"/>
+                        <label value="ⓘ" sclass="severity-icon"/>
+                    </row>
+
+                </rows>
+            </grid>
+
+            <!-- FOOTER -->
+            <div sclass="footer-wrapper">
+                <label value="Showing 4 of 4 transaction events" sclass="footer-text"/>
+            </div>
+
+        </div>
+    </window>
+</zk>
