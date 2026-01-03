@@ -64,10 +64,65 @@ public class BeanConfiguration {
     }
 
     /**
-     * ATM Session Manager bean - manages ATM session state
-     * Singleton scope (default) ensures one instance per application
+     * DataSource for MySQL Database
+     * Connection to local ATM cash inventory database
      */
     @Bean
+    public javax.sql.DataSource dataSource() {
+        org.springframework.jdbc.datasource.DriverManagerDataSource dataSource = new org.springframework.jdbc.datasource.DriverManagerDataSource();
+        dataSource.setDriverClassName("com.mysql.cj.jdbc.Driver");
+        dataSource.setUrl("jdbc:mysql://localhost:3306/atm_local_db?serverTimezone=UTC");
+        dataSource.setUsername("root");
+        dataSource.setPassword("password");
+        return dataSource;
+    }
+
+    /**
+     * DAO Beans (Singleton - stateless, thread-safe)
+     */
+    @Bean
+    public com.finsync.bsync_atm.domain.dao.CashInventoryDao cashInventoryDao(javax.sql.DataSource dataSource) {
+        return new com.finsync.bsync_atm.domain.dao.CashInventoryDao(dataSource);
+    }
+
+    @Bean
+    public com.finsync.bsync_atm.domain.dao.CassetteDao cassetteDao(javax.sql.DataSource dataSource) {
+        return new com.finsync.bsync_atm.domain.dao.CassetteDao(dataSource);
+    }
+
+    @Bean
+    public com.finsync.bsync_atm.domain.dao.CassetteTransactionDao cassetteTransactionDao(
+            javax.sql.DataSource dataSource) {
+        return new com.finsync.bsync_atm.domain.dao.CassetteTransactionDao(dataSource);
+    }
+
+    @Bean
+    public com.finsync.bsync_atm.domain.dao.LowCashAlertDao lowCashAlertDao(javax.sql.DataSource dataSource) {
+        return new com.finsync.bsync_atm.domain.dao.LowCashAlertDao(dataSource);
+    }
+
+    /**
+     * Cash Inventory Manager bean - SESSION SCOPED
+     * One instance per ATM machine (persists across all customers)
+     */
+    @Bean
+    @org.springframework.context.annotation.Scope("session")
+    public com.finsync.bsync_atm.logic.service.CashInventoryManager cashInventoryManager(
+            AtmConfig atmConfig,
+            com.finsync.bsync_atm.domain.dao.CashInventoryDao cashInventoryDao,
+            com.finsync.bsync_atm.domain.dao.CassetteDao cassetteDao,
+            com.finsync.bsync_atm.domain.dao.CassetteTransactionDao cassetteTransactionDao,
+            com.finsync.bsync_atm.domain.dao.LowCashAlertDao lowCashAlertDao) {
+        return new com.finsync.bsync_atm.logic.service.CashInventoryManager(
+                atmConfig, cashInventoryDao, cassetteDao, cassetteTransactionDao, lowCashAlertDao);
+    }
+
+    /**
+     * ATM Session Manager bean - SESSION SCOPED
+     * Stores per-customer authentication data but session-scoped for ATM machine
+     */
+    @Bean
+    @org.springframework.context.annotation.Scope("session")
     public com.finsync.bsync_atm.logic.service.AtmSessionManager atmSessionManager() {
         return new com.finsync.bsync_atm.logic.service.AtmSessionManager();
     }

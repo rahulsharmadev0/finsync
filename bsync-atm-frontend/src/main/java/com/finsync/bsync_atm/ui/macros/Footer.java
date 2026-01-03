@@ -21,7 +21,6 @@ public class Footer extends HtmlMacroComponent {
 
 	@Wire
 	private Label location, atmId;
-	
 
 	// Footer macro component
 	public Footer() {
@@ -35,7 +34,7 @@ public class Footer extends HtmlMacroComponent {
 		// Manually get Spring bean since @Autowired doesn't work on HtmlMacroComponent
 		try {
 			ApplicationContext context = ContextLoader.getCurrentWebApplicationContext();
-			if (context != null) {
+			if (context != null && atmSessionManager == null) {
 				atmSessionManager = context.getBean(AtmSessionManager.class);
 			}
 		} catch (Exception e) {
