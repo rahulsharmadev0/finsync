@@ -40,7 +40,7 @@ public abstract class BaseComposer<T extends Component> extends SelectorComposer
      * Whether this page requires the user to be authenticated. Defaults to true.
      */
     protected boolean requiresAuthentication() {
-        return true;
+        return false;
     }
 
     /**
