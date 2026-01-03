@@ -1,13 +1,14 @@
 package com.finsync.bsync_atm.ui.macros;
 
+import org.springframework.context.ApplicationContext;
+import org.springframework.web.context.ContextLoader;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.HtmlMacroComponent;
 import org.zkoss.zk.ui.event.Event;
-import org.zkoss.zk.ui.event.EventListener;
-import org.zkoss.zk.ui.event.Events;
-import org.zkoss.zk.ui.select.annotation.Listen;
+
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zul.Label;
 
 import com.finsync.bsync_atm.logic.service.AtmSessionManager;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
@@ -15,6 +16,12 @@ import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 public class Footer extends HtmlMacroComponent {
 
 	private static final long serialVersionUID = -9184500394397278221L;
+
+	private AtmSessionManager atmSessionManager;
+
+	@Wire
+	private Label location, atmId;
+	
 
 	// Footer macro component
 	public Footer() {
@@ -24,6 +31,17 @@ public class Footer extends HtmlMacroComponent {
 	@Override
 	public void afterCompose() {
 		super.afterCompose();
+
+		// Manually get Spring bean since @Autowired doesn't work on HtmlMacroComponent
+		try {
+			ApplicationContext context = ContextLoader.getCurrentWebApplicationContext();
+			if (context != null) {
+				atmSessionManager = context.getBean(AtmSessionManager.class);
+			}
+		} catch (Exception e) {
+			// Spring context not available yet
+			atmSessionManager = null;
+		}
 
 		// Autonomous Session Logic
 		updateExitButtonVisibility();
@@ -42,10 +60,10 @@ public class Footer extends HtmlMacroComponent {
 
 	private void updateExitButtonVisibility() {
 		Component exitBtn = this.getFellowIfAny("exitBtn");
-		if (exitBtn != null) {
+		if (exitBtn != null && atmSessionManager != null) {
 			// Check if we have a valid session token
-			boolean isLoggedIn = AtmSessionManager.getInstance().getSessionToken() != null
-					&& !AtmSessionManager.getInstance().getSessionToken().isEmpty();
+			boolean isLoggedIn = atmSessionManager.getSessionToken() != null
+					&& !atmSessionManager.getSessionToken().isEmpty();
 
 			exitBtn.setVisible(isLoggedIn);
 		}
@@ -55,7 +73,7 @@ public class Footer extends HtmlMacroComponent {
 		AtmMessageBox.showConfirm("Are you sure you want to end your session?", "Confirm Exit", evt -> {
 			if (AtmMessageBox.ON_YES.equals(evt.getName())) {
 				// Clear session
-				AtmSessionManager.getInstance().clearSession();
+				atmSessionManager.clearSession();
 				// Redirect to language selection (start)
 				Executions.sendRedirect("select-language.zul");
 			}

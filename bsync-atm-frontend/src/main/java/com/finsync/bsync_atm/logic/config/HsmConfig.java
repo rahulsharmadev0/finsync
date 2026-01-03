@@ -2,6 +2,7 @@ package com.finsync.bsync_atm.logic.config;
 
 import com.banking.hsm.HsmException;
 import com.banking.hsm.HsmModule;
+import org.springframework.beans.factory.DisposableBean;
 
 import java.io.InputStream;
 import java.util.Arrays;
@@ -16,19 +17,21 @@ import java.util.logging.Level;
  * sending to the gateway. This key must match the masterTransactionDemoKey
  * configured in the gateway.
  * 
+ * Now a Spring-managed singleton bean that implements DisposableBean for
+ * secure cleanup of sensitive key material on application shutdown.
+ * 
  * Security Notes:
  * - Key is stored as byte[] for memory wiping capability
  * - Key is loaded from atm.properties file
  * - Key is wiped from memory on application shutdown
  */
-public class HsmConfig {
+public class HsmConfig implements DisposableBean {
     
     private static final Logger log = Logger.getLogger(HsmConfig.class.getName());
-    private static HsmConfig instance;
     
     private byte[] masterTransactionDemoKey;
     
-    private HsmConfig() {
+    public HsmConfig() {
         try {
             Properties props = new Properties();
             try (InputStream input = getClass().getClassLoader().getResourceAsStream("atm.properties")) {
@@ -57,16 +60,11 @@ public class HsmConfig {
         return masterTransactionDemoKey;
     }
     
-    public static synchronized HsmConfig getInstance() {
-        if (instance == null) {
-            instance = new HsmConfig();
-        }
-        return instance;
-    }
-    
     /**
-     * Wipe keys from memory on application shutdown for security.
+     * Spring lifecycle method - called on application shutdown.
+     * Securely wipes sensitive key material from memory.
      */
+    @Override
     public void destroy() {
         log.info("Wiping HSM keys from memory");
         if (masterTransactionDemoKey != null) {

@@ -3,7 +3,7 @@
 <zk>
     <window apply="com.finsync.bsync_atm.ui.pages.SelectLanguageComposer" height="100%">
         <!-- header component start -->
-        <header id="headerComp" /> 
+        <header id="headerComp" />
         <!-- header component end -->
 
         <!-- Language Selection Page start-->
@@ -34,7 +34,7 @@
         <!-- Language Selection Page end -->
 
         <!-- footer component start-->
-        <footer id="footerComp" /> 
+       <footer id="footerComp" /> 
         <!-- footer end -->
     </window>
 </zk>

@@ -8,31 +8,24 @@ import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import org.springframework.beans.factory.DisposableBean;
 
 /**
  * gRPC client for Gateway service - communicates with banking backend.
  * Uses proto-generated request/response classes directly (no DTOs).
+ * Now a Spring-managed singleton bean with proper cleanup.
  */
-public class GatewayGrpcClient {
+public class GatewayGrpcClient implements DisposableBean {
 
-    private static GatewayGrpcClient instance;
     private final ManagedChannel channel;
     private final AtmServiceGrpc.AtmServiceBlockingStub blockingStub;
 
-    private GatewayGrpcClient() {
-        AtmConfig config = AtmConfig.getInstance();
+    public GatewayGrpcClient(AtmConfig config) {
         this.channel = ManagedChannelBuilder
                 .forAddress(config.getGrpcHost(), config.getGrpcPort())
                 .usePlaintext()
                 .build();
         this.blockingStub = AtmServiceGrpc.newBlockingStub(channel);
-    }
-
-    public static synchronized GatewayGrpcClient getInstance() {
-        if (instance == null) {
-            instance = new GatewayGrpcClient();
-        }
-        return instance;
     }
 
     /**
@@ -210,8 +203,10 @@ public class GatewayGrpcClient {
 
     /**
      * Shutdown the gRPC channel.
+     * Called by Spring on application shutdown.
      */
-    public void shutdown() {
+    @Override
+    public void destroy() {
         if (channel != null && !channel.isShutdown()) {
             channel.shutdown();
         }

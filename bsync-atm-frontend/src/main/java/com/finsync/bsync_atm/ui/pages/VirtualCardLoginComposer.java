@@ -1,5 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -36,6 +37,15 @@ public class VirtualCardLoginComposer extends BaseComposer<Component> {
 
 	@Wire
 	private Component footerComp;
+
+	@Autowired
+	private AtmConfig atmConfig;
+
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
+	@Autowired
+	private GatewayGrpcClient gatewayGrpcClient;
 
 	@Override
 	protected boolean requiresAuthentication() {
@@ -138,28 +148,24 @@ public class VirtualCardLoginComposer extends BaseComposer<Component> {
 
 		// Call Gateway API to verify card
 		try {
-			AtmConfig config = AtmConfig.getInstance();
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-			AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-
 			// Clear any previous session data to ensure a clean slate
-			sessionManager.clearSession();
+			atmSessionManager.clearSession();
 
 			// Hash the CVV using SHA-256
 			String cvvHash = HashUtil.hashCvv(cleanCvv);
 
 			// Create auth init request using proto builder
 			AuthInitRequest authRequest = AuthInitRequest.newBuilder()
-					.setAtmId(config.getAtmId())
+					.setAtmId(atmConfig.getAtmId())
 					.setCardNumber(cleanCardNumber)
 					.setExpiry(formattedExpiry)
 					.setCvvHash(cvvHash)
 					.build(); // Call Gateway gRPC API
-			AuthInitResponse authResponse = client.initAuth(authRequest);
+			AuthInitResponse authResponse = gatewayGrpcClient.initAuth(authRequest);
 
 			// Store card info and auth response in session
-			sessionManager.setAuthResponse(authResponse);
-			sessionManager.setCardDetails(cleanCardNumber, formattedExpiry, cleanCvv);
+			atmSessionManager.setAuthResponse(authResponse);
+			atmSessionManager.setCardDetails(cleanCardNumber, formattedExpiry, cleanCvv);
 
 			// Check if session token was provided (means card is valid)
 			if (!authResponse.getSessionToken().isEmpty()) {

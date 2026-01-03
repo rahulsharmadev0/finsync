@@ -6,10 +6,11 @@ import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
  * Session manager for ATM authentication state.
  * Stores authentication context during the ATM session.
  * Uses proto classes directly.
+ * 
+ * Now a Spring-managed singleton bean instead of using manual singleton pattern.
+ * Spring ensures only one instance exists per application context.
  */
 public class AtmSessionManager {
-
-    private static AtmSessionManager instance;
 
     private AuthInitResponse authResponse; // Store full auth response from proto
     private String cardNumber;
@@ -20,15 +21,8 @@ public class AtmSessionManager {
 
     private Double cachedBalance; // Cache for available balance
 
-    private AtmSessionManager() {
-        // Private constructor for singleton
-    }
-
-    public static synchronized AtmSessionManager getInstance() {
-        if (instance == null) {
-            instance = new AtmSessionManager();
-        }
-        return instance;
+    public AtmSessionManager() {
+        // Public constructor for Spring instantiation
     }
 
     /**

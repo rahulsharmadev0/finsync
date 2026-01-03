@@ -3,6 +3,7 @@ package com.finsync.bsync_atm.ui.pages;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -26,6 +27,9 @@ import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
  */
 public class ReceiptComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
+
+	@Autowired
+	private AtmSessionManager atmSessionManager;
 
 	@Wire
 	private Label transactionTypeLabel;
@@ -56,14 +60,13 @@ public class ReceiptComposer extends SelectorComposer<Component> {
 		super.doAfterCompose(comp);
 
 		// Check authentication
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		if (!sessionManager.isAuthenticated()) {
+		if (!atmSessionManager.isAuthenticated()) {
 			Executions.sendRedirect("virtual-card-login.zul");
 			return;
 		}
 
 		// Get last transaction
-		Object transaction = sessionManager.getLastTransaction();
+		Object transaction = atmSessionManager.getLastTransaction();
 
 		if (transaction == null) {
 			AtmMessageBox.show("No transaction found", "Error", AtmMessageBox.OK, AtmMessageBox.ERROR,
@@ -175,7 +178,7 @@ public class ReceiptComposer extends SelectorComposer<Component> {
 	@Listen("onClick = #doneBtn")
 	public void onDone(Event event) {
 		// Clear last transaction
-		AtmSessionManager.getInstance().setLastTransaction(null);
+		atmSessionManager.setLastTransaction(null);
 
 		// Redirect to main menu
 		Executions.sendRedirect("main-menu.zul");
