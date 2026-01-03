@@ -1,0 +1,153 @@
+@charset "UTF-8";
+body{
+	margin:0px;
+	padding:0px;
+	box-sizing:border-box;
+	overflow: hidden;
+	width:100%;	
+	background-color: #fff;
+	color:oklch(.145 0 0);
+}
+.z-window,.z-window-content{
+	margin:0px;
+	padding:0px;
+	border:none;
+	
+}
+.page{
+	height:100vh;
+	display:flex;
+	flex-direction:column;
+}
+/*  header css */
+.atm-engineer-header{
+	width:100%;
+	display:flex;
+	justify-content:space-between;
+	align-items:center;
+	background-color:oklch(.21 .034 264.665);
+	padding:13px 40px;
+	flex-shrink: 0; 
+}
+.header-logo > img{
+	 filter: brightness(0) invert(1);
+	height:35px;
+}
+.navbtn-settings,.navbtn-logs,.navbtn-logout{
+	padding:15px 20px;
+	background-color:#ffffff;
+	color:oklch(.21 .034 264.665);
+}
+.navbtn-logs{
+	background-color:oklch(.373 .034 259.733);
+	color:oklch(.872 .01 258.338);
+	border:1px solid oklch(.446 .03 256.802);
+}
+
+/* setting section first css */
+.atm-engineer-section-first{
+	width:100%;
+	padding:40px;
+	flex: 1;                    /* take remaining space */
+    overflow-y: auto; 
+	
+}
+.atm-engineer-content{
+	border:3px solid oklch(.872 .01 258.338);
+	padding:30px 0px;
+	box-shadow: 0 2px 4px oklch(.872 .01 258.338 / 0.25);
+	box-shadow: 0 1px 3px oklch(.872 .01 258.338 / 0.15);
+}
+.content-title{
+	color:oklch(.551 .027 264.364);
+	font-size:18px;
+}
+.content-atmId{
+	font-size:24px;
+	color:oklch(.21 .034 264.665);
+}
+.content-subTitle{
+	font-size:18px;
+	color:oklch(.21 .034 264.665);
+}
+.atm-enineer-alst{
+	display:flex;
+	justify-content: space-between;
+	align-items:center;
+}
+.online-btn,.offsite-btn{
+	font-size:18px;
+	
+}
+.online-btn{
+	background-color:#16a34a;
+}
+.offsite-btn{
+	background-color:#4f82f4;
+}
+.vertical-bar{
+	padding-left:25px;
+	border-left:3px solid #0000001a; 
+}
+.sep{
+	height:1px;
+	margin:20px 40px;
+    background-color:oklch(.872 .01 258.338);
+}
+.atm-enineer-ai{
+	padding:0px 40px;
+	display:grid;
+	grid-template-columns:  1fr 1fr;
+	margin-bottom:40px;
+}
+.atm-enineer-ms{
+	padding:20px 40px;
+	display:grid;
+    grid-template-columns: repeat(3, 1fr);
+}
+.atm-engineer-date{
+	font-size:22px;
+}
+.atm-engineer-time{
+	font-size:18px;
+	color:oklch(.551 .027 264.364);
+}
+.maintanance-heading{
+	margin-bottom:10px;
+	padding:0px 40px;
+}
+.ms-box{
+	display:flex;
+	align-items:center;
+	gap:10px;
+}
+.ms-box-content{
+	padding-left:35px;
+	margin-top:10px;
+}
+.text-nextschedule{
+	color:oklch(.681 .162 75.834);
+}
+.upcoming-img image{
+	 filter: brightness(0) saturate(100%) sepia(1) hue-rotate(14deg) saturate(400%) brightness(1);
+}
+.atm-engineer-footer{
+	width:100%;
+	display:flex;
+	justify-content:space-between;
+	align-items:center;
+	background-color:oklch(.21 .034 264.665);
+	padding:13px 40px;
+	flex-shrink: 0;
+}
+.navbtn-logout{
+	padding:15px 20px;
+	background-color:oklch(.373 .034 259.733);
+	color:oklch(.872 .01 258.338);
+	border:1px solid oklch(.446 .03 256.802);
+}
+.footer-user{
+	color:#ffffff;
+	padding-left:10px;
+	font-size:18px;
+}

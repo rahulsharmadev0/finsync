@@ -9,6 +9,7 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Button;
+import org.zkoss.zul.Hbox;
 import org.zkoss.zul.Label;
 import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vlayout;
@@ -63,6 +64,9 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	@Wire
 	private Textbox pinBox;
 
+	@Wire
+	private Vlayout fundtransferContent;
+	
 	// Confirmation Labels
 	@Wire
 	private Label confirmAmountLabel;
@@ -272,6 +276,15 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	private void showNumpad() {
 		if (mainNumpad != null)
 			mainNumpad.setVisible(true);
+		    fundtransferContent.setStyle("width:800px;");
+		    Component parent = step1Layout.getParent();        // mid-content
+			Component hbox = parent != null ? parent.getParent() : null;
+
+			if (hbox instanceof org.zkoss.zul.Hbox) {
+				Hbox contentHBox = (Hbox) hbox;
+				// use contentHBox safely
+				contentHBox.setSpacing("20px");
+            }
 		if (keyboardWin != null)
 			keyboardWin.setVisible(false);
 	}
@@ -279,6 +292,16 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	private void showKeyboard() {
 		if (mainNumpad != null)
 			mainNumpad.setVisible(false);
+		    fundtransferContent.setStyle("width:1040px;");
+			Component parent = step1Layout.getParent();        // mid-content
+			Component hbox = parent != null ? parent.getParent() : null;
+
+			if (hbox instanceof org.zkoss.zul.Hbox) {
+				Hbox contentHBox = (Hbox) hbox;
+				// use contentHBox safely
+				contentHBox.setSpacing("0px");
+            }
+
 		if (keyboardWin != null) {
 			keyboardWin.setVisible(true);
 			try {
@@ -369,4 +392,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 			Executions.sendRedirect("main-menu.zul");
 		}
 	}
+
+	
+
 }

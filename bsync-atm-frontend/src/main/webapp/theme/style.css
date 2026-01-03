@@ -5,6 +5,7 @@ body {
 	padding: 0;
 	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 	background-color: #4F82F4;
+	overflow: hidden;
 }
 
 .mid-content {
@@ -70,7 +71,11 @@ body {
 	object-fit: contain;
 	vertical-align: middle;
 }
-
+.z-button:focus{
+	color: #FFFFFF;
+    border-color: #0093F9;
+    background-color: #0093F9;
+}
 .numpad-btn {
 	width: 70px;
 	height: 70px;

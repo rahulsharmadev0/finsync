@@ -1,0 +1,78 @@
+@charset "UTF-8";
+/* ---------- Header ---------- */
+.page-wrapper {
+    border: 1px solid oklch(.872 .01 258.338);
+}
+
+.header-bar {
+    padding: 30px 16px;
+    border-bottom: 1px solid oklch(.872 .01 258.338);
+}
+
+.content-title {
+    color: oklch(.551 .027 264.364);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* ---------- Buttons ---------- */
+.log-btn {
+    border:1px solid oklch(.446 .03 256.802);
+	background-color:#ffffff;
+	color:oklch(.446 .03 256.802);
+}
+
+.refresh-btn {
+    font-size: 20px;
+}
+
+/* ---------- Grid Header ---------- */
+.column-header {
+    border: none;
+    background-color: #f2f2f2;
+}
+
+.column-header .z-column-content {
+    color: oklch(.373 .034 259.733);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* ---------- Grid Rows ---------- */
+.grid-content .z-row .z-label {
+    font-size: 20px;
+}
+
+.text-grey {
+    color: oklch(.446 .03 256.802);
+}
+
+/* ---------- Transaction Type Badge ---------- */
+.txn-badge {
+    padding: 4px 8px;
+    background-color: #f2f2f2;
+}
+
+/* ---------- Severity Icon ---------- */
+.severity-icon {
+    color: blue;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* ---------- Footer ---------- */
+.footer-wrapper {
+    padding: 16px 10px;
+}
+
+.footer-text {
+    padding: 12px 16px;
+}
+.log-btn:focus,.log-btn:hover{
+	border:1px solid oklch(.446 .03 256.802);
+	background-color: oklch(.373 .034 259.733);
+    color: oklch(.872 .01 258.338);
+    transition: all 0.2s ease;
+}
+
