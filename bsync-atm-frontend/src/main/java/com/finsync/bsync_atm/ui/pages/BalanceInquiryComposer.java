@@ -1,5 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -55,13 +56,21 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	@Wire
 	private Label accountNumberLabel;
 
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
+	@Autowired
+	private GatewayGrpcClient gatewayGrpcClient;
+
+	@Autowired
+	private PinEncryptionService pinEncryptionService;
+
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
 
 		// Check authentication
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		if (!sessionManager.isAuthenticated()) {
+		if (!atmSessionManager.isAuthenticated()) {
 			Executions.sendRedirect("virtual-card-login.zul");
 			return;
 		}
@@ -104,22 +113,18 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	}
 
 	private void fetchBalance(String pin) {
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-
 		try {
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-
 			// Encrypt PIN
-			String encryptedPin = PinEncryptionService.encryptPin(pin);
+			String encryptedPin = pinEncryptionService.encryptPin(pin);
 
 			// Create balance request
 			BalanceRequest request = BalanceRequest.newBuilder()
-					.setSessionToken(sessionManager.getSessionToken())
+					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedPin(encryptedPin)
 					.build();
 
 			// Call Gateway API
-			BalanceResponse response = client.getBalance(request);
+			BalanceResponse response = gatewayGrpcClient.getBalance(request);
 
 			// Display balance information
 			displayBalance(response);
@@ -141,7 +146,7 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 		// Update balance labels
 		if (availableBalanceLabel != null && response.hasAvailableBalance()) {
 			double amount = response.getAvailableBalance().getValue();
-			AtmSessionManager.getInstance().setCachedBalance(amount); // Cache the balance
+			atmSessionManager.setCachedBalance(amount); // Cache the balance
 			availableBalanceLabel.setValue(FormatUtil.formatAmount(amount));
 		}
 

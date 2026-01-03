@@ -2,7 +2,7 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.UUID;
 
-import org.zkoss.zhtml.Div;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -30,6 +30,15 @@ import com.finsync.bsync_atm.ui.util.FormatUtil;
 public class FundTransferComposer extends BaseComposer<Component> {
 
 	private static final long serialVersionUID = 1L;
+
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
+	@Autowired
+	private GatewayGrpcClient gatewayGrpcClient;
+
+	@Autowired
+	private PinEncryptionService pinEncryptionService;
 
 	// mainNumpad is in BaseComposer
 	@Wire
@@ -166,12 +175,9 @@ public class FundTransferComposer extends BaseComposer<Component> {
 			return;
 		}
 
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 		try {
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-
 			// Encrypt PIN
-			String encryptedPin = PinEncryptionService.encryptPin(pin);
+			String encryptedPin = pinEncryptionService.encryptPin(pin);
 
 			// Use FormatUtil for cleaning amount
 			double amount = FormatUtil.parseAmount(amountBox.getValue());
@@ -186,7 +192,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 			// Or check with what AtmGrpcServiceImpl expects.
 			// If errors update later.
 			TransferRequest request = TransferRequest.newBuilder()
-					.setSessionToken(sessionManager.getSessionToken())
+					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedPin(encryptedPin)
 					.setRecipientAccountNumber(recipientAccount)
 					.setRecipientIfsc(recipientIfsc) // Corrected from setRecipientIfscCode
@@ -195,12 +201,12 @@ public class FundTransferComposer extends BaseComposer<Component> {
 					.build();
 
 			// Call API
-			TransferResponse response = client.transfer(request);
+			TransferResponse response = gatewayGrpcClient.transfer(request);
 
 			if (response.getStatus() == TransactionStatus.APPROVED) {
-				sessionManager.setLastTransaction(response);
+				atmSessionManager.setLastTransaction(response);
 				if (response.hasBalance()) {
-					sessionManager.setCachedBalance(response.getBalance().getValue());
+					atmSessionManager.setCachedBalance(response.getBalance().getValue());
 				}
 
 				// Redirect to Receipt

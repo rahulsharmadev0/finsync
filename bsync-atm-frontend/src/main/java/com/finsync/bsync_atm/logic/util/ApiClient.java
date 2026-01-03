@@ -11,6 +11,8 @@ import com.finsync.bsync_atm.logic.exception.NetworkException;
  * Legacy API client - kept for backward compatibility with non-ATM operations.
  * ATM operations now use GatewayGrpcClient instead.
  * @deprecated Use GatewayGrpcClient for ATM operations
+ * 
+ * Note: Must be injected with AtmConfig from Spring context.
  */
 @Deprecated
 public class ApiClient {
@@ -19,10 +21,10 @@ public class ApiClient {
 
     private final AtmConfig config;
 
-    public ApiClient() {
-        this(AtmConfig.getInstance());
-    }
-
+    /**
+     * Constructor accepting AtmConfig - required for Spring bean injection.
+     * @param config The ATM configuration bean
+     */
     public ApiClient(AtmConfig config) {
         this.config = config;
     }

@@ -1,14 +1,13 @@
- <div sclass="top-header">
-        <image src="/assets/bsync.svg" sclass="logo"/>
-        <label id="timeLabel" sclass="text-white" value=" Time"/>
-        <combobox id="languageCombo" autodrop="true" readonly="true">
-            <comboitem label="English" value="en"/>
-            <comboitem label="हिन्दी" value="hi"/>
-            <comboitem label="తెలుగు" value="te"/>
-            <comboitem label="தமிழ்" value="ta"/>
-            <comboitem label="ગુજરાતી" value="gu"/>
-            <comboitem label="ಕನ್ನಡ" value="kn"/>
-        </combobox>
-
-        <timer id="clockTimer" delay="1000" repeats="true"/>
-    </div>
+<div sclass="top-header">
+    <image src="/assets/bsync.svg" sclass="logo"/>
+    <label id="timeLabel" sclass="text-white" value=" Time"/>
+    <combobox id="languageCombo" autodrop="true" readonly="true">
+        <comboitem label="English" value="en"/>
+        <comboitem label="हिन्दी" value="hi"/>
+        <comboitem label="తెలుగు" value="te"/>
+        <comboitem label="தமிழ்" value="ta"/>
+        <comboitem label="ગુજરાતી" value="gu"/>
+        <comboitem label="ಕನ್ನಡ" value="kn"/>
+    </combobox>
+    <timer id="clockTimer" delay="1000" repeats="true"/>
+</div>

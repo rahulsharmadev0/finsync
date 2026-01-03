@@ -1,5 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.select.SelectorComposer;
@@ -18,6 +19,9 @@ public abstract class BaseComposer<T extends Component> extends SelectorComposer
 
     @Wire
     protected Numpad mainNumpad;
+
+    @Autowired
+    protected AtmSessionManager atmSessionManager;
 
     @Override
     public void doAfterCompose(T comp) throws Exception {
@@ -49,8 +53,7 @@ public abstract class BaseComposer<T extends Component> extends SelectorComposer
      * @return true if authenticated, false otherwise.
      */
     protected boolean checkAuthentication() {
-        AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-        if (!sessionManager.isAuthenticated()) {
+        if (!atmSessionManager.isAuthenticated()) {
             Executions.sendRedirect("virtual-card-login.zul");
             return false;
         }

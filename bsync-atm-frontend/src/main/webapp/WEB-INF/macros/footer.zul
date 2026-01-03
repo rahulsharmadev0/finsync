@@ -1,13 +1,7 @@
 <div sclass="footer">
 	<button id="exitBtn" image="/assets/exit.svg" label="Exit" sclass="exit-button" forward="onClick=onExit" />
-	<zscript>
-	<![CDATA[
-		import com.finsync.bsync_atm.logic.config.AtmConfig;
-		String atmId = AtmConfig.getInstance().getAtmId();
-	]]>
-	</zscript>
 	<vbox align="end" style="margin-left: auto;">
-		<label value="Location: Delhi" />
-		<label value="ATM ID: ${atmId}" />
+		<label id="location" />
+		<label id="atmId" />
 	</vbox>
 </div>

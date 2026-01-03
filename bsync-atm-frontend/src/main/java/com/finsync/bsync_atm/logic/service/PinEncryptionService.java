@@ -1,6 +1,8 @@
 package com.finsync.bsync_atm.logic.service;
 
 import com.finsync.bsync_atm.logic.config.AtmConfig;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.logging.Logger;
@@ -9,15 +11,23 @@ import java.util.logging.Level;
 /**
  * Service for encrypting PIN before sending to Gateway.
  * Uses HSM Module with AES-256-GCM encryption for secure PIN transmission.
+ * Now a Spring @Service component for dependency injection.
  * 
  * Security Features:
  * - PINs handled as char[] (wiped after use)
  * - AAD binding with ATM ID prevents tampering
  * - Uses the same masterTransactionDemoKey as the gateway
  */
+@Service
 public class PinEncryptionService {
     
     private static final Logger log = Logger.getLogger(PinEncryptionService.class.getName());
+    
+    @Autowired
+    private AtmConfig atmConfig;
+    
+    @Autowired
+    private HsmService hsmService;
     
     /**
      * Encrypt PIN for transmission to Gateway using HSM.
@@ -25,18 +35,16 @@ public class PinEncryptionService {
      * @param pin Plain text PIN
      * @return Encrypted PIN string (Base64-encoded IV||ciphertext)
      */
-    public static String encryptPin(String pin) {
+    public String encryptPin(String pin) {
         char[] pinChars = null;
         try {
             // Convert PIN to char array
             pinChars = pin.toCharArray();
             
             // Get ATM ID from configuration
-            AtmConfig config = AtmConfig.getInstance();
-            String atmId = config.getAtmId();
+            String atmId = atmConfig.getAtmId();
             
             // Encrypt using HSM
-            HsmService hsmService = HsmService.getInstance();
             String encryptedPin = hsmService.encryptPinForAtmTransaction(pinChars, atmId);
             
             log.fine("PIN encrypted for ATM transaction");

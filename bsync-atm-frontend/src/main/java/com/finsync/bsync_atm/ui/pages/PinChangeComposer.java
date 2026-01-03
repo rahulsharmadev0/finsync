@@ -1,5 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -34,7 +35,14 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	@Wire
 	private Textbox confirmPinBox;
 
-	// mainNumpad is in BaseComposer
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
+	@Autowired
+	private GatewayGrpcClient gatewayGrpcClient;
+
+	@Autowired
+	private PinEncryptionService pinEncryptionService;
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
@@ -133,24 +141,20 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	}
 
 	private void processPinChange(String oldPin, String newPin) {
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-
 		try {
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-
 			// Encrypt PINs
-			String encryptedOldPin = PinEncryptionService.encryptPin(oldPin);
-			String encryptedNewPin = PinEncryptionService.encryptPin(newPin);
+			String encryptedOldPin = pinEncryptionService.encryptPin(oldPin);
+			String encryptedNewPin = pinEncryptionService.encryptPin(newPin);
 
 			// Create PIN change request
 			PinChangeRequest request = PinChangeRequest.newBuilder()
-					.setSessionToken(sessionManager.getSessionToken())
+					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedOldPin(encryptedOldPin)
 					.setEncryptedNewPin(encryptedNewPin)
 					.build();
 
 			// Call Gateway API
-			PinChangeResponse response = client.changePin(request);
+			PinChangeResponse response = gatewayGrpcClient.changePin(request);
 
 			// Check status
 			if (response.getStatus() == TransactionStatus.APPROVED) {
@@ -160,7 +164,7 @@ public class PinChangeComposer extends BaseComposer<Component> {
 				confirmPinBox.setValue("");
 
 				// Update stored encrypted PIN with new one
-				sessionManager.setEncryptedPin(encryptedNewPin);
+				atmSessionManager.setEncryptedPin(encryptedNewPin);
 
 				AtmMessageBox.show(
 						"PIN changed successfully!",

@@ -1,5 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.select.SelectorComposer;
@@ -25,21 +26,22 @@ public class WelcomeComposer extends SelectorComposer<Component> {
 	@Wire
 	private Label ifscCodeLabel;
 
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
 		
 		// Check if user is authenticated
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		
-		if (!sessionManager.isAuthenticated()) {
+		if (!atmSessionManager.isAuthenticated()) {
 			// User not authenticated, redirect to login
 			Executions.sendRedirect("virtual-card-login.zul");
 			return;
 		}
 		
 		// Get user information from auth response
-		AuthInitResponse authResponse = sessionManager.getAuthResponse();
+		AuthInitResponse authResponse = atmSessionManager.getAuthResponse();
 		
 		if (authResponse != null) {
 			// Update UI with user information

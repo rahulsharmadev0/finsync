@@ -6,11 +6,10 @@ import java.util.Properties;
 
 /**
  * Configuration manager for ATM application.
- * Follows Singleton pattern and provides centralized configuration.
+ * Now a Spring-managed singleton bean instead of manual singleton pattern.
  */
 public class AtmConfig {
     
-    private static AtmConfig instance;
     private Properties properties;
     
     private static final String CONFIG_FILE = "atm.properties";
@@ -19,15 +18,8 @@ public class AtmConfig {
     private static final String DEFAULT_GRPC_HOST = "localhost";
     private static final int DEFAULT_GRPC_PORT = 9091;
     
-    private AtmConfig() {
+    public AtmConfig() {
         loadProperties();
-    }
-    
-    public static synchronized AtmConfig getInstance() {
-        if (instance == null) {
-            instance = new AtmConfig();
-        }
-        return instance;
     }
     
     private void loadProperties() {

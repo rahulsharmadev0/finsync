@@ -2,6 +2,7 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -33,7 +34,14 @@ public class DepositComposer extends BaseComposer<Component> {
 	@Wire
 	private Textbox pinBox;
 
-	// mainNumpad is in BaseComposer
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
+	@Autowired
+	private GatewayGrpcClient gatewayGrpcClient;
+
+	@Autowired
+	private PinEncryptionService pinEncryptionService;
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
@@ -121,17 +129,13 @@ public class DepositComposer extends BaseComposer<Component> {
 	}
 
 	private void processDeposit(double amount, String pin) {
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-
 		try {
-			GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-
 			// Encrypt PIN
-			String encryptedPin = PinEncryptionService.encryptPin(pin);
+			String encryptedPin = pinEncryptionService.encryptPin(pin);
 
 			// Create deposit request
 			DepositRequest request = DepositRequest.newBuilder()
-					.setSessionToken(sessionManager.getSessionToken())
+					.setSessionToken(atmSessionManager.getSessionToken())
 					.setAmount(Amount.newBuilder()
 							.setValue(amount)
 							.setCurrency("INR")
@@ -141,16 +145,16 @@ public class DepositComposer extends BaseComposer<Component> {
 					.build();
 
 			// Call Gateway API
-			DepositResponse response = client.deposit(request);
+			DepositResponse response = gatewayGrpcClient.deposit(request);
 
 			// Check transaction status
 			if (response.getStatus() == TransactionStatus.APPROVED) {
 				// Store transaction details in session for receipt
-				sessionManager.setLastTransaction(response);
+				atmSessionManager.setLastTransaction(response);
 
 				// Update cached balance
 				if (response.hasBalance()) {
-					sessionManager.setCachedBalance(response.getBalance().getValue());
+					atmSessionManager.setCachedBalance(response.getBalance().getValue());
 				}
 
 				// Clear sensitive data

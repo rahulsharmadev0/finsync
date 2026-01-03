@@ -14,6 +14,8 @@ import java.util.logging.Level;
  * Uses the same masterTransactionDemoKey as the gateway to ensure
  * the gateway can decrypt the PIN.
  * 
+ * Now a Spring-managed singleton bean instead of using manual singleton pattern.
+ * 
  * Security Features:
  * - PINs handled as char[] (wiped after use)
  * - AAD binding with ATM ID prevents tampering
@@ -23,18 +25,10 @@ public class HsmService {
     
     private static final Logger log = Logger.getLogger(HsmService.class.getName());
     
-    private static HsmService instance;
     private final HsmConfig hsmConfig;
     
-    private HsmService() {
-        this.hsmConfig = HsmConfig.getInstance();
-    }
-    
-    public static synchronized HsmService getInstance() {
-        if (instance == null) {
-            instance = new HsmService();
-        }
-        return instance;
+    public HsmService(HsmConfig hsmConfig) {
+        this.hsmConfig = hsmConfig;
     }
     
     /**

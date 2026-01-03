@@ -2,6 +2,7 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -58,6 +59,15 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
     @Wire
     private Label accountNumberLabel;
 
+    @Autowired
+    private AtmSessionManager atmSessionManager;
+
+    @Autowired
+    private GatewayGrpcClient gatewayGrpcClient;
+
+    @Autowired
+    private PinEncryptionService pinEncryptionService;
+
     @Wire
     private Combobox daysSelector;
 
@@ -66,8 +76,7 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
         super.doAfterCompose(comp);
 
         // Check authentication
-        AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-        if (!sessionManager.isAuthenticated()) {
+        if (!atmSessionManager.isAuthenticated()) {
             Executions.sendRedirect("virtual-card-login.zul");
             return;
         }
@@ -138,17 +147,13 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
     }
 
     private void fetchMiniStatement(String pin, int daysAgo) {
-        AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-
         try {
-            GatewayGrpcClient client = GatewayGrpcClient.getInstance();
-
             // Encrypt PIN
-            String encryptedPin = PinEncryptionService.encryptPin(pin);
+            String encryptedPin = pinEncryptionService.encryptPin(pin);
 
             // Call Gateway API
-            MiniStatementResponse response = client.getMiniStatement(
-                    sessionManager.getSessionToken(),
+            MiniStatementResponse response = gatewayGrpcClient.getMiniStatement(
+                    atmSessionManager.getSessionToken(),
                     encryptedPin,
                     daysAgo);
 
@@ -178,9 +183,9 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             transactionList.setModel(model);
         }
 
-        if (accountNumberLabel != null && AtmSessionManager.getInstance().getAuthResponse() != null) {
+        if (accountNumberLabel != null && atmSessionManager.getAuthResponse() != null) {
             accountNumberLabel
-                    .setValue("Account: " + AtmSessionManager.getInstance().getAuthResponse().getAccountNumber());
+                    .setValue("Account: " + atmSessionManager.getAuthResponse().getAccountNumber());
         }
 
         // Toggle Visibility

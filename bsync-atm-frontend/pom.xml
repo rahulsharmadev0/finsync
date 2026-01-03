@@ -21,6 +21,7 @@
         <springsecurity.version>3.1.2.RELEASE</springsecurity.version>
         <grpc.version>1.62.2</grpc.version>
         <protobuf.version>3.25.3</protobuf.version>
+        <!-- <proto.classifier>osx-aarch_64</proto.classifier> -->
     </properties>
     
     <!-- Repositories -->
@@ -52,6 +53,13 @@
             <groupId>org.zkoss.zk</groupId>
             <artifactId>zul</artifactId>
             <version>${zk.version}</version>
+        </dependency>
+
+        <!-- ZK Spring Core for custom scopes (session, desktop) -->
+        <dependency>
+            <groupId>org.zkoss.zk</groupId>
+            <artifactId>zkspring-core</artifactId>
+            <version>3.0</version>
         </dependency>
 
         <!-- ZK Spring Integration -->
@@ -154,6 +162,28 @@
             <groupId>com.banking.hsm</groupId>
             <artifactId>hsm-module</artifactId>
             <version>2.0.0</version>
+        </dependency>
+
+        <!-- Lombok for POJO code reduction -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <version>1.18.30</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- MySQL Connector for Database -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>8.2.0</version>
+        </dependency>
+
+        <!-- Spring JDBC for DataSource and JdbcTemplate -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-jdbc</artifactId>
+            <version>3.1.2.RELEASE</version>
         </dependency>
 
     </dependencies>

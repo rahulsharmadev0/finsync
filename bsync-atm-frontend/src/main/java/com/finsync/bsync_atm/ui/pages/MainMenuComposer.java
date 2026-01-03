@@ -1,5 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -43,21 +44,26 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 	@Wire
 	private org.zkoss.zul.Window self; // Wire the root window implicit object
 
+	@Autowired
+	private AtmSessionManager atmSessionManager;
+
+	@Autowired
+	private GatewayGrpcClient gatewayGrpcClient;
+
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
 
 		// Check if user is authenticated
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
 
-		if (!sessionManager.isAuthenticated()) {
+		if (!atmSessionManager.isAuthenticated()) {
 			// User not authenticated, redirect to login
 			Executions.sendRedirect("virtual-card-login.zul");
 			return;
 		}
 
 		// Get user information from auth response
-		AuthInitResponse authResponse = sessionManager.getAuthResponse();
+		AuthInitResponse authResponse = atmSessionManager.getAuthResponse();
 
 		if (authResponse != null) {
 			// Update UI with user information
@@ -107,15 +113,13 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 
 	@Listen("onClick = #showBalanceBtn")
 	public void onShowBalance(Event event) {
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-
 		String currentBalanceText = balanceLabel.getValue();
 		if (!currentBalanceText.contains("*")) {
 			hideBalance();
 			return;
 		}
 
-		Double cachedBalance = sessionManager.getCachedBalance();
+		Double cachedBalance = atmSessionManager.getCachedBalance();
 		if (cachedBalance != null) {
 			showBalance(cachedBalance);
 			return;
@@ -147,16 +151,14 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 	}
 
 	private void performLogout() {
-		AtmSessionManager sessionManager = AtmSessionManager.getInstance();
-		String token = sessionManager.getSessionToken();
+		String token = atmSessionManager.getSessionToken();
 
 		if (token != null && !token.isEmpty()) {
 			try {
-				GatewayGrpcClient client = GatewayGrpcClient.getInstance();
 				EndSessionRequest request = EndSessionRequest.newBuilder()
 						.setSessionToken(token)
 						.build();
-				client.endSession(request);
+				gatewayGrpcClient.endSession(request);
 			} catch (Exception e) {
 				// Log error but proceed with local logout
 				e.printStackTrace();
@@ -164,7 +166,7 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 		}
 
 		// Clear local session and redirect
-		sessionManager.clearSession();
+		atmSessionManager.clearSession();
 		Executions.sendRedirect("select-language.zul");
 	}
 }
