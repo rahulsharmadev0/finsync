@@ -26,10 +26,19 @@ import java.util.Optional;
 @Repository
 public class LowCashAlertDao {
 
-    private final JdbcTemplate jdbcTemplate;
+    private JdbcTemplate jdbcTemplate;
+
+    /** No-arg constructor for Spring XML bean instantiation */
+    public LowCashAlertDao() {
+    }
 
     @Autowired
     public LowCashAlertDao(DataSource dataSource) {
+        this.jdbcTemplate = new JdbcTemplate(dataSource);
+    }
+
+    /** Setter for Spring XML property injection */
+    public void setDataSource(DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
     }
 

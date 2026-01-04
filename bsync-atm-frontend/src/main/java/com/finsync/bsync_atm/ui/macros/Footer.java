@@ -10,14 +10,14 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Label;
 
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 
 public class Footer extends HtmlMacroComponent {
 
 	private static final long serialVersionUID = -9184500394397278221L;
 
-	private AtmSessionManager atmSessionManager;
+	private IAtmSessionManager atmSessionManager;
 
 	@Wire
 	private Label location, atmId;
@@ -35,7 +35,7 @@ public class Footer extends HtmlMacroComponent {
 		try {
 			ApplicationContext context = ContextLoader.getCurrentWebApplicationContext();
 			if (context != null && atmSessionManager == null) {
-				atmSessionManager = context.getBean(AtmSessionManager.class);
+				atmSessionManager = context.getBean(IAtmSessionManager.class);
 			}
 		} catch (Exception e) {
 			// Spring context not available yet

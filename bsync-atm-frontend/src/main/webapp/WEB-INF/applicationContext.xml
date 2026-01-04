@@ -7,15 +7,80 @@
                         http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-3.0.xsd
                         http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-2.0.xsd">
 
-    <!-- ZK custom scopes auto-registered by zkspring-core on classpath -->
+    <!-- ========== PROPERTY PLACEHOLDER ========== -->
+    <!-- <bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+        <property name="location" value="classpath:atm.properties"/>
+        <property name="ignoreResourceNotFound" value="true"/>
+    </bean> -->
+
+    <!-- ========== CONFIGURATION BEANS ========== -->
     
-    <!-- Enable component scanning for @Autowired and @Component annotations -->
-    <!-- Import BeanConfiguration instead of scanning - avoids bytecode analysis issues -->
-    <bean class="com.finsync.bsync_atm.logic.config.BeanConfiguration" />
+    <!-- ATM Configuration - uses public constructor (loads from atm.properties) -->
+    <bean id="atmConfig" class="com.finsync.bsync_atm.logic.config.AtmConfig"/>
+    
+    <!-- HSM Configuration - loads HSM keys for PIN encryption -->
+    <bean id="hsmConfig" class="com.finsync.bsync_atm.logic.config.HsmConfig"/>
+
+    <!-- ========== SERVICE BEANS ========== -->
+    
+    <!-- HSM Service - provides PIN encryption -->
+    <bean id="hsmService" class="com.finsync.bsync_atm.logic.service.HsmService">
+        <property name="hsmConfig" ref="hsmConfig"/>
+    </bean>
+    
+    <!-- Gateway gRPC Client - communicates with banking backend -->
+    <bean id="gatewayGrpcClient" class="com.finsync.bsync_atm.logic.service.GatewayGrpcClient"/>
+    
+    <!-- ATM Session Manager - SESSION SCOPED (1 Session = 1 ATM Machine) -->
+    <!-- Uses JDK Dynamic Proxy (interfaces) to avoid CGLIB issues on Java 21 -->
+    <bean id="atmSessionManager" class="com.finsync.bsync_atm.logic.service.AtmSessionManager" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+    </bean>
+
+    <!-- ========== DATABASE BEANS ========== -->
+    
+    <!-- DataSource for MySQL Database -->
+    <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="com.mysql.cj.jdbc.Driver"/>
+        <property name="url" value="jdbc:mysql://localhost:3306/atm_local_db?serverTimezone=UTC"/>
+        <property name="username" value="root"/>
+        <property name="password" value="password"/>
+    </bean>
+
+    <!-- ========== DAO BEANS ========== -->
+    
+    <bean id="cashInventoryDao" class="com.finsync.bsync_atm.domain.dao.CashInventoryDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    
+    <bean id="cassetteDao" class="com.finsync.bsync_atm.domain.dao.CassetteDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    
+    <bean id="cassetteTransactionDao" class="com.finsync.bsync_atm.domain.dao.CassetteTransactionDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    
+    <bean id="lowCashAlertDao" class="com.finsync.bsync_atm.domain.dao.LowCashAlertDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- ========== MANAGER BEANS ========== -->
+    
+    <!-- Cash Inventory Manager - SINGLETON (ATM-wide state managed internally) -->
+    <bean id="cashInventoryManager" class="com.finsync.bsync_atm.logic.service.CashInventoryManager">
+        <property name="atmSessionManager" ref="atmSessionManager"/>
+        <property name="inventoryDao" ref="cashInventoryDao"/>
+        <property name="cassetteDao" ref="cassetteDao"/>
+        <property name="transactionDao" ref="cassetteTransactionDao"/>
+        <property name="alertDao" ref="lowCashAlertDao"/>
+    </bean>
+
+    <!-- ========== ZK / SECURITY BEANS ========== -->
     
     <!-- ATM User Details Service for Spring Security -->
-    <bean id="atmUserDetailsService" class="com.finsync.bsync_atm.zk.AtmUserDetailsService" />
+    <bean id="atmUserDetailsService" class="com.finsync.bsync_atm.zk.AtmUserDetailsService"/>
     
     <!-- Security configuration -->
-    <import resource="applicationContext-security.xml" />
+    <import resource="applicationContext-security.xml"/>
 </beans>

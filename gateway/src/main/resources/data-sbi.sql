@@ -109,16 +109,16 @@ VALUES
 -- ============================================================================
 -- ATMs (6 ATMs with address_id FK - onsite ATMs use branch addresses)
 -- ============================================================================
-INSERT INTO atm (atm_id, address_id, ifsc_code, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_cash_refilled_at)
+INSERT INTO atm (atm_id, address_id, ifsc_code, atm_type, atm_status, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_maintenance_at, next_maintenance_at)
 VALUES 
 -- Onsite ATMs (use branch addresses)
-('ATM1001001', 'ADDR-SBI-BR-001', 'SBIN0000001', 'ONSITE', 'ONLINE', 3500000.00, 3000000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM1001002', 'ADDR-SBI-BR-002', 'SBIN0000002', 'ONSITE', 'ONLINE', 2500000.00, 2000000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM1003001', 'ADDR-SBI-BR-003', 'SBIN0000003', 'ONSITE', 'ONLINE', 3000000.00, 2700000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM1004001', 'ADDR-SBI-BR-004', 'SBIN0000004', 'ONSITE', 'ONLINE', 3000000.00, 2500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM1001001', 'ADDR-SBI-BR-001', 'SBIN0000001', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM1001002', 'ADDR-SBI-BR-002', 'SBIN0000002', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM1003001', 'ADDR-SBI-BR-003', 'SBIN0000003', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM1004001', 'ADDR-SBI-BR-004', 'SBIN0000004', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
 -- Offsite ATMs (use dedicated addresses with GPS)
-('ATM1002001', 'ADDR-SBI-ATM-001', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 1600000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
-('ATM1002002', 'ADDR-SBI-ATM-002', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW());
+('ATM1002001', 'ADDR-SBI-ATM-001', NULL, 'OFFSITE', 'ONLINE', TRUE, FALSE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM1002002', 'ADDR-SBI-ATM-002', NULL, 'OFFSITE', 'ONLINE', TRUE, FALSE, TRUE, TRUE, TRUE, NULL, NULL);
 
 -- ============================================================================
 -- TRANSACTIONS (15 transactions for testing)

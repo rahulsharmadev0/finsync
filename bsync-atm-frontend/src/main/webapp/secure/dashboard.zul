@@ -1,0 +1,102 @@
+<?page title="Engineer Dashboard" contentType="text/html;charset=UTF-8"?>
+<zk>
+      <style src="/theme/secure-style.css"/>
+      <window apply="com.finsync.bsync_atm.ui.pages.DashboardComposer">
+            <div class="page"><!-- Header -->
+                  <div sclass="atm-engineer-header">
+                        <div sclass="header-logo">
+                              <image src="images/atm-engineer-header-logo.png"/>
+                        </div>
+                        <div sclass="atm-engineer-navbtn">
+                              <button sclass="navbtn-settings">SETTINGS</button>
+                              <button sclass="navbtn-logs">LOGS</button>
+                        </div>
+                  </div><!-- Header ends --><!--main content -->
+                  <div sclass="atm-engineer-section-first">
+                        <div sclass="atm-engineer-content"><!-- atm ID -->
+                              <div sclass="atm-enineer-alst">
+                                    <div style="display:flex;padding:0px 40px;gap:25px;">
+                                          <div>
+                                                <label sclass="content-title" style="display:block;">ATM ID</label>
+                                                <label id="atmIdLabel" sclass="content-atmId">Loading...</label>
+                                          </div>
+                                          <div sclass="vertical-bar">
+                                                <label sclass="content-title" style="display:block;margin-bottom:5px;">LOCATION</label>
+                                                <label id="locationLabel" sclass="content-subTitle">Loading...</label>
+                                          </div>
+                                    </div>
+                                    <div style="display:flex;padding:0px 40px;text-align:right;gap:25px;">
+                                          <div>
+                                                <label sclass="content-title" style="display:block;margin-bottom:5px;">STATUS</label>
+                                                <label id="statusLabel" sclass="online-btn">ONLINE</label>
+                                          </div>
+                                          <div sclass="vertical-bar">
+                                                <label sclass="content-title" style="display:block;margin-bottom:5px;">TYPE</label>
+                                                <label id="typeLabel" sclass="offsite-btn">ONSITE</label>
+                                          </div>
+                                    </div>
+                              </div>
+                              <separator sclass="sep"></separator><!-- aquire bank -->
+                              <div sclass="atm-enineer-ai">
+                                    <div>
+                                          <label sclass="content-title" style="display:block;margin-bottom:5px;">ACQUIRER BANK</label>
+                                          <label id="bankNameLabel" sclass="content-subTitle">Loading...</label>
+                                    </div>
+                                    <div>
+                                          <label sclass="content-title" style="display:block;margin-bottom:5px;">IFSC Code</label>
+                                          <label id="ifscLabel" sclass="content-subTitle">SBIN0001234</label>
+                                    </div>
+                              </div>
+                              <separator sclass="sep"></separator><!-- maintanance schedule -->
+                              <div>
+                                    <label sclass="content-title maintanance-heading"> MAINTENANCE SCHEDULE</label>
+                              </div>
+                              <div sclass="atm-enineer-ms">
+                                    <div>
+                                          <div sclass="ms-box">
+                                                <image src="images/cal.svg"/>
+                                                <div>
+                                                      <label sclass="content-title">LAST MAINTENANCE</label>
+                                                </div>
+                                          </div>
+                                          <div sclass="ms-box-content">
+                                                <vlayout spacing="10px">
+                                                      <label id="lastMaintenanceDateLabel" sclass="atm-engineer-date">-</label>
+                                                      <label id="lastMaintenanceTimeLabel" sclass="atm-engineer-time">-</label>
+                                                </vlayout>
+                                          </div>
+                                    </div>
+                                    <div>
+                                          <div sclass="ms-box">
+                                                <image src="images/cal.svg"/>
+                                                <div>
+                                                      <label sclass="content-title">NEXT SCHEDULE</label>
+                                                </div>
+                                          </div>
+                                          <div sclass="ms-box-content">
+                                                <vlayout spacing="10px">
+                                                      <div style="display:flex;align-items:center;gap:8px;">
+                                                            <image src="images/upcoming-logo.svg"/>
+                                                            <label sclass="text-nextschedule">UPCOMING</label>
+                                                      </div>
+                                                      <label id="nextScheduleDateLabel" sclass="atm-engineer-date text-nextschedule">-</label>
+                                                      <label id="nextScheduleTimeLabel" sclass="atm-engineer-time text-nextschedule">-</label>
+                                                </vlayout>
+                                          </div>
+                                    </div>
+                                    <div style="visibility:hidden;"><!-- Placeholder for layout symmetry --></div>
+                              </div>
+                        </div><!-- footer section -->
+                  </div>
+                  <div sclass="atm-engineer-footer">
+                        <div sclass="atm-engineer-footerbtn">
+                              <button id="logoutBtn" sclass="navbtn-logout">LOGOUT</button>
+                        </div>
+                        <div sclass="footer-text">
+                              <label sclass="content-title">Logged in as:</label>
+                              <label id="engineerNameLabel" sclass="footer-user">Engineer</label>
+                        </div>
+                  </div>
+            </div>
+      </window>
+</zk>

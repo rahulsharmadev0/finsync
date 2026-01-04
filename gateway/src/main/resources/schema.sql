@@ -261,16 +261,15 @@ CREATE TABLE IF NOT EXISTS atm (
     ifsc_code VARCHAR(11) COMMENT 'IFSC code of the branch (NULL for offsite ATMs serving multiple banks)',
     atm_type ENUM('ONSITE', 'OFFSITE') DEFAULT 'OFFSITE' COMMENT 'ATM location type',
     atm_status ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE') DEFAULT 'ONLINE' COMMENT 'Current ATM status',
-    total_cash_capacity DECIMAL(15, 2) DEFAULT 2000000.00 COMMENT 'Maximum cash capacity in INR',
-    current_cash_balance DECIMAL(15, 2) DEFAULT 0.00 COMMENT 'Current cash available in INR',
+    -- NOTE: Cash capacity and balance removed - ATM Server manages cash inventory
     cash_withdrawal_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is withdrawal service enabled',
     cash_deposit_enabled BOOLEAN DEFAULT FALSE COMMENT 'Is deposit service enabled',
     balance_inquiry_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is balance inquiry enabled',
     mini_statement_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is mini statement enabled',
     pin_change_enabled BOOLEAN DEFAULT TRUE COMMENT 'Is PIN change enabled',
     last_maintenance_at DATETIME COMMENT 'Last maintenance timestamp',
-    next_maintenance_at DATETIME COMMENT 'Next scheduled maintenance',
-    last_cash_refilled_at DATETIME COMMENT 'Last cash refill timestamp',
+    next_maintenance_at DATETIME COMMENT 'Next scheduled maintenance timestamp',
+    -- NOTE: Cash refill timestamp managed by ATM Server, not tracked in Gateway
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
     
@@ -281,8 +280,7 @@ CREATE TABLE IF NOT EXISTS atm (
     INDEX idx_address_id (address_id),
     INDEX idx_atm_status (atm_status),
     INDEX idx_atm_type (atm_type),
-    INDEX idx_ifsc_code (ifsc_code),
-    INDEX idx_cash_balance (current_cash_balance)
+    INDEX idx_ifsc_code (ifsc_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ATM machines metadata';
 
 -- Transaction Table

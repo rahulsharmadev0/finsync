@@ -87,6 +87,8 @@
                     <pluginArtifact>
                         io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${proto.classifier}
                     </pluginArtifact>
+                    <!-- Skip cleanup to prevent issues on macOS -->
+                    <skipCleanup>true</skipCleanup>
                 </configuration>
                 <executions>
                     <execution>

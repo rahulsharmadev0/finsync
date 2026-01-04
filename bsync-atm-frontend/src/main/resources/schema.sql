@@ -1,5 +1,8 @@
 -- ============================================================================
 -- TABLE: atm_cash_inventory
+-- ⚠️  WARNING: DO NOT USE DIRECT INSERT ON THIS TABLE!
+-- ⚠️  For safe insertion, use: CALL usp_initialize_cash_inventory(p_atm_id, @result, @message)
+-- ============================================================================
 -- PURPOSE:
 -- Acts as the aggregate root for physical cash state of a single ATM.
 -- Stores the coarse-grained total cash value and versioning metadata.
@@ -52,6 +55,10 @@ CREATE TABLE atm_cassette (
 
 -- ============================================================================
 -- TABLE: cassette_transaction
+-- ⚠️  WARNING: DO NOT USE DIRECT INSERT ON THIS TABLE!
+-- ⚠️  For safe insertion, use: CALL usp_append_cassette_transaction(...)
+-- ⚠️  This is an APPEND-ONLY immutable audit log. ATM Server validates all state before calling.
+-- ============================================================================
 -- PURPOSE:
 -- Immutable audit log of all cassette-level cash movements.
 -- Captures dispense, accept, replenish, and manual adjustments.

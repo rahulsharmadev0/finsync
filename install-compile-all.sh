@@ -10,7 +10,7 @@ build_module() {
     echo " BUILDING $1..."
     echo "------------------------------------------"
     cd "$1"
-    mvn clean install -DskipTests
+    mvn clean install -DskipTests -Dprotoc.skip.cleanup=true
     cd ..
 }
 

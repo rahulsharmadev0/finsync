@@ -6,11 +6,8 @@ import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
  * Session manager for ATM authentication state.
  * Stores authentication context during the ATM session.
  * Uses proto classes directly.
- * 
- * Now a Spring-managed singleton bean instead of using manual singleton pattern.
- * Spring ensures only one instance exists per application context.
  */
-public class AtmSessionManager {
+public class AtmSessionManager implements IAtmSessionManager {
 
     private AuthInitResponse authResponse; // Store full auth response from proto
     private String cardNumber;
@@ -20,6 +17,13 @@ public class AtmSessionManager {
     private Object lastTransactionResponse; // Store last transaction response for receipt
 
     private Double cachedBalance; // Cache for available balance
+
+    // ATM Binding State
+    private String boundAtmId;
+    private String boundIfscCode;
+    private String boundAtmLocation;
+    private Object atmMetadata; // Store full ATM info from server
+    private boolean isAtmBound;
 
     public AtmSessionManager() {
         // Public constructor for Spring instantiation
@@ -117,8 +121,69 @@ public class AtmSessionManager {
                 !authResponse.getSessionToken().isEmpty();
     }
 
+    // ============================================================================
+    // ATM Binding Methods
+    // ============================================================================
+
     /**
-     * Clear session data
+     * Bind this session to a specific ATM machine
+     */
+    public void bindATM(String atmId, String ifscCode, String location, Object metadata) {
+        this.boundAtmId = atmId;
+        this.boundIfscCode = ifscCode;
+        this.boundAtmLocation = location;
+        this.atmMetadata = metadata;
+        this.isAtmBound = true;
+    }
+
+    /**
+     * Get bound ATM ID
+     */
+    public String getBoundAtmId() {
+        return boundAtmId;
+    }
+
+    /**
+     * Get bound IFSC code
+     */
+    public String getBoundIfscCode() {
+        return boundIfscCode;
+    }
+
+    /**
+     * Get bound ATM location
+     */
+    public String getBoundAtmLocation() {
+        return boundAtmLocation;
+    }
+
+    /**
+     * Get ATM metadata
+     */
+    public Object getAtmMetadata() {
+        return atmMetadata;
+    }
+
+    /**
+     * Check if ATM is bound
+     */
+    public boolean isAtmBound() {
+        return isAtmBound;
+    }
+
+    /**
+     * Clear ATM binding only
+     */
+    public void clearAtmBinding() {
+        boundAtmId = null;
+        boundIfscCode = null;
+        boundAtmLocation = null;
+        atmMetadata = null;
+        isAtmBound = false;
+    }
+
+    /**
+     * Clear session data (including ATM binding)
      */
     public void clearSession() {
         authResponse = null;
@@ -128,5 +193,7 @@ public class AtmSessionManager {
         encryptedPin = null;
         lastTransactionResponse = null;
         cachedBalance = null;
+        // Do NOT clear ATM binding on session clear (logout)
+        // clearAtmBinding();
     }
 }

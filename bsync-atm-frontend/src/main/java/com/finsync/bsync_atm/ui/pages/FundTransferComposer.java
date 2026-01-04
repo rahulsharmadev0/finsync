@@ -2,7 +2,7 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -31,16 +31,18 @@ public class FundTransferComposer extends BaseComposer<Component> {
 
 	private static final long serialVersionUID = 1L;
 
-	@Autowired
-	private AtmSessionManager atmSessionManager;
-
-	@Autowired
-	private GatewayGrpcClient gatewayGrpcClient;
-
-	@Autowired
+	@WireVariable
 	private PinEncryptionService pinEncryptionService;
 
-	// mainNumpad is in BaseComposer
+	@Wire
+	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
+
+	protected void setNumpadTarget(String targetId) {
+		if (mainNumpad != null) {
+			mainNumpad.setDynamicProperty("targetId", targetId);
+		}
+	}
+
 	@Wire
 	private Window keyboardWin;
 
@@ -66,7 +68,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 
 	@Wire
 	private Vlayout fundtransferContent;
-	
+
 	// Confirmation Labels
 	@Wire
 	private Label confirmAmountLabel;
@@ -276,15 +278,15 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	private void showNumpad() {
 		if (mainNumpad != null)
 			mainNumpad.setVisible(true);
-		    fundtransferContent.setStyle("width:800px;");
-		    Component parent = step1Layout.getParent();        // mid-content
-			Component hbox = parent != null ? parent.getParent() : null;
+		fundtransferContent.setStyle("width:800px;");
+		Component parent = step1Layout.getParent(); // mid-content
+		Component hbox = parent != null ? parent.getParent() : null;
 
-			if (hbox instanceof org.zkoss.zul.Hbox) {
-				Hbox contentHBox = (Hbox) hbox;
-				// use contentHBox safely
-				contentHBox.setSpacing("20px");
-            }
+		if (hbox instanceof org.zkoss.zul.Hbox) {
+			Hbox contentHBox = (Hbox) hbox;
+			// use contentHBox safely
+			contentHBox.setSpacing("20px");
+		}
 		if (keyboardWin != null)
 			keyboardWin.setVisible(false);
 	}
@@ -292,15 +294,15 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	private void showKeyboard() {
 		if (mainNumpad != null)
 			mainNumpad.setVisible(false);
-		    fundtransferContent.setStyle("width:1040px;");
-			Component parent = step1Layout.getParent();        // mid-content
-			Component hbox = parent != null ? parent.getParent() : null;
+		fundtransferContent.setStyle("width:1040px;");
+		Component parent = step1Layout.getParent(); // mid-content
+		Component hbox = parent != null ? parent.getParent() : null;
 
-			if (hbox instanceof org.zkoss.zul.Hbox) {
-				Hbox contentHBox = (Hbox) hbox;
-				// use contentHBox safely
-				contentHBox.setSpacing("0px");
-            }
+		if (hbox instanceof org.zkoss.zul.Hbox) {
+			Hbox contentHBox = (Hbox) hbox;
+			// use contentHBox safely
+			contentHBox.setSpacing("0px");
+		}
 
 		if (keyboardWin != null) {
 			keyboardWin.setVisible(true);
@@ -392,7 +394,5 @@ public class FundTransferComposer extends BaseComposer<Component> {
 			Executions.sendRedirect("main-menu.zul");
 		}
 	}
-
-	
 
 }

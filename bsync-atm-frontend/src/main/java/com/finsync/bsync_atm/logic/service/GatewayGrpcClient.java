@@ -19,13 +19,15 @@ public class GatewayGrpcClient implements DisposableBean {
 
     private final ManagedChannel channel;
     private final AtmServiceGrpc.AtmServiceBlockingStub blockingStub;
+    private final AtmManagementServiceGrpc.AtmManagementServiceBlockingStub atmManagementStub;
 
-    public GatewayGrpcClient(AtmConfig config) {
+    public GatewayGrpcClient() {
         this.channel = ManagedChannelBuilder
-                .forAddress(config.getGrpcHost(), config.getGrpcPort())
+                .forAddress(AtmConfig.INSTANCE.getGrpcHost(), AtmConfig.INSTANCE.getGrpcPort())
                 .usePlaintext()
                 .build();
         this.blockingStub = AtmServiceGrpc.newBlockingStub(channel);
+        this.atmManagementStub = AtmManagementServiceGrpc.newBlockingStub(channel);
     }
 
     /**
@@ -176,6 +178,45 @@ public class GatewayGrpcClient implements DisposableBean {
         } catch (StatusRuntimeException e) {
             handleGrpcException(e);
             return null;
+        }
+    }
+
+    // ============================================================================
+    // ATM Management Operations
+    // ============================================================================
+
+    /**
+     * List available ATMs with optional filtering.
+     * 
+     * @param request ListATMsRequest with optional filters (status, type, IFSC)
+     * @return ListATMsResponse with list of available ATMs
+     * @throws NetworkException if connection fails
+     */
+    public ListATMsResponse listAvailableATMs(ListATMsRequest request) throws NetworkException {
+        try {
+            return atmManagementStub.listAvailableATMs(request);
+        } catch (StatusRuntimeException e) {
+            throw new NetworkException("Failed to list ATMs: " +
+                    (e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "Unknown error"));
+        }
+    }
+
+    /**
+     * Get detailed status of a specific ATM.
+     * 
+     * @param atmId The ATM ID to query
+     * @return ATMStatusResponse with ATM details
+     * @throws NetworkException if connection fails
+     */
+    public ATMStatusResponse getATMStatus(String atmId) throws NetworkException {
+        try {
+            ATMStatusRequest request = ATMStatusRequest.newBuilder()
+                    .setAtmId(atmId)
+                    .build();
+            return atmManagementStub.getATMStatus(request);
+        } catch (StatusRuntimeException e) {
+            throw new NetworkException("Failed to get ATM status: " +
+                    (e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "Unknown error"));
         }
     }
 

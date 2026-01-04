@@ -1,6 +1,5 @@
 package com.finsync.bankingsystem.gateway.domain.entity;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.springframework.data.annotation.CreatedDate;
@@ -10,8 +9,6 @@ import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
-
-
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,12 +23,13 @@ import lombok.NoArgsConstructor;
  * 
  * Fields:
  * - atmId: Primary key (e.g., ATM-BLR-001).
- * - addressId: Foreign key reference to address table (includes GPS coordinates).
- * - ifscCode: IFSC code of the branch (null for offsite ATMs serving multiple banks).
+ * - addressId: Foreign key reference to address table (includes GPS
+ * coordinates).
+ * - ifscCode: IFSC code of the branch (null for offsite ATMs serving multiple
+ * banks).
  * - atmType: ONSITE (branch ATM) or OFFSITE (standalone).
  * - atmStatus: ONLINE, OFFLINE, MAINTENANCE, or OUT_OF_SERVICE.
- * - totalCashCapacity: Maximum cash the ATM can hold.
- * - currentCashBalance: Current cash available.
+ * NOTE: Cash balance and capacity removed - managed by ATM Server only.
  * - cashWithdrawalEnabled: Is withdrawal service enabled.
  * - cashDepositEnabled: Is deposit service enabled.
  * - balanceInquiryEnabled: Is balance check enabled.
@@ -48,7 +46,7 @@ import lombok.NoArgsConstructor;
  * Operational Notes:
  * - ATM goes OFFLINE when cash balance is low.
  * - Services can be individually disabled for maintenance.
- * - Cash refill updates currentCashBalance and lastCashRefilledAt.
+ * - Cash refill timestamp tracked but balance managed by ATM Server.
  * - IFSC code is NULL for offsite ATMs that serve multiple banks.
  * 
  * Uses Spring Data JDBC with nested static enums (AtmType, AtmStatus).
@@ -60,11 +58,11 @@ import lombok.NoArgsConstructor;
 @Table("atm")
 public class Atm implements Persistable<String> {
 
-	//Primary Key
+	// Primary Key
 	@Id
 	@Column("atm_id")
 	private String atmId;
-	
+
 	@Builder.Default
 	@Transient
 	private boolean isNew = true;
@@ -86,14 +84,8 @@ public class Atm implements Persistable<String> {
 	@Builder.Default
 	private AtmStatus atmStatus = AtmStatus.ONLINE;
 
-	// Cash Management
-	@Column("total_cash_capacity")
-	@Builder.Default
-	private BigDecimal totalCashCapacity = BigDecimal.valueOf(2_000_000);
-
-	@Column("current_cash_balance")
-	@Builder.Default
-	private BigDecimal currentCashBalance = BigDecimal.ZERO;
+	// NOTE: Cash balance fields removed - ATM Server manages cash inventory
+	// Gateway only tracks operational status and capabilities
 
 	// Supported Features
 	@Column("cash_withdrawal_enabled")
@@ -116,15 +108,14 @@ public class Atm implements Persistable<String> {
 	@Builder.Default
 	private Boolean pinChangeEnabled = Boolean.TRUE;
 
-	// Metadata 
+	// Metadata
 	@Column("last_maintenance_at")
 	private LocalDateTime lastMaintenanceAt;
 
 	@Column("next_maintenance_at")
 	private LocalDateTime nextMaintenanceAt;
 
-	@Column("last_cash_refilled_at")
-	private LocalDateTime lastCashRefilledAt;
+	// NOTE: Cash refill timestamp managed by ATM Server, not tracked in Gateway
 
 	// Auditing
 	@CreatedDate
@@ -143,13 +134,13 @@ public class Atm implements Persistable<String> {
 	public static enum AtmStatus {
 		ONLINE, OFFLINE, MAINTENANCE, OUT_OF_SERVICE
 	}
-	
+
 	// Implement Persistable interface to control insert vs update
 	@Override
 	public String getId() {
 		return atmId;
 	}
-	
+
 	@Override
 	public boolean isNew() {
 		return isNew || createdAt == null;

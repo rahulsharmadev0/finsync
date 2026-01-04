@@ -1,6 +1,6 @@
 package com.finsync.bsync_atm.ui.pages;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -12,7 +12,7 @@ import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
@@ -35,14 +35,17 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	@Wire
 	private Textbox confirmPinBox;
 
-	@Autowired
-	private AtmSessionManager atmSessionManager;
-
-	@Autowired
-	private GatewayGrpcClient gatewayGrpcClient;
-
-	@Autowired
+	@WireVariable
 	private PinEncryptionService pinEncryptionService;
+
+	@Wire
+	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
+
+	protected void setNumpadTarget(String targetId) {
+		if (mainNumpad != null) {
+			mainNumpad.setDynamicProperty("targetId", targetId);
+		}
+	}
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {

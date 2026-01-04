@@ -119,8 +119,7 @@ CREATE TABLE atm (
     branch_id VARCHAR(50),
     atm_type VARCHAR(20) DEFAULT 'OFFSITE',
     atm_status VARCHAR(20) DEFAULT 'ONLINE',
-    total_cash_capacity DECIMAL(15,2) DEFAULT 2000000.00,
-    current_cash_balance DECIMAL(15,2) DEFAULT 0.00,
+    -- Cash capacity and balance removed - managed by ATM Server
     cash_withdrawal_enabled BOOLEAN DEFAULT TRUE,
     cash_deposit_enabled BOOLEAN DEFAULT FALSE,
     balance_inquiry_enabled BOOLEAN DEFAULT TRUE,
@@ -128,7 +127,7 @@ CREATE TABLE atm (
     pin_change_enabled BOOLEAN DEFAULT TRUE,
     last_maintenance_at TIMESTAMP,
     next_maintenance_at TIMESTAMP,
-    last_cash_refilled_at TIMESTAMP,
+    -- Cash refill timestamp managed by ATM Server
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (address_id) REFERENCES address(address_id),

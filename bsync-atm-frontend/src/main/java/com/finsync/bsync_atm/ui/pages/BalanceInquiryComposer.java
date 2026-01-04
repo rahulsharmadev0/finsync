@@ -7,13 +7,16 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zk.ui.select.annotation.VariableResolver;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
+import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.Label;
 import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vbox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
@@ -26,6 +29,7 @@ import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
  * Balance Inquiry page composer - displays account balance after PIN
  * verification.
  */
+@VariableResolver(DelegatingVariableResolver.class)
 public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
 
@@ -56,13 +60,13 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	@Wire
 	private Label accountNumberLabel;
 
-	@Autowired
-	private AtmSessionManager atmSessionManager;
+	@WireVariable
+	private IAtmSessionManager atmSessionManager;
 
-	@Autowired
+	@WireVariable
 	private GatewayGrpcClient gatewayGrpcClient;
 
-	@Autowired
+	@WireVariable
 	private PinEncryptionService pinEncryptionService;
 
 	@Override

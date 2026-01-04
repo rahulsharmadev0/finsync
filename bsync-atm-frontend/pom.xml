@@ -31,6 +31,12 @@
             <url>https://repo1.maven.org/maven2/</url>
         </repository>
 
+        <!-- ZK CE Repository - required for zkspring-core 4.x -->
+        <repository>
+            <id>ZK CE</id>
+            <url>https://mavensync.zkoss.org/maven2</url>
+        </repository>
+
         <!-- Local repository -->
         <repository>
             <id>local-repo</id>
@@ -56,10 +62,11 @@
         </dependency>
 
         <!-- ZK Spring Core for custom scopes (session, desktop) -->
+        <!-- zkspring-core 4.0.0+ is required for ZK 10.x compatibility -->
         <dependency>
             <groupId>org.zkoss.zk</groupId>
             <artifactId>zkspring-core</artifactId>
-            <version>3.0</version>
+            <version>4.0.0</version>
         </dependency>
 
         <!-- ZK Spring Integration -->
@@ -185,6 +192,8 @@
             <artifactId>spring-jdbc</artifactId>
             <version>3.1.2.RELEASE</version>
         </dependency>
+
+
 
     </dependencies>
 

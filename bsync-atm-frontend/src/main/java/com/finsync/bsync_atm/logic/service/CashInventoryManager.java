@@ -8,7 +8,6 @@ import com.finsync.bsync_atm.domain.enums.TransactionType;
 import com.finsync.bsync_atm.domain.model.AtmCashInventory;
 import com.finsync.bsync_atm.domain.model.AtmCassette;
 import com.finsync.bsync_atm.domain.model.LowCashAlert;
-import com.finsync.bsync_atm.logic.config.AtmConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,25 +38,31 @@ public class CashInventoryManager {
 
     private static final Logger log = LoggerFactory.getLogger(CashInventoryManager.class);
 
-    private final AtmConfig atmConfig;
-    private final CashInventoryDao inventoryDao;
-    private final CassetteDao cassetteDao;
-    private final CassetteTransactionDao transactionDao;
-    private final LowCashAlertDao alertDao;
+    private IAtmSessionManager atmSessionManager;
+    private CashInventoryDao inventoryDao;
+    private CassetteDao cassetteDao;
+    private CassetteTransactionDao transactionDao;
+    private LowCashAlertDao alertDao;
 
     private String atmId;
     private AtmCashInventory inventory;
     private Map<Integer, AtmCassette> cassetteMap; // denomination -> cassette
 
+    /** No-arg constructor for Spring XML bean instantiation */
+    public CashInventoryManager() {
+        this.cassetteMap = new HashMap<>();
+        log.info("CashInventoryManager instance created (session-scoped)");
+    }
+
     @Autowired
     public CashInventoryManager(
-            AtmConfig atmConfig,
+            IAtmSessionManager atmSessionManager,
             CashInventoryDao inventoryDao,
             CassetteDao cassetteDao,
             CassetteTransactionDao transactionDao,
             LowCashAlertDao alertDao) {
 
-        this.atmConfig = atmConfig;
+        this.atmSessionManager = atmSessionManager;
         this.inventoryDao = inventoryDao;
         this.cassetteDao = cassetteDao;
         this.transactionDao = transactionDao;
@@ -67,13 +72,34 @@ public class CashInventoryManager {
         log.info("CashInventoryManager instance created (session-scoped)");
     }
 
+    /** Setters for Spring XML property injection */
+    public void setAtmSessionManager(IAtmSessionManager atmSessionManager) {
+        this.atmSessionManager = atmSessionManager;
+    }
+
+    public void setInventoryDao(CashInventoryDao inventoryDao) {
+        this.inventoryDao = inventoryDao;
+    }
+
+    public void setCassetteDao(CassetteDao cassetteDao) {
+        this.cassetteDao = cassetteDao;
+    }
+
+    public void setTransactionDao(CassetteTransactionDao transactionDao) {
+        this.transactionDao = transactionDao;
+    }
+
+    public void setAlertDao(LowCashAlertDao alertDao) {
+        this.alertDao = alertDao;
+    }
+
     /**
      * Initialize cash inventory for this ATM
      * Called automatically after bean construction
      */
     @PostConstruct
     private void initialize() {
-        this.atmId = atmConfig.getAtmId();
+        this.atmId = atmSessionManager.getBoundAtmId();
         log.info("Initializing CashInventoryManager for ATM: {}", atmId);
 
         loadInventory();

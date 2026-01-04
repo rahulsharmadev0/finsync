@@ -17,10 +17,10 @@ public class AtmUserDetailsService implements UserDetailsService {
     }
 
     static {
-        add(new AtmUser("rahul", "202cb962ac59075b964b07152d234b70", //123 - MD5
+        add(new AtmUser("rahul", "123",
                 new String[] { "ROLE_ENGINEER" }));
 
-        add(new AtmUser("raju", "202cb962ac59075b964b07152d234b70", //123 - MD5
+        add(new AtmUser("raju", "123",
                 new String[] { "ROLE_ENGINEER" }));
     }
 

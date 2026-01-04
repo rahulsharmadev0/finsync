@@ -110,16 +110,16 @@ VALUES
 -- ============================================================================
 -- ATMs (6 ATMs with address_id FK - onsite ATMs use branch addresses)
 -- ============================================================================
-INSERT INTO atm (atm_id, address_id, ifsc_code, atm_type, atm_status, total_cash_capacity, current_cash_balance, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_cash_refilled_at)
+INSERT INTO atm (atm_id, address_id, ifsc_code, atm_type, atm_status, cash_withdrawal_enabled, cash_deposit_enabled, balance_inquiry_enabled, mini_statement_enabled, pin_change_enabled, last_maintenance_at, next_maintenance_at)
 VALUES 
 -- Onsite ATMs (use branch addresses)
-('ATM2001001', 'ADDR-HDFC-BR-001', 'HDFC0000001', 'ONSITE', 'ONLINE', 3000000.00, 2500000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM2001002', 'ADDR-HDFC-BR-002', 'HDFC0000002', 'ONSITE', 'ONLINE', 3000000.00, 2200000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM2003001', 'ADDR-HDFC-BR-003', 'HDFC0000003', 'ONSITE', 'ONLINE', 3500000.00, 3000000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
-('ATM2003002', 'ADDR-HDFC-BR-004', 'HDFC0000004', 'ONSITE', 'ONLINE', 3000000.00, 2700000.00, TRUE, TRUE, TRUE, TRUE, TRUE, NOW()),
+('ATM2001001', 'ADDR-HDFC-BR-001', 'HDFC0000001', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM2001002', 'ADDR-HDFC-BR-002', 'HDFC0000002', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM2003001', 'ADDR-HDFC-BR-003', 'HDFC0000003', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM2003002', 'ADDR-HDFC-BR-004', 'HDFC0000004', 'ONSITE', 'ONLINE', TRUE, TRUE, TRUE, TRUE, TRUE, NULL, NULL),
 -- Offsite ATMs (use dedicated addresses with GPS)
-('ATM2002001', 'ADDR-HDFC-ATM-001', 'HDFC0000002', 'OFFSITE', 'ONLINE', 2000000.00, 1800000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW()),
-('ATM2002002', 'ADDR-HDFC-ATM-002', NULL, 'OFFSITE', 'ONLINE', 2000000.00, 1500000.00, TRUE, FALSE, TRUE, TRUE, TRUE, NOW());
+('ATM2002001', 'ADDR-HDFC-ATM-001', 'HDFC0000002', 'OFFSITE', 'ONLINE', TRUE, FALSE, TRUE, TRUE, TRUE, NULL, NULL),
+('ATM2002002', 'ADDR-HDFC-ATM-002', NULL, 'OFFSITE', 'ONLINE', TRUE, FALSE, TRUE, TRUE, TRUE, NULL, NULL);
 
 -- ============================================================================
 -- TRANSACTIONS (30 transactions for testing)

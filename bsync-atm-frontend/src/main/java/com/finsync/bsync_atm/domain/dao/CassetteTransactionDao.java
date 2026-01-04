@@ -20,10 +20,19 @@ import java.util.List;
 @Repository
 public class CassetteTransactionDao {
 
-    private final JdbcTemplate jdbcTemplate;
+    private JdbcTemplate jdbcTemplate;
+
+    /** No-arg constructor for Spring XML bean instantiation */
+    public CassetteTransactionDao() {
+    }
 
     @Autowired
     public CassetteTransactionDao(DataSource dataSource) {
+        this.jdbcTemplate = new JdbcTemplate(dataSource);
+    }
+
+    /** Setter for Spring XML property injection */
+    public void setDataSource(DataSource dataSource) {
         this.jdbcTemplate = new JdbcTemplate(dataSource);
     }
 

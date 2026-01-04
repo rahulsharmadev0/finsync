@@ -6,12 +6,12 @@ import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zul.Textbox;
 
-import com.finsync.bsync_atm.logic.config.AtmConfig;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.util.HashUtil;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
@@ -33,19 +33,22 @@ public class VirtualCardLoginComposer extends BaseComposer<Component> {
 	private Textbox expiryBox;
 	@Wire
 	private Textbox cvvBox;
-	// mainNumpad is in BaseComposer
+
+	@Wire
+	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
+
+	protected void setNumpadTarget(String targetId) {
+		if (mainNumpad != null) {
+			mainNumpad.setDynamicProperty("targetId", targetId);
+		}
+	}
 
 	@Wire
 	private Component footerComp;
 
-	@Autowired
-	private AtmConfig atmConfig;
+	// Beans inherited from BaseComposer via @WireVariable
 
-	@Autowired
-	private AtmSessionManager atmSessionManager;
-
-	@Autowired
-	private GatewayGrpcClient gatewayGrpcClient;
+	// - gatewayGrpcClient
 
 	@Override
 	protected boolean requiresAuthentication() {
@@ -156,7 +159,7 @@ public class VirtualCardLoginComposer extends BaseComposer<Component> {
 
 			// Create auth init request using proto builder
 			AuthInitRequest authRequest = AuthInitRequest.newBuilder()
-					.setAtmId(atmConfig.getAtmId())
+					.setAtmId(atmSessionManager.getBoundAtmId())
 					.setCardNumber(cleanCardNumber)
 					.setExpiry(formattedExpiry)
 					.setCvvHash(cvvHash)

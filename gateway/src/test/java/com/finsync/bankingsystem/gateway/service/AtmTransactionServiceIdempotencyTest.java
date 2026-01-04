@@ -141,7 +141,6 @@ public class AtmTransactionServiceIdempotencyTest {
                 .addressId(testAddressId)
                 .atmType(Atm.AtmType.OFFSITE)
                 .atmStatus(Atm.AtmStatus.ONLINE)
-                .currentCashBalance(new BigDecimal("500000.00"))
                 .cashWithdrawalEnabled(true)
                 .cashDepositEnabled(true)
                 .build();

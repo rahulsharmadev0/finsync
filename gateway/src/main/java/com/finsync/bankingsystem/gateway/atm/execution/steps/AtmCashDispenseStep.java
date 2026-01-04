@@ -25,23 +25,15 @@ public class AtmCashDispenseStep implements Step<AtmExecutionContext, Void> {
         String atmId = ctx.getAtmId();
         BigDecimal amount = (BigDecimal) ctx.get("amount");
 
-        log.info("Dispensing Cash: atmId={}, amount={}", atmId, amount);
+        log.info("Cash Dispense Step: atmId={}, amount={}", atmId, amount);
 
-        try {
-            Atm atm = atmRepository.findById(atmId).orElseThrow();
-            atm.markPersisted();
-            // We assume existence checked in AvailabilityStep, but good to be safe.
-            // Note: In high concurrency, we might want to do atomic update or select for
-            // update again.
-            // For now, simpler approach:
+        // NOTE: Gateway no longer tracks ATM cash balance.
+        // Cash inventory is managed exclusively by ATM Server.
+        // This step now serves as a placeholder for future gateway-side dispense logic
+        // if needed.
 
-            atm.setCurrentCashBalance(atm.getCurrentCashBalance().subtract(amount));
-            atmRepository.save(atm);
-
-            return Result.success(null);
-        } catch (Exception e) {
-            return Result.failure(e);
-        }
+        log.info("Cash dispense recorded (ATM Server manages actual inventory)");
+        return Result.success(null);
     }
 
     @Override
@@ -49,17 +41,13 @@ public class AtmCashDispenseStep implements Step<AtmExecutionContext, Void> {
         String atmId = ctx.getAtmId();
         BigDecimal amount = (BigDecimal) ctx.get("amount");
 
-        log.warn("Compensating Cash Dispense: Re-crediting {} to ATM {}", amount, atmId);
+        log.warn("Cash Dispense Compensation: atmId={}, amount={}", atmId, amount);
 
-        try {
-            Atm atm = atmRepository.findById(atmId).orElseThrow();
-            atm.markPersisted();
-            atm.setCurrentCashBalance(atm.getCurrentCashBalance().add(amount));
-            atmRepository.save(atm);
-        } catch (Exception e) {
-            log.error("Failed to compensate ATM cash balance for atm: {}", atmId, e);
-            return Result.failure(e);
-        }
+        // NOTE: No compensation needed at Gateway level.
+        // ATM Server handles cash reconciliation and compensation.
+        // Gateway only compensates account balance (handled in other steps).
+
+        log.info("Cash dispense compensation not required (ATM Server handles inventory)");
         return Result.success(null);
     }
 }

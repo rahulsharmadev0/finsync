@@ -1,61 +1,55 @@
 package com.finsync.bsync_atm.ui.pages;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.select.SelectorComposer;
-import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zul.Label;
+import org.zkoss.zk.ui.select.annotation.VariableResolver;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
+import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * Welcome page (Main Menu) composer - displays user information after successful authentication.
- * This serves as the main menu where user can choose transaction type.
+ * Welcome page composer - routes to appropriate page based on ATM binding
+ * state.
+ * 
+ * Flow:
+ * - If ATM is bound → Customer can access (go to language selection)
+ * - If ATM is NOT bound → Engineer must bind first (go to engineer login)
  */
+@Slf4j
+@VariableResolver(DelegatingVariableResolver.class)
 public class WelcomeComposer extends SelectorComposer<Component> {
+
 	private static final long serialVersionUID = 1L;
 
-	@Wire
-	private Label welcomeLabel;
-	
-	@Wire
-	private Label accountNumberLabel;
-	
-	@Wire
-	private Label ifscCodeLabel;
-
-	@Autowired
-	private AtmSessionManager atmSessionManager;
+	@WireVariable
+	private IAtmSessionManager atmSessionManager;
 
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
-		
-		// Check if user is authenticated
-		if (!atmSessionManager.isAuthenticated()) {
-			// User not authenticated, redirect to login
-			Executions.sendRedirect("virtual-card-login.zul");
-			return;
-		}
-		
-		// Get user information from auth response
-		AuthInitResponse authResponse = atmSessionManager.getAuthResponse();
-		
-		if (authResponse != null) {
-			// Update UI with user information
-			if (welcomeLabel != null) {
-				welcomeLabel.setValue("Welcome, " + authResponse.getCardHolderName());
+
+		log.info("ATM Welcome page - checking binding state");
+
+		// Check if ATM is bound to a server entity
+		// If atmSessionManager is null (Spring didn't inject) or ATM not bound,
+		// redirect to engineer login (safe default)
+		if (atmSessionManager != null && atmSessionManager.isAtmBound()) {
+			log.info("ATM is bound (ID: {}), allowing customer access",
+					atmSessionManager.getBoundAtmId());
+			// ATM is ready - redirect to customer flow
+			Executions.sendRedirect("select-language.zul");
+		} else {
+			if (atmSessionManager == null) {
+				log.warn("atmSessionManager is null - Spring bean not injected, redirecting to engineer login");
+			} else {
+				log.info("ATM is NOT bound, requiring engineer setup");
 			}
-			
-			if (accountNumberLabel != null) {
-				accountNumberLabel.setValue("Account: " + authResponse.getAccountNumber());
-			}
-			
-			if (ifscCodeLabel != null) {
-				ifscCodeLabel.setValue("Card: " + authResponse.getMaskedCardNumber());
-			}
+			// ATM needs engineer binding - redirect to engineer login
+			Executions.sendRedirect("/secure/login.zul");
 		}
 	}
 }

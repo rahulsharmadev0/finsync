@@ -10,10 +10,13 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zk.ui.select.annotation.VariableResolver;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
+import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.Label;
 import org.zkoss.zul.Row;
 
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
@@ -25,11 +28,12 @@ import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
  * transaction.
  * Forces re-compile.
  */
+@VariableResolver(DelegatingVariableResolver.class)
 public class ReceiptComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
 
-	@Autowired
-	private AtmSessionManager atmSessionManager;
+	@WireVariable
+	private IAtmSessionManager atmSessionManager;
 
 	@Wire
 	private Label transactionTypeLabel;

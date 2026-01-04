@@ -7,10 +7,13 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zk.ui.select.annotation.VariableResolver;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
+import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.Button;
 import org.zkoss.zul.Label;
 
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
@@ -23,6 +26,7 @@ import com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest;
  * This serves as the central hub where users can select different ATM
  * operations.
  */
+@VariableResolver(DelegatingVariableResolver.class)
 public class MainMenuComposer extends SelectorComposer<Component> {
 	private static final long serialVersionUID = 1L;
 
@@ -44,10 +48,10 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 	@Wire
 	private org.zkoss.zul.Window self; // Wire the root window implicit object
 
-	@Autowired
-	private AtmSessionManager atmSessionManager;
+	@WireVariable
+	private IAtmSessionManager atmSessionManager;
 
-	@Autowired
+	@WireVariable
 	private GatewayGrpcClient gatewayGrpcClient;
 
 	@Override

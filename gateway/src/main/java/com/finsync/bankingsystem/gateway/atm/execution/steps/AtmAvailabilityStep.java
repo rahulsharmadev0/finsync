@@ -10,8 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -22,24 +20,20 @@ public class AtmAvailabilityStep implements Step<AtmExecutionContext, Void> {
     @Override
     public Result<Void> execute(AtmExecutionContext ctx) {
         String atmId = ctx.getAtmId();
-        BigDecimal amount = (BigDecimal) ctx.get("amount");
 
-        log.info("Checking ATM availability: atmId={}, amount={}", atmId, amount);
+        log.info("Checking ATM availability: atmId={}", atmId);
 
         Atm atm = atmRepository.findById(atmId)
-                .orElseThrow(() -> AtmException.ATM_OUT_OF_CASH.toException());
+                .orElseThrow(() -> AtmException.ATM_NOT_FOUND.toException());
 
         if (!Boolean.TRUE.equals(atm.getCashWithdrawalEnabled())) {
             return Result
                     .failure(AtmException.SERVICE_UNAVAILABLE.toException("Cash withdrawal not enabled on this ATM"));
         }
 
-        if (atm.getCurrentCashBalance().compareTo(amount) < 0) {
-            return Result.failure(AtmException.ATM_OUT_OF_CASH.toException("ATM does not have sufficient cash"));
-        }
-
-        // Store ATM object for later steps to use if needed (optimization)
-        // ctx.store("atm", atm);
+        // NOTE: Cash availability is validated by ATM Server before sending request.
+        // Gateway only validates service availability and account balance.
+        // ATM Server is the single source of truth for physical cash inventory.
 
         return Result.success(null);
     }

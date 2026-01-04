@@ -1,0 +1,12 @@
+<?page title="ATM Initialization" contentType="text/html;charset=UTF-8"?>
+<zk>
+    <window apply="com.finsync.bsync_atm.ui.pages.WelcomeComposer" height="100%">
+        <div style="display:flex; align-items:center; justify-content:center; height:100%; background:#14306d;">
+            <vbox align="center" spacing="20px">
+                <image src="/images/atm-logo.png" height="80px"/>
+                <label value="Initializing ATM..." style="color:white; font-size:24px; font-weight:bold;"/>
+                <label value="Please wait..." style="color:#ccc; font-size:16px;"/>
+            </vbox>
+        </div>
+    </window>
+</zk>

@@ -25,9 +25,18 @@ public class HsmService {
     
     private static final Logger log = Logger.getLogger(HsmService.class.getName());
     
-    private final HsmConfig hsmConfig;
+    private HsmConfig hsmConfig;
+    
+    /** No-arg constructor for Spring XML bean instantiation */
+    public HsmService() {
+    }
     
     public HsmService(HsmConfig hsmConfig) {
+        this.hsmConfig = hsmConfig;
+    }
+    
+    /** Setter for Spring XML property injection */
+    public void setHsmConfig(HsmConfig hsmConfig) {
         this.hsmConfig = hsmConfig;
     }
     

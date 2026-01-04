@@ -1,8 +1,9 @@
 package com.finsync.bsync_atm.logic.service;
 
-import com.finsync.bsync_atm.logic.config.AtmConfig;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 
 import java.util.Arrays;
 import java.util.logging.Logger;
@@ -20,15 +21,15 @@ import java.util.logging.Level;
  */
 @Service
 public class PinEncryptionService {
-    
+
     private static final Logger log = Logger.getLogger(PinEncryptionService.class.getName());
-    
+
     @Autowired
-    private AtmConfig atmConfig;
-    
+    private IAtmSessionManager atmSessionManager;
+
     @Autowired
     private HsmService hsmService;
-    
+
     /**
      * Encrypt PIN for transmission to Gateway using HSM.
      * 
@@ -40,16 +41,16 @@ public class PinEncryptionService {
         try {
             // Convert PIN to char array
             pinChars = pin.toCharArray();
-            
-            // Get ATM ID from configuration
-            String atmId = atmConfig.getAtmId();
-            
+
+            // Get ATM ID from session
+            String atmId = atmSessionManager.getBoundAtmId();
+
             // Encrypt using HSM
             String encryptedPin = hsmService.encryptPinForAtmTransaction(pinChars, atmId);
-            
+
             log.fine("PIN encrypted for ATM transaction");
             return encryptedPin;
-            
+
         } catch (Exception e) {
             log.log(Level.SEVERE, "Failed to encrypt PIN", e);
             throw new RuntimeException("PIN encryption failed: " + e.getMessage(), e);

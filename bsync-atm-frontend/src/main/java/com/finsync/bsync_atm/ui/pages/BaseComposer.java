@@ -4,24 +4,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.select.SelectorComposer;
-import org.zkoss.zk.ui.select.annotation.Wire;
 
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bsync_atm.ui.macros.Numpad;
+import org.zkoss.zk.ui.select.annotation.VariableResolver;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
+import org.zkoss.zkplus.spring.DelegatingVariableResolver;
+
+import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
+import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 
 /**
  * Base composer for ATM pages. Handles common logic like authentication checks
  * and Numpad integration.
  */
+@VariableResolver(DelegatingVariableResolver.class)
 public abstract class BaseComposer<T extends Component> extends SelectorComposer<T> {
 
     private static final long serialVersionUID = 1L;
 
-    @Wire
-    protected Numpad mainNumpad;
+    @WireVariable
+    protected IAtmSessionManager atmSessionManager;
 
-    @Autowired
-    protected AtmSessionManager atmSessionManager;
+    @WireVariable
+    protected GatewayGrpcClient gatewayGrpcClient;
 
     @Override
     public void doAfterCompose(T comp) throws Exception {
@@ -58,18 +62,6 @@ public abstract class BaseComposer<T extends Component> extends SelectorComposer
             return false;
         }
         return true;
-    }
-
-    /**
-     * Sets the target input ID for the shared Numpad component.
-     * 
-     * @param targetId
-     *                 The ID of the input component (without #).
-     */
-    protected void setNumpadTarget(String targetId) {
-        if (mainNumpad != null) {
-            mainNumpad.setDynamicProperty("targetId", targetId);
-        }
     }
 
     protected void navigateTo(String page) {

@@ -1,0 +1,86 @@
+<?page title="ATM Selection" contentType="text/html;charset=UTF-8"?>
+<zk>
+    <style src="/theme/secure-style.css"/>
+    <window apply="com.finsync.bsync_atm.ui.pages.AtmSelectionComposer">
+        <div class="page"><!-- Header -->
+            <div sclass="atm-engineer-header">
+                <div sclass="header-logo">
+                    <image src="images/atm-engineer-header-logo.png"/>
+                </div>
+                <div sclass="atm-engineer-navbtn">
+                    <label sclass="footer-user">ATM Selection</label>
+                </div>
+            </div><!-- Header ends --><!--main content -->
+            <div sclass="atm-engineer-section-first">
+                <div sclass="atm-engineer-content"><!-- Page Title -->
+                    <div style="padding:0px 40px; margin-bottom: 20px;">
+                        <label sclass="content-atmId" style="display:block;">Select ATM to Bind</label>
+                        <label sclass="content-title">Choose an ATM from the list below to start monitoring</label>
+                    </div>
+                    <separator sclass="sep"></separator><!-- Filters Section -->
+                    <div style="padding:0px 40px; margin-bottom: 20px;">
+                        <label sclass="content-title" style="display:block; margin-bottom:10px;">FILTER ATMs</label>
+                        <div style="display:flex; gap:15px; align-items:flex-end;">
+                            <div style="flex:1;">
+                                <label sclass="content-title" style="display:block;margin-bottom:5px;">ATM TYPE</label>
+                                <combobox id="atmTypeFilter" width="100%" placeholder="All Types">
+                                    <comboitem label="All Types" value=""/>
+                                    <comboitem label="ONSITE" value="ONSITE"/>
+                                    <comboitem label="OFFSITE" value="OFFSITE"/>
+                                </combobox>
+                            </div>
+                            <div style="flex:1;">
+                                <label sclass="content-title" style="display:block;margin-bottom:5px;">IFSC CODE</label>
+                                <textbox id="ifscFilter" width="100%" placeholder="Enter IFSC code"/>
+                            </div>
+                            <div>
+                                <button id="clearFilterBtn" sclass="log-btn" style="padding:12px 30px;">CLEAR</button>
+                            </div>
+                        </div>
+                    </div>
+                    <separator sclass="sep"></separator><!-- ATM List -->
+                    <div style="padding:0px 40px;">
+                        <label sclass="content-title" style="display:block; margin-bottom:15px;">AVAILABLE ATMs</label>
+                        <listbox id="atmListbox" height="350px" mold="paging" pageSize="6" emptyMessage="No ATMs available. Please adjust filters.">
+                            <listhead>
+                                <listheader label="ATM ID" width="25%"/>
+                                <listheader label="Location" width="30%"/>
+                                <listheader label="Type" width="15%" align="center"/>
+                                <listheader label="Status" width="15%" align="center"/>
+                                <listheader label="IFSC Code" width="15%"/>
+                            </listhead>
+                            <template name="model">
+                                <listitem>
+                                    <listcell>
+                                        <label value="${each.atmId}" sclass="content-subTitle"/>
+                                    </listcell>
+                                    <listcell>
+                                        <label value="${each.location}" style="font-size:16px;"/>
+                                    </listcell>
+                                    <listcell>
+                                        <button label="${each.atmType}" sclass="${each.atmType eq &apos;ONSITE&apos; ? &apos;online-btn&apos; : &apos;offsite-btn&apos;}" width="90px" style="font-size:14px;"/>
+                                    </listcell>
+                                    <listcell>
+                                        <button label="${each.statusText}" sclass="${each.statusClass}" width="90px" style="font-size:14px;"/>
+                                    </listcell>
+                                    <listcell>
+                                        <label value="${empty each.ifscCode ? &apos;N/A&apos; : each.ifscCode}" style="font-size:16px;"/>
+                                    </listcell>
+                                </listitem>
+                            </template>
+                        </listbox>
+                    </div>
+                </div>
+            </div><!-- Footer -->
+            <div sclass="atm-engineer-footer">
+                <div style="display:flex; align-items:center;">
+                    <image src="images/user.png" height="25px" style="filter: brightness(0) invert(1);"/>
+                    <label id="usernameLabel" sclass="footer-user">Engineer</label>
+                </div>
+                <div style="display:flex; gap:15px;">
+                    <button id="confirmBtn" sclass="navbtn-logout" disabled="true">CONFIRM SELECTION</button>
+                </div>
+            </div>
+        </div>
+    </window>
+</zk>

@@ -29,22 +29,14 @@ public class AtmCashAcceptStep implements Step<AtmExecutionContext, Void> {
         String atmId = ctx.getAtmId();
         BigDecimal amount = ctx.get("amount");
 
-        // Ideally ATM entity is already in context from Check step, but robust to
-        // refetch
-        Atm atm = (Atm) ctx.get("atm");
-        if (atm == null) {
-            atm = atmRepository.findById(atmId)
-                    .orElseThrow(() -> AtmException.ATM_NOT_FOUND.toException());
-        }
+        log.info("Cash Accept Step: atmId={}, amount={}", atmId, amount);
 
-        // Ensure entity is treated as existing record for UPDATE
-        atm.markPersisted();
+        // NOTE: Gateway no longer tracks ATM cash balance.
+        // Deposit cash inventory is managed exclusively by ATM Server.
+        // This step now serves as a placeholder for future gateway-side accept logic if
+        // needed.
 
-        // Increment cash balance (Deposit functionality adds cash to the machine)
-        atm.setCurrentCashBalance(atm.getCurrentCashBalance().add(amount));
-        atmRepository.save(atm);
-        log.info("ATM {} cash balance incremented by {}. New Balance: {}", atmId, amount, atm.getCurrentCashBalance());
-
+        log.info("Cash acceptance recorded (ATM Server manages actual inventory)");
         return Result.success(null);
     }
 
@@ -53,23 +45,13 @@ public class AtmCashAcceptStep implements Step<AtmExecutionContext, Void> {
         String atmId = ctx.getAtmId();
         BigDecimal amount = ctx.get("amount");
 
-        try {
-            Atm atm = atmRepository.findById(atmId).orElse(null);
-            if (atm != null) {
-                atm.markPersisted();
-                // Decrement cash balance (Compensation: Remove the added cash logic)
-                // In reality, this might mean we "un-accept" logically, but physical cash is in
-                // bin.
-                // However, logically the machine balance should reflect what we tried to
-                // transact.
-                atm.setCurrentCashBalance(atm.getCurrentCashBalance().subtract(amount));
-                atmRepository.save(atm);
-                log.info("Compensation: ATM {} cash balance decremented by {}", atmId, amount);
-            }
-        } catch (Exception e) {
-            log.error("Failed to compensate ATM Cash Accept for atmId={}", atmId, e);
-            return Result.failure(e);
-        }
+        log.warn("Cash Accept Compensation: atmId={}, amount={}", atmId, amount);
+
+        // NOTE: No compensation needed at Gateway level.
+        // ATM Server handles cash reconciliation and compensation for deposits.
+        // Gateway only compensates account credit (handled in other steps).
+
+        log.info("Cash accept compensation not required (ATM Server handles inventory)");
         return Result.success(null);
     }
 }

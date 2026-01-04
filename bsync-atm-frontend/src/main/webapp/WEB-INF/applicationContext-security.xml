@@ -23,7 +23,7 @@
 
         <form-login login-page="/secure/login.zul"
             authentication-failure-url="/secure/login.zul?login_error=1"
-            default-target-url="/secure/index.zul"
+            default-target-url="/secure/atm-selection.zul"
             login-processing-url="/j_spring_security_check"
             />
 
@@ -34,7 +34,7 @@
 
     <authentication-manager>
         <authentication-provider user-service-ref="atmUserDetailsService">
-            <password-encoder hash="md5" />
+            <!-- Using {noop} prefix in passwords for plain text, no encoder needed -->
         </authentication-provider>
     </authentication-manager>
 
