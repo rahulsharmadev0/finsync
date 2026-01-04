@@ -6,10 +6,17 @@ import org.springframework.security.core.userdetails.User;
 import java.util.Arrays;
 import java.util.Collection;
 
+/**
+ * ATM User implementation extending Spring Security's User.
+ * Used for engineer authentication.
+ */
 public class AtmUser extends User {
 
-    AtmUser(String username, String password, boolean enabled, boolean accountNonExpired, boolean credentialsNonExpired,
-            boolean accountNonLocked, Collection<? extends GrantedAuthority> authorities) {
+    private static final long serialVersionUID = 1L;
+
+    public AtmUser(String username, String password, boolean enabled, boolean accountNonExpired, 
+                   boolean credentialsNonExpired, boolean accountNonLocked, 
+                   Collection<? extends GrantedAuthority> authorities) {
         super(username, password, enabled, accountNonExpired, credentialsNonExpired, accountNonLocked, authorities);
     }
 
@@ -17,7 +24,7 @@ public class AtmUser extends User {
         super(username, password, true, true, true, true, toAuthorities(roles));
     }
 
-    static private Collection<? extends GrantedAuthority> toAuthorities(String[] roles) {
+    private static Collection<? extends GrantedAuthority> toAuthorities(String[] roles) {
         return Arrays.stream(roles).map(SimpleGrantedAuthority::new).toList();
     }
 }

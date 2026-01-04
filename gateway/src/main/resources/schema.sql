@@ -10,6 +10,7 @@
 DROP TABLE IF EXISTS external_audit_events;
 DROP TABLE IF EXISTS idempotency_record;
 DROP TABLE IF EXISTS transaction;
+DROP TABLE IF EXISTS atm_binding;
 DROP TABLE IF EXISTS cards;
 DROP TABLE IF EXISTS account;
 DROP TABLE IF EXISTS atm;
@@ -282,6 +283,33 @@ CREATE TABLE IF NOT EXISTS atm (
     INDEX idx_atm_type (atm_type),
     INDEX idx_ifsc_code (ifsc_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='ATM machines metadata';
+
+-- ============================================================================
+-- ATM BINDING TABLE - Distributed Terminal Lock
+-- ============================================================================
+-- Enforces 1:1 relationship between Physical Terminal (machine_id) and 
+-- Logical ATM Entity (atm_id). Uses database-level constraints for 
+-- race-condition-free binding.
+
+CREATE TABLE IF NOT EXISTS atm_binding (
+    atm_id            VARCHAR(50) PRIMARY KEY COMMENT 'PK: One ATM can only have one binding',
+    machine_id        VARCHAR(50) UNIQUE NOT NULL COMMENT 'UNIQUE: One machine can only bind to one ATM',
+    binding_status    ENUM('BOUND', 'UNBOUND') NOT NULL DEFAULT 'BOUND' COMMENT 'Current binding status',
+    bound_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When binding was created',
+    last_heartbeat_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Last heartbeat from terminal',
+    created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Record creation timestamp',
+    updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Record update timestamp',
+    
+    -- Foreign Key to ensure ATM exists
+    CONSTRAINT fk_atm_binding_atm FOREIGN KEY (atm_id) 
+        REFERENCES atm(atm_id) ON DELETE CASCADE,
+    
+    -- Indexes for queries
+    INDEX idx_atm_binding_machine_id (machine_id),
+    INDEX idx_atm_binding_status (binding_status),
+    INDEX idx_atm_binding_heartbeat (last_heartbeat_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 
+  COMMENT='Distributed lock table for ATM terminal binding - enforces 1:1 terminal-to-ATM relationship';
 
 -- Transaction Table
 CREATE TABLE IF NOT EXISTS transaction (

@@ -336,3 +336,26 @@ After:
 ATM id, branchCode(ifsc code) given by banking server at binding time.
 
 ---
+
+```sql
+atm_binding (
+  atm_id        PK,
+  machine_id    UNIQUE,
+  binding_status ENUM('BOUND', 'UNBOUND'),
+  bound_at TIMESTAMP
+)
+```
+
+Make sure this guarantees:
+
+- ❌ Two machines cannot bind to the same ATM
+- ❌ One machine cannot bind to two ATMs
+
+## 🧩 Final Truth Table
+
+| Gateway Status | Binding | Result             |
+| -------------- | ------- | ------------------ |
+| ONLINE         | Bound   | ✅ Serve customers |
+| MAINTENANCE    | Bound   | ❌ Engineer only   |
+| ONLINE         | Unbound | ❌ Cannot operate  |
+| OFFLINE        | Bound   | ❌ Bank blocked    |

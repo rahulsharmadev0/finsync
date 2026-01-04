@@ -172,6 +172,21 @@ body {
 	background-color: #538bc8;
 }
 
+/* Disabled button style for unavailable services */
+.btn-disabled,
+.btn.btn-disabled {
+	background-color: #3a3a3a !important;
+	color: #888888 !important;
+	cursor: not-allowed !important;
+	opacity: 0.6;
+}
+
+.btn-disabled:hover,
+.btn.btn-disabled:hover {
+	background-color: #3a3a3a !important;
+	color: #888888 !important;
+}
+
 /* Language Selection Page Styles */
 .atm-main {
 	display: flex;

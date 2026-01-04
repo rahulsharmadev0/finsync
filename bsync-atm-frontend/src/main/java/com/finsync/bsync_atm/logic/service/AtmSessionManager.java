@@ -117,6 +117,14 @@ public class AtmSessionManager implements IAtmSessionManager {
         terminalContext.clear();
     }
 
+    public void setMachineId(String machineId) {
+        terminalContext.setMachineId(machineId);
+    }
+
+    public String getMachineId() {
+        return terminalContext.getMachineId();
+    }
+
     // ============================================================================
     // Facade Logic
     // ============================================================================
@@ -128,5 +136,74 @@ public class AtmSessionManager implements IAtmSessionManager {
      */
     public void clearSession() {
         sessionContext.clear();
+    }
+
+    // ============================================================================
+    // ATM Capability Methods (Delegated to AtmTerminalContext)
+    // ============================================================================
+
+    @Override
+    public void initializeCapabilities() {
+        terminalContext.initializeCapabilitiesFromMetadata();
+    }
+
+    @Override
+    public void setWithdrawalEnabled(boolean enabled) {
+        terminalContext.setWithdrawalEnabled(enabled);
+    }
+
+    @Override
+    public boolean isWithdrawalEnabled() {
+        return terminalContext.isWithdrawalEnabled();
+    }
+
+    @Override
+    public void setDepositEnabled(boolean enabled) {
+        terminalContext.setDepositEnabled(enabled);
+    }
+
+    @Override
+    public boolean isDepositEnabled() {
+        return terminalContext.isDepositEnabled();
+    }
+
+    @Override
+    public void setBalanceInquiryEnabled(boolean enabled) {
+        terminalContext.setBalanceInquiryEnabled(enabled);
+    }
+
+    @Override
+    public boolean isBalanceInquiryEnabled() {
+        return terminalContext.isBalanceInquiryEnabled();
+    }
+
+    @Override
+    public void setMiniStatementEnabled(boolean enabled) {
+        terminalContext.setMiniStatementEnabled(enabled);
+    }
+
+    @Override
+    public boolean isMiniStatementEnabled() {
+        return terminalContext.isMiniStatementEnabled();
+    }
+
+    @Override
+    public void setPinChangeEnabled(boolean enabled) {
+        terminalContext.setPinChangeEnabled(enabled);
+    }
+
+    @Override
+    public boolean isPinChangeEnabled() {
+        return terminalContext.isPinChangeEnabled();
+    }
+
+    @Override
+    public void setFundTransferEnabled(boolean enabled) {
+        terminalContext.setFundTransferEnabled(enabled);
+    }
+
+    @Override
+    public boolean isFundTransferEnabled() {
+        return terminalContext.isFundTransferEnabled();
     }
 }

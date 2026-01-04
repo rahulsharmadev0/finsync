@@ -154,4 +154,55 @@ public class CassetteDao {
                 "AND note_count < min_threshold ORDER BY note_count ASC";
         return jdbcTemplate.query(sql, ROW_MAPPER, atmId);
     }
+
+    /**
+     * Update min threshold for a cassette
+     */
+    public void updateMinThreshold(Long cassetteId, int newThreshold) {
+        String sql = "UPDATE atm_cassette SET min_threshold = ?, updated_at = ? WHERE id = ?";
+        jdbcTemplate.update(sql, newThreshold, Timestamp.valueOf(LocalDateTime.now()), cassetteId);
+    }
+
+    /**
+     * Update isActive status for a cassette
+     */
+    public void updateIsActive(Long cassetteId, boolean isActive) {
+        String sql = "UPDATE atm_cassette SET is_active = ?, updated_at = ? WHERE id = ?";
+        jdbcTemplate.update(sql, isActive, Timestamp.valueOf(LocalDateTime.now()), cassetteId);
+    }
+
+    /**
+     * Delete a cassette by ID
+     */
+    public void deleteById(Long cassetteId) {
+        String sql = "DELETE FROM atm_cassette WHERE id = ?";
+        jdbcTemplate.update(sql, cassetteId);
+    }
+
+    /**
+     * Get next available slot number for an ATM
+     */
+    public int getNextSlotNumber(String atmId) {
+        String sql = "SELECT COALESCE(MAX(slot_number), 0) + 1 FROM atm_cassette WHERE atm_id = ?";
+        Integer nextSlot = jdbcTemplate.queryForObject(sql, Integer.class, atmId);
+        return nextSlot != null ? nextSlot : 1;
+    }
+
+    /**
+     * Check if denomination already exists for ATM
+     */
+    public boolean existsByAtmIdAndDenomination(String atmId, int denomination) {
+        String sql = "SELECT COUNT(*) FROM atm_cassette WHERE atm_id = ? AND denomination = ?";
+        Integer count = jdbcTemplate.queryForObject(sql, Integer.class, atmId, denomination);
+        return count != null && count > 0;
+    }
+
+    /**
+     * Fill cassette to its maximum capacity
+     */
+    public void fillToCapacity(Long cassetteId) {
+        String sql = "UPDATE atm_cassette SET note_count = max_capacity, last_replenished_at = ?, updated_at = ? WHERE id = ?";
+        Timestamp now = Timestamp.valueOf(LocalDateTime.now());
+        jdbcTemplate.update(sql, now, now, cassetteId);
+    }
 }

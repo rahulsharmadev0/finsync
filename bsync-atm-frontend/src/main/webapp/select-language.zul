@@ -1,5 +1,5 @@
 <?page title="Select Language" contentType="text/html;charset=UTF-8"?>
-<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
 <zk>
     <window apply="com.finsync.bsync_atm.ui.pages.SelectLanguageComposer" height="100%">
         <!-- header component start -->

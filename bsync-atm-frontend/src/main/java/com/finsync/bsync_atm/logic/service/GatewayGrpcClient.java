@@ -220,6 +220,116 @@ public class GatewayGrpcClient implements DisposableBean {
         }
     }
 
+    // ============================================================================
+    // ATM Binding Operations (Distributed Terminal-to-ATM Locking)
+    // ============================================================================
+
+    /**
+     * Bind this terminal to an ATM (distributed lock).
+     * Uses server-side database locking to prevent race conditions.
+     * This method is idempotent - safe to call multiple times.
+     * 
+     * @param atmId     The ATM ID to bind
+     * @param machineId This terminal's unique machine identifier
+     * @return BindATMResponse with binding status
+     * @throws NetworkException if connection fails
+     */
+    public BindATMResponse bindATM(String atmId, String machineId) throws NetworkException {
+        try {
+            BindATMRequest request = BindATMRequest.newBuilder()
+                    .setAtmId(atmId)
+                    .setMachineId(machineId)
+                    .build();
+            return atmManagementStub.bindATM(request);
+        } catch (StatusRuntimeException e) {
+            throw new NetworkException("Failed to bind ATM: " +
+                    (e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "Unknown error"));
+        }
+    }
+
+    /**
+     * Unbind this terminal from an ATM.
+     * Should be called during graceful shutdown or when switching ATMs.
+     * 
+     * @param atmId     The ATM ID to unbind
+     * @param machineId This terminal's unique machine identifier
+     * @return UnbindATMResponse with unbind result
+     * @throws NetworkException if connection fails
+     */
+    public UnbindATMResponse unbindATM(String atmId, String machineId) throws NetworkException {
+        try {
+            UnbindATMRequest request = UnbindATMRequest.newBuilder()
+                    .setAtmId(atmId)
+                    .setMachineId(machineId)
+                    .build();
+            return atmManagementStub.unbindATM(request);
+        } catch (StatusRuntimeException e) {
+            throw new NetworkException("Failed to unbind ATM: " +
+                    (e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "Unknown error"));
+        }
+    }
+
+    /**
+     * Send heartbeat to maintain ATM binding.
+     * Must be called periodically to prevent stale binding cleanup.
+     * 
+     * @param atmId     The bound ATM ID
+     * @param machineId This terminal's unique machine identifier
+     * @return HeartbeatResponse with next heartbeat timing
+     * @throws NetworkException if connection fails
+     */
+    public HeartbeatResponse heartbeatBinding(String atmId, String machineId) throws NetworkException {
+        try {
+            HeartbeatRequest request = HeartbeatRequest.newBuilder()
+                    .setAtmId(atmId)
+                    .setMachineId(machineId)
+                    .build();
+            return atmManagementStub.heartbeatBinding(request);
+        } catch (StatusRuntimeException e) {
+            throw new NetworkException("Failed to send heartbeat: " +
+                    (e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "Unknown error"));
+        }
+    }
+
+    /**
+     * Update ATM capabilities (enable/disable services).
+     * Only authorized if this terminal has an active binding to the ATM.
+     * 
+     * @param atmId                   The ATM ID to update
+     * @param machineId               This terminal's unique machine identifier
+     * @param withdrawalEnabled       Enable/disable cash withdrawal
+     * @param depositEnabled          Enable/disable cash deposit
+     * @param balanceInquiryEnabled   Enable/disable balance inquiry
+     * @param miniStatementEnabled    Enable/disable mini statement
+     * @param pinChangeEnabled        Enable/disable PIN change
+     * @return UpdateCapabilitiesResponse with update result and updated ATM info
+     * @throws NetworkException if connection fails
+     */
+    public UpdateCapabilitiesResponse updateATMCapabilities(
+            String atmId,
+            String machineId,
+            boolean withdrawalEnabled,
+            boolean depositEnabled,
+            boolean balanceInquiryEnabled,
+            boolean miniStatementEnabled,
+            boolean pinChangeEnabled) throws NetworkException {
+        try {
+            UpdateCapabilitiesRequest request = UpdateCapabilitiesRequest.newBuilder()
+                    .setAtmId(atmId)
+                    .setMachineId(machineId)
+                    .setCashWithdrawalEnabled(withdrawalEnabled)
+                    .setCashDepositEnabled(depositEnabled)
+                    .setBalanceInquiryEnabled(balanceInquiryEnabled)
+                    .setMiniStatementEnabled(miniStatementEnabled)
+                    .setPinChangeEnabled(pinChangeEnabled)
+                    .build();
+            return atmManagementStub.updateATMCapabilities(request);
+        } catch (StatusRuntimeException e) {
+            throw new NetworkException("Failed to update ATM capabilities: " +
+                    (e.getStatus().getDescription() != null ? e.getStatus().getDescription() : "Unknown error"));
+        }
+    }
+
     /**
      * Handle gRPC exceptions and convert to application exceptions.
      */

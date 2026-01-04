@@ -1,7 +1,32 @@
 <?page title="ATM Selection" contentType="text/html;charset=UTF-8"?>
 <zk>
     <style src="/theme/secure-style.css"/>
-    <window apply="com.finsync.bsync_atm.ui.pages.AtmSelectionComposer">
+    <!-- Client-Side Logic for Persistent Machine ID -->
+    <script>
+        function sendMachineId() {
+            var machineId = localStorage.getItem('bsync_machine_id');
+            if (!machineId) {
+                // Generate a random UUID-like string if none exists
+                machineId = 'TERM-' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+                localStorage.setItem('bsync_machine_id', machineId);
+                console.log("Generated new Machine ID: " + machineId);
+            } else {
+                console.log("Restored Machine ID: " + machineId);
+            }
+            
+            // Send to server component
+            var widget = zk.Widget.$('$atmSelectionWin');
+            if (widget) {
+                zAu.send(new zk.Event(widget, 'onMachineIdReceived', machineId, {toServer:true}));
+            } else {
+                // Retry if widget not ready
+                setTimeout(sendMachineId, 500); 
+            }
+        }
+        // Run after ZK widgets are mounted
+        zk.afterMount(sendMachineId);
+    </script>
+    <window id="atmSelectionWin" apply="com.finsync.bsync_atm.ui.pages.AtmSelectionComposer">
         <div class="page"><!-- Header -->
             <div sclass="atm-engineer-header">
                 <div sclass="header-logo">

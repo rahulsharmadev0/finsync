@@ -121,6 +121,21 @@ VALUES
 ('ATM1002002', 'ADDR-SBI-ATM-002', NULL, 'OFFSITE', 'ONLINE', TRUE, FALSE, TRUE, TRUE, TRUE, NULL, NULL);
 
 -- ============================================================================
+-- ATM BINDINGS (Distributed 1:1 Terminal-to-ATM binding)
+-- ============================================================================
+-- NOTE: This table is intentionally left empty for fresh testing.
+-- Bindings are created dynamically when a terminal selects an ATM.
+-- The machine_id comes from browser LocalStorage (bsync_machine_id).
+--
+-- DO NOT pre-create bindings here! The binding must be created dynamically
+-- when the frontend binds to an ATM, otherwise the machine_id won't match
+-- and capability sync will fail with "Not authorized - no active binding".
+--
+-- Example (for documentation purposes only - DO NOT UNCOMMENT):
+-- INSERT INTO atm_binding (atm_id, machine_id, binding_status, bound_at, last_heartbeat_at)
+-- VALUES ('ATM1001001', 'demo-terminal-sbi-001', 'BOUND', NOW(), NOW());
+
+-- ============================================================================
 -- TRANSACTIONS (15 transactions for testing)
 -- ============================================================================
 INSERT INTO transaction (transaction_id, sender_account_id, receiver_account_id, transaction_type, amount, currency, channel_type, channel_id, transaction_status, sender_balance_before, sender_balance_after, receiver_balance_before, receiver_balance_after, remarks, created_at)

@@ -57,6 +57,33 @@ public interface IAtmSessionManager {
 
     void clearAtmBinding();
 
+    // Machine ID Methods
+    void setMachineId(String machineId);
+
+    String getMachineId();
+
     // Session Lifecycle
     void clearSession();
+
+    // ========== ATM Capability Methods ==========
+
+    void initializeCapabilities();
+
+    void setWithdrawalEnabled(boolean enabled);
+    boolean isWithdrawalEnabled();
+
+    void setDepositEnabled(boolean enabled);
+    boolean isDepositEnabled();
+
+    void setBalanceInquiryEnabled(boolean enabled);
+    boolean isBalanceInquiryEnabled();
+
+    void setMiniStatementEnabled(boolean enabled);
+    boolean isMiniStatementEnabled();
+
+    void setPinChangeEnabled(boolean enabled);
+    boolean isPinChangeEnabled();
+
+    void setFundTransferEnabled(boolean enabled);
+    boolean isFundTransferEnabled();
 }

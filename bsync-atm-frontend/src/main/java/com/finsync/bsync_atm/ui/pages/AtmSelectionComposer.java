@@ -2,6 +2,7 @@ package com.finsync.bsync_atm.ui.pages;
 
 import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
+import com.finsync.bsync_atm.logic.service.IAtmBindingHeartbeatService;
 import com.finsync.bsync_atm.logic.config.AtmConfig;
 import com.finsync.bsync_atm.logic.config.HsmConfig;
 import com.finsync.bsync_atm.logic.service.HsmService;
@@ -60,6 +61,9 @@ public class AtmSelectionComposer extends SelectorComposer<Window> {
 
     @WireVariable
     private HsmService hsmService;
+
+    @WireVariable
+    private IAtmBindingHeartbeatService atmBindingHeartbeatService;
 
     private List<ATMInfo> allAtms;
 
@@ -216,6 +220,19 @@ public class AtmSelectionComposer extends SelectorComposer<Window> {
         }
     }
 
+    @Listen("onMachineIdReceived = #atmSelectionWin")
+    public void onMachineIdReceived(Event event) {
+        String machineId = (String) event.getData();
+        log.info("Received persistent Machine ID from browser: {}", machineId);
+
+        // Store in session context
+        atmSessionManager.setMachineId(machineId);
+
+        // Enable binding UI or Auto-Refresh
+        Messagebox.show("Terminal Identity Established: " + machineId,
+                "System Info", Messagebox.OK, Messagebox.INFORMATION);
+    }
+
     @Listen("onClick = #confirmBtn")
     public void onBind() {
         Listitem selected = atmListbox.getSelectedItem();
@@ -228,23 +245,114 @@ public class AtmSelectionComposer extends SelectorComposer<Window> {
         if (atm == null)
             return;
 
-        log.info("Binding to ATM: {}", atm.getAtmId());
+        log.info("Attempting distributed binding to ATM: {}", atm.getAtmId());
 
         try {
-            // Bind ATM in session
+            // Get machine ID from Session Manager (populated by Client-Side JS)
+            String machineId = atmSessionManager.getMachineId();
+            if (machineId == null || machineId.isBlank()) {
+                Messagebox.show("Machine ID not yet received from terminal. Please wait a moment or refresh.",
+                        "Initialization Error", Messagebox.OK, Messagebox.ERROR);
+                return;
+            }
+
+            // Step 1: Request distributed binding from gateway (server-side lock)
+            BindATMResponse bindResponse = gatewayGrpcClient.bindATM(atm.getAtmId(), machineId);
+
+            log.info("Bind response: status={}, message={}", bindResponse.getStatus(), bindResponse.getMessage());
+
+            // Handle binding response
+            switch (bindResponse.getStatus()) {
+                case BOUND_SUCCESSFULLY:
+                case ALREADY_BOUND_SAME_MACHINE:
+                    // Success - proceed with local binding
+                    performLocalBinding(atm, bindResponse);
+                    break;
+
+                case ATM_BOUND_TO_ANOTHER:
+                    Messagebox.show("ATM " + atm.getAtmId() + " is already bound to another terminal.\n\n" +
+                            "Please select a different ATM or wait for the binding to expire.",
+                            "ATM Unavailable", Messagebox.OK, Messagebox.EXCLAMATION);
+                    // Refresh ATM list to show updated availability
+                    loadAtms();
+                    break;
+
+                case MACHINE_BOUND_TO_ANOTHER:
+                    Messagebox.show("This terminal is already bound to a different ATM.\n\n" +
+                            "Please unbind from the current ATM before binding to a new one.",
+                            "Terminal Already Bound", Messagebox.OK, Messagebox.EXCLAMATION);
+                    break;
+
+                case ATM_NOT_FOUND:
+                    Messagebox.show("ATM " + atm.getAtmId() + " was not found.\n\n" +
+                            "The ATM list will be refreshed.",
+                            "ATM Not Found", Messagebox.OK, Messagebox.ERROR);
+                    loadAtms();
+                    break;
+
+                case ATM_OFFLINE:
+                    Messagebox.show("ATM " + atm.getAtmId() + " is currently offline.\n\n" +
+                            "Please select an online ATM.",
+                            "ATM Offline", Messagebox.OK, Messagebox.EXCLAMATION);
+                    loadAtms();
+                    break;
+
+                default:
+                    Messagebox.show("Unexpected binding status: " + bindResponse.getStatus() + "\n\n" +
+                            bindResponse.getMessage(),
+                            "Binding Error", Messagebox.OK, Messagebox.ERROR);
+                    break;
+            }
+
+        } catch (Exception e) {
+            log.error("Failed to bind ATM via distributed lock", e);
+            Messagebox.show("Failed to bind ATM: " + e.getMessage() + "\n\n" +
+                    "Please check network connectivity and try again.",
+                    "Binding Error", Messagebox.OK, Messagebox.ERROR);
+        }
+    }
+
+    /**
+     * Perform local binding after successful distributed binding.
+     * This stores the ATM info in the local session for quick access.
+     */
+    private void performLocalBinding(ATMInfo atm, BindATMResponse bindResponse) {
+        try {
+            // Bind ATM in local session
             atmSessionManager.bindATM(
                     atm.getAtmId(),
                     atm.getIfscCode(),
-                    atm.getLocationCity() + ", " + atm.getLocationState(), // Use constructed location
+                    atm.getLocationCity() + ", " + atm.getLocationState(),
                     atm.getType().name());
 
-            Messagebox.show("ATM " + atm.getAtmId() + " bound successfully!",
+            // Start heartbeat service to maintain binding
+            if (atmBindingHeartbeatService != null) {
+                atmBindingHeartbeatService.startHeartbeat();
+                log.info("Started heartbeat service for ATM binding");
+            }
+
+            String successMessage = bindResponse.getStatus() == BindingStatus.ALREADY_BOUND_SAME_MACHINE
+                    ? "ATM " + atm.getAtmId() + " reconnected successfully!"
+                    : "ATM " + atm.getAtmId() + " bound successfully!";
+
+            Messagebox.show(successMessage,
                     "Success", Messagebox.OK, Messagebox.INFORMATION,
                     e -> Executions.sendRedirect("/secure/dashboard.zul"));
 
         } catch (Exception e) {
-            log.error("Failed to bind ATM", e);
-            Messagebox.show("Failed to bind ATM: " + e.getMessage(), "Error", Messagebox.OK, Messagebox.ERROR);
+            log.error("Failed to complete local binding after distributed lock", e);
+            // Try to release the distributed lock since local binding failed
+            try {
+                String machineId = atmSessionManager.getMachineId();
+                if (machineId != null) {
+                    gatewayGrpcClient.unbindATM(atm.getAtmId(), machineId);
+                    log.info("Released distributed lock after local binding failure");
+                }
+            } catch (Exception unbindEx) {
+                log.error("Failed to release distributed lock", unbindEx);
+            }
+            Messagebox.show("Failed to complete ATM binding: " + e.getMessage(),
+                    "Error", Messagebox.OK, Messagebox.ERROR);
         }
     }
 

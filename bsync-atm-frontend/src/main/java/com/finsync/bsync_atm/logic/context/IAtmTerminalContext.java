@@ -18,4 +18,34 @@ public interface IAtmTerminalContext {
     boolean isAtmBound();
 
     void clear();
+
+    void setMachineId(String machineId);
+
+    String getMachineId();
+
+    // ========== ATM Capability Management ==========
+    // These allow engineer to locally override capabilities
+
+    void setWithdrawalEnabled(boolean enabled);
+    boolean isWithdrawalEnabled();
+
+    void setDepositEnabled(boolean enabled);
+    boolean isDepositEnabled();
+
+    void setBalanceInquiryEnabled(boolean enabled);
+    boolean isBalanceInquiryEnabled();
+
+    void setMiniStatementEnabled(boolean enabled);
+    boolean isMiniStatementEnabled();
+
+    void setPinChangeEnabled(boolean enabled);
+    boolean isPinChangeEnabled();
+
+    void setFundTransferEnabled(boolean enabled);
+    boolean isFundTransferEnabled();
+
+    /**
+     * Initialize capabilities from ATMInfo metadata
+     */
+    void initializeCapabilitiesFromMetadata();
 }

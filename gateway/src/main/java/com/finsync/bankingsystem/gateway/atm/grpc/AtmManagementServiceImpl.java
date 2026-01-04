@@ -3,13 +3,24 @@ package com.finsync.bankingsystem.gateway.atm.grpc;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm.AtmStatus;
 import com.finsync.bankingsystem.gateway.domain.entity.Atm.AtmType;
+import com.finsync.bankingsystem.gateway.domain.exception.AtmBindingException;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmRepository;
+import com.finsync.bankingsystem.gateway.domain.service.AtmBindingService;
 import com.finsync.bankingsystem.gateway.grpc.atm.ATMInfo;
 import com.finsync.bankingsystem.gateway.grpc.atm.ATMStatusRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.ATMStatusResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.AtmManagementServiceGrpc;
 import com.finsync.bankingsystem.gateway.grpc.atm.ListATMsRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.ListATMsResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.BindATMRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.BindATMResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.UnbindATMRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.UnbindATMResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.HeartbeatRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.HeartbeatResponse;
+import com.finsync.bankingsystem.gateway.grpc.atm.BindingStatus;
+import com.finsync.bankingsystem.gateway.grpc.atm.UpdateCapabilitiesRequest;
+import com.finsync.bankingsystem.gateway.grpc.atm.UpdateCapabilitiesResponse;
 
 import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
@@ -33,6 +44,7 @@ import java.util.stream.Collectors;
 public class AtmManagementServiceImpl extends AtmManagementServiceGrpc.AtmManagementServiceImplBase {
 
     private final AtmRepository atmRepository;
+    private final AtmBindingService atmBindingService;
 
     /**
      * List all available ATMs with optional filtering by status, type, and IFSC
@@ -118,6 +130,243 @@ public class AtmManagementServiceImpl extends AtmManagementServiceGrpc.AtmManage
                     .withCause(e)
                     .asRuntimeException());
         }
+    }
+
+    // ============================================================================
+    // ATM Binding Methods (Distributed Terminal-to-ATM Locking)
+    // ============================================================================
+
+    /**
+     * Bind an ATM to a terminal (machine).
+     * Uses database-level locking to prevent race conditions.
+     * This method is idempotent - multiple calls with same atmId/machineId will
+     * succeed.
+     */
+    @Override
+    public void bindATM(BindATMRequest request, StreamObserver<BindATMResponse> responseObserver) {
+        try {
+            log.info("gRPC BindATM called - ATM: {}, Machine: {}", request.getAtmId(), request.getMachineId());
+
+            // Validate required fields
+            if (request.getAtmId().isBlank() || request.getMachineId().isBlank()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT
+                        .withDescription("atm_id and machine_id are required")
+                        .asRuntimeException());
+                return;
+            }
+
+            BindingStatus status = atmBindingService.bindAtm(request.getAtmId(), request.getMachineId());
+
+            BindATMResponse response = BindATMResponse.newBuilder()
+                    .setStatus(status)
+                    .setAtmId(request.getAtmId())
+                    .setMessage(getBindingStatusMessage(status))
+                    .build();
+
+            log.info("BindATM successful - ATM: {}, Machine: {}, Status: {}",
+                    request.getAtmId(), request.getMachineId(), status);
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (AtmBindingException e) {
+            log.warn("BindATM failed - ATM: {}, Machine: {}, Status: {}",
+                    request.getAtmId(), request.getMachineId(), e.getBindingStatus());
+
+            BindATMResponse response = BindATMResponse.newBuilder()
+                    .setStatus(e.getBindingStatus())
+                    .setAtmId(request.getAtmId())
+                    .setMessage(e.getMessage())
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (Exception e) {
+            log.error("BindATM failed - ATM: {}, Machine: {}, error: {}",
+                    request.getAtmId(), request.getMachineId(), e.getMessage(), e);
+            responseObserver.onError(Status.INTERNAL
+                    .withDescription("Failed to bind ATM: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        }
+    }
+
+    /**
+     * Unbind an ATM from a terminal.
+     * Only the terminal that owns the binding can unbind it.
+     */
+    @Override
+    public void unbindATM(UnbindATMRequest request, StreamObserver<UnbindATMResponse> responseObserver) {
+        try {
+            log.info("gRPC UnbindATM called - ATM: {}, Machine: {}", request.getAtmId(), request.getMachineId());
+
+            // Validate required fields
+            if (request.getAtmId().isBlank() || request.getMachineId().isBlank()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT
+                        .withDescription("atm_id and machine_id are required")
+                        .asRuntimeException());
+                return;
+            }
+
+            boolean success = atmBindingService.unbindAtm(request.getAtmId(), request.getMachineId());
+
+            UnbindATMResponse response = UnbindATMResponse.newBuilder()
+                    .setSuccess(success)
+                    .setMessage(success ? "ATM unbound successfully" : "No binding found to unbind")
+                    .build();
+
+            log.info("UnbindATM completed - ATM: {}, Machine: {}, Success: {}",
+                    request.getAtmId(), request.getMachineId(), success);
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (Exception e) {
+            log.error("UnbindATM failed - ATM: {}, Machine: {}, error: {}",
+                    request.getAtmId(), request.getMachineId(), e.getMessage(), e);
+            responseObserver.onError(Status.INTERNAL
+                    .withDescription("Failed to unbind ATM: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        }
+    }
+
+    /**
+     * Update heartbeat for an active binding.
+     * Terminals must call this periodically to maintain their binding.
+     */
+    @Override
+    public void heartbeatBinding(HeartbeatRequest request, StreamObserver<HeartbeatResponse> responseObserver) {
+        try {
+            log.debug("gRPC HeartbeatBinding called - ATM: {}, Machine: {}",
+                    request.getAtmId(), request.getMachineId());
+
+            // Validate required fields
+            if (request.getAtmId().isBlank() || request.getMachineId().isBlank()) {
+                responseObserver.onError(Status.INVALID_ARGUMENT
+                        .withDescription("atm_id and machine_id are required")
+                        .asRuntimeException());
+                return;
+            }
+
+            boolean success = atmBindingService.heartbeat(request.getAtmId(), request.getMachineId());
+
+            HeartbeatResponse response = HeartbeatResponse.newBuilder()
+                    .setSuccess(success)
+                    .setMessage(success ? "Heartbeat recorded" : "No active binding found")
+                    .setNextHeartbeatMs(AtmBindingService.HEARTBEAT_INTERVAL_MS)
+                    .build();
+
+            if (!success) {
+                log.warn("HeartbeatBinding failed - no active binding for ATM: {}, Machine: {}",
+                        request.getAtmId(), request.getMachineId());
+            }
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (Exception e) {
+            log.error("HeartbeatBinding failed - ATM: {}, Machine: {}, error: {}",
+                    request.getAtmId(), request.getMachineId(), e.getMessage(), e);
+            responseObserver.onError(Status.INTERNAL
+                    .withDescription("Failed to record heartbeat: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        }
+    }
+
+    /**
+     * Update ATM capabilities (enabled/disabled services).
+     * Only allowed if the requesting machine has an active binding to the ATM.
+     */
+    @Override
+    public void updateATMCapabilities(UpdateCapabilitiesRequest request,
+            StreamObserver<UpdateCapabilitiesResponse> responseObserver) {
+        try {
+            log.info("gRPC UpdateATMCapabilities called - ATM: {}, Machine: {}", 
+                    request.getAtmId(), request.getMachineId());
+
+            // Verify the machine has an active binding to this ATM
+            if (!atmBindingService.isValidBinding(request.getAtmId(), request.getMachineId())) {
+                log.warn("UpdateATMCapabilities rejected - no valid binding for ATM: {}, Machine: {}",
+                        request.getAtmId(), request.getMachineId());
+                responseObserver.onNext(UpdateCapabilitiesResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("Not authorized - no active binding to this ATM")
+                        .build());
+                responseObserver.onCompleted();
+                return;
+            }
+
+            // Find the ATM
+            Optional<Atm> atmOpt = atmRepository.findById(request.getAtmId());
+            if (atmOpt.isEmpty()) {
+                log.warn("UpdateATMCapabilities failed - ATM not found: {}", request.getAtmId());
+                responseObserver.onNext(UpdateCapabilitiesResponse.newBuilder()
+                        .setSuccess(false)
+                        .setMessage("ATM not found: " + request.getAtmId())
+                        .build());
+                responseObserver.onCompleted();
+                return;
+            }
+
+            Atm atm = atmOpt.get();
+
+            // Update capabilities
+            atm.setCashWithdrawalEnabled(request.getCashWithdrawalEnabled());
+            atm.setCashDepositEnabled(request.getCashDepositEnabled());
+            atm.setBalanceInquiryEnabled(request.getBalanceInquiryEnabled());
+            atm.setMiniStatementEnabled(request.getMiniStatementEnabled());
+            atm.setPinChangeEnabled(request.getPinChangeEnabled());
+
+            // Mark as not new for update (not insert)
+            atm.markPersisted();
+
+            // Save updated ATM
+            Atm savedAtm = atmRepository.save(atm);
+
+            log.info("ATM capabilities updated successfully - ATM: {}, withdrawal={}, deposit={}, balance={}, statement={}, pinChange={}",
+                    request.getAtmId(),
+                    savedAtm.getCashWithdrawalEnabled(),
+                    savedAtm.getCashDepositEnabled(),
+                    savedAtm.getBalanceInquiryEnabled(),
+                    savedAtm.getMiniStatementEnabled(),
+                    savedAtm.getPinChangeEnabled());
+
+            // Build response with updated ATM info
+            UpdateCapabilitiesResponse response = UpdateCapabilitiesResponse.newBuilder()
+                    .setSuccess(true)
+                    .setMessage("ATM capabilities updated successfully")
+                    .setUpdatedAtmInfo(mapToAtmInfo(savedAtm))
+                    .build();
+
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+
+        } catch (Exception e) {
+            log.error("UpdateATMCapabilities failed - ATM: {}, error: {}",
+                    request.getAtmId(), e.getMessage(), e);
+            responseObserver.onError(Status.INTERNAL
+                    .withDescription("Failed to update ATM capabilities: " + e.getMessage())
+                    .withCause(e)
+                    .asRuntimeException());
+        }
+    }
+
+    /**
+     * Get user-friendly message for binding status.
+     */
+    private String getBindingStatusMessage(BindingStatus status) {
+        return switch (status) {
+            case BOUND_SUCCESSFULLY -> "ATM bound successfully";
+            case ALREADY_BOUND_SAME_MACHINE -> "ATM already bound to this terminal (idempotent)";
+            case ATM_BOUND_TO_ANOTHER -> "ATM is already bound to another terminal";
+            case MACHINE_BOUND_TO_ANOTHER -> "This terminal is already bound to another ATM";
+            case ATM_NOT_FOUND -> "ATM not found";
+            case ATM_OFFLINE -> "ATM is currently offline";
+            default -> "Unknown binding status";
+        };
     }
 
     // ============================================================================

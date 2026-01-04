@@ -1,5 +1,5 @@
 <?page title="Fund Transfer" contentType="text/html;charset=UTF-8"?>
-<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
 <?component name="keyboard" macroURI="/WEB-INF/macros/keyboard.zul" class="com.finsync.bsync_atm.ui.macros.Keyboard"?>
 <zk>
 	<window apply="com.finsync.bsync_atm.ui.pages.FundTransferComposer" height="100%"><!-- 	header component -->

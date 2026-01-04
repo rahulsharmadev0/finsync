@@ -34,7 +34,7 @@ import java.util.function.BiPredicate;
  */
 @Component("cashInventoryManager")
 @Scope("session") // SESSION SCOPE = ATM-wide state
-public class CashInventoryManager {
+public class CashInventoryManager implements ICashInventoryManager {
 
     private static final Logger log = LoggerFactory.getLogger(CashInventoryManager.class);
 
@@ -77,11 +77,27 @@ public class CashInventoryManager {
 
     /**
      * Initialize cash inventory for this ATM
-     * Called automatically after bean construction
+     * Called automatically after bean construction, or manually when needed.
+     * This method is idempotent - safe to call multiple times.
      */
     @PostConstruct
-    private void initialize() {
-        this.atmId = atmSessionManager.getBoundAtmId();
+    @Override
+    public void initialize() {
+        // Skip if already initialized or no ATM bound yet
+        if (atmSessionManager == null || !atmSessionManager.isAtmBound()) {
+            log.debug("Skipping initialization - no ATM bound yet");
+            return;
+        }
+        
+        String boundAtmId = atmSessionManager.getBoundAtmId();
+        
+        // Skip if already initialized for this ATM
+        if (this.atmId != null && this.atmId.equals(boundAtmId)) {
+            log.debug("Already initialized for ATM: {}", atmId);
+            return;
+        }
+        
+        this.atmId = boundAtmId;
         log.info("Initializing CashInventoryManager for ATM: {}", atmId);
 
         loadInventory();
@@ -350,5 +366,284 @@ public class CashInventoryManager {
      */
     public List<LowCashAlert> getActiveLowCashAlerts() {
         return alertDao.findActiveByAtmId(atmId);
+    }
+
+    // ========== ENGINEER CASSETTE MANAGEMENT METHODS ==========
+
+    /**
+     * Fill a cassette to its maximum capacity
+     * @param cassetteId The cassette ID to fill
+     * @param engineerId The engineer performing the operation
+     */
+    public synchronized void fillCassetteToCapacity(Long cassetteId, String engineerId) {
+        log.info("Filling cassette {} to capacity by engineer {}", cassetteId, engineerId);
+
+        AtmCassette cassette = findCassetteById(cassetteId);
+        if (cassette == null) {
+            throw new RuntimeException("Cassette not found: " + cassetteId);
+        }
+
+        int previousCount = cassette.getNoteCount();
+        int newCount = cassette.getMaxCapacity();
+        int added = newCount - previousCount;
+
+        if (added <= 0) {
+            log.info("Cassette {} is already at capacity", cassetteId);
+            return;
+        }
+
+        // Update cassette in database
+        cassetteDao.fillToCapacity(cassetteId);
+
+        // Record transaction
+        transactionDao.appendTransaction(
+                atmId, cassetteId, cassette.getDenomination(),
+                TransactionType.REPLENISH, added,
+                previousCount, newCount,
+                null, engineerId, "Fill to max capacity");
+
+        // Update in-memory
+        cassette.setNoteCount(newCount);
+
+        // Resolve any active low cash alerts
+        resolveAlertForCassette(cassette);
+
+        // Refresh inventory
+        loadInventory();
+
+        log.info("Filled cassette {} from {} to {} notes", cassetteId, previousCount, newCount);
+    }
+
+    /**
+     * Empty a cassette (remove all notes)
+     * @param cassetteId The cassette ID to empty
+     * @param engineerId The engineer performing the operation
+     */
+    public synchronized void emptyCassette(Long cassetteId, String engineerId) {
+        log.info("Emptying cassette {} by engineer {}", cassetteId, engineerId);
+
+        AtmCassette cassette = findCassetteById(cassetteId);
+        if (cassette == null) {
+            throw new RuntimeException("Cassette not found: " + cassetteId);
+        }
+
+        int previousCount = cassette.getNoteCount();
+        
+        if (previousCount == 0) {
+            log.info("Cassette {} is already empty", cassetteId);
+            return;
+        }
+
+        // Update cassette in database
+        cassetteDao.updateNoteCount(cassetteId, 0);
+
+        // Record transaction (using MANUAL_ADJUSTMENT for emptying)
+        transactionDao.appendTransaction(
+                atmId, cassetteId, cassette.getDenomination(),
+                TransactionType.MANUAL_ADJUSTMENT, previousCount,
+                previousCount, 0,
+                null, engineerId, "Cassette emptied by engineer");
+
+        // Update in-memory
+        cassette.setNoteCount(0);
+
+        // This will likely trigger a low cash alert
+        if (cassette.getIsActive() && !alertDao.hasActiveAlert(cassetteId)) {
+            createLowCashAlert(cassette);
+        }
+
+        // Refresh inventory
+        loadInventory();
+
+        log.info("Emptied cassette {} (removed {} notes)", cassetteId, previousCount);
+    }
+
+    /**
+     * Update minimum threshold for a cassette
+     * @param cassetteId The cassette ID
+     * @param newThreshold The new minimum threshold value
+     */
+    public synchronized void updateCassetteMinThreshold(Long cassetteId, int newThreshold) {
+        log.info("Updating min threshold for cassette {} to {}", cassetteId, newThreshold);
+
+        if (newThreshold < 0) {
+            throw new RuntimeException("Threshold cannot be negative");
+        }
+
+        AtmCassette cassette = findCassetteById(cassetteId);
+        if (cassette == null) {
+            throw new RuntimeException("Cassette not found: " + cassetteId);
+        }
+
+        if (newThreshold > cassette.getMaxCapacity()) {
+            throw new RuntimeException("Threshold cannot exceed max capacity");
+        }
+
+        cassetteDao.updateMinThreshold(cassetteId, newThreshold);
+        cassette.setMinThreshold(newThreshold);
+
+        // Check if this triggers a new low cash alert
+        if (cassette.isLowCash() && !alertDao.hasActiveAlert(cassetteId)) {
+            createLowCashAlert(cassette);
+        } else if (!cassette.isLowCash()) {
+            resolveAlertForCassette(cassette);
+        }
+
+        log.info("Updated min threshold for cassette {} to {}", cassetteId, newThreshold);
+    }
+
+    /**
+     * Enable or disable a cassette
+     * @param cassetteId The cassette ID
+     * @param isActive Whether the cassette should be active
+     */
+    public synchronized void updateCassetteIsActive(Long cassetteId, boolean isActive) {
+        log.info("Updating isActive for cassette {} to {}", cassetteId, isActive);
+
+        AtmCassette cassette = findCassetteById(cassetteId);
+        if (cassette == null) {
+            throw new RuntimeException("Cassette not found: " + cassetteId);
+        }
+
+        cassetteDao.updateIsActive(cassetteId, isActive);
+        cassette.setIsActive(isActive);
+
+        // Resolve alerts if disabling
+        if (!isActive) {
+            resolveAlertForCassette(cassette);
+        }
+
+        // Reload cassettes to update map
+        loadCassettes();
+
+        log.info("Updated isActive for cassette {} to {}", cassetteId, isActive);
+    }
+
+    /**
+     * Add a new cassette with a new denomination
+     * @param denomination The note denomination (100, 200, 500, 2000)
+     * @param maxCapacity Maximum capacity of the cassette
+     * @param minThreshold Minimum threshold for low cash alerts
+     * @param isActive Whether the cassette is active
+     * @return The created cassette ID
+     */
+    public synchronized Long addNewCassette(int denomination, int maxCapacity, int minThreshold, boolean isActive) {
+        log.info("Adding new cassette for denomination {} to ATM {}", denomination, atmId);
+
+        // Ensure manager is initialized
+        if (atmId == null) {
+            throw new RuntimeException("CashInventoryManager not initialized. ATM ID is null.");
+        }
+
+        // Validate denomination
+        if (denomination <= 0) {
+            throw new RuntimeException("Invalid denomination");
+        }
+
+        // Check if denomination already exists
+        if (cassetteDao.existsByAtmIdAndDenomination(atmId, denomination)) {
+            throw new RuntimeException("Cassette with denomination " + denomination + " already exists");
+        }
+
+        // Validate capacity and threshold
+        if (maxCapacity <= 0) {
+            throw new RuntimeException("Max capacity must be positive");
+        }
+        if (minThreshold < 0 || minThreshold > maxCapacity) {
+            throw new RuntimeException("Invalid threshold value");
+        }
+
+        // Get next slot number
+        int slotNumber = cassetteDao.getNextSlotNumber(atmId);
+
+        // Create cassette
+        AtmCassette cassette = AtmCassette.builder()
+                .atmId(atmId)
+                .slotNumber(slotNumber)
+                .denomination(denomination)
+                .noteCount(0)
+                .maxCapacity(maxCapacity)
+                .minThreshold(minThreshold)
+                .isActive(isActive)
+                .build();
+
+        Long cassetteId = cassetteDao.save(cassette);
+        cassette.setId(cassetteId);
+
+        // Update in-memory map
+        if (isActive) {
+            cassetteMap.put(denomination, cassette);
+        }
+
+        // Refresh
+        loadCassettes();
+
+        log.info("Created new cassette {} with slot {} for denomination {}", cassetteId, slotNumber, denomination);
+        return cassetteId;
+    }
+
+    /**
+     * Delete a cassette (only if empty)
+     * @param cassetteId The cassette ID to delete
+     */
+    public synchronized void deleteCassette(Long cassetteId) {
+        log.info("Deleting cassette {}", cassetteId);
+
+        AtmCassette cassette = findCassetteById(cassetteId);
+        if (cassette == null) {
+            throw new RuntimeException("Cassette not found: " + cassetteId);
+        }
+
+        if (cassette.getNoteCount() > 0) {
+            throw new RuntimeException("Cannot delete cassette with notes. Please empty it first.");
+        }
+
+        // Resolve any alerts
+        resolveAlertForCassette(cassette);
+
+        // Delete from database
+        cassetteDao.deleteById(cassetteId);
+
+        // Remove from map
+        cassetteMap.remove(cassette.getDenomination());
+
+        // Reload
+        loadCassettes();
+
+        log.info("Deleted cassette {} (denomination: {})", cassetteId, cassette.getDenomination());
+    }
+
+    /**
+     * Get all cassettes (including inactive) for management UI
+     */
+    public List<AtmCassette> getAllCassettesForManagement() {
+        return cassetteDao.findByAtmId(atmId);
+    }
+
+    /**
+     * Find cassette by ID from in-memory or database
+     */
+    private AtmCassette findCassetteById(Long cassetteId) {
+        // First check in-memory map
+        for (AtmCassette cassette : cassetteMap.values()) {
+            if (cassette.getId().equals(cassetteId)) {
+                return cassette;
+            }
+        }
+        // Fallback to database
+        return cassetteDao.findById(cassetteId).orElse(null);
+    }
+
+    /**
+     * Resolve any active alert for a cassette
+     */
+    private void resolveAlertForCassette(AtmCassette cassette) {
+        List<LowCashAlert> alerts = alertDao.findActiveByAtmId(atmId);
+        for (LowCashAlert alert : alerts) {
+            if (alert.getCassetteId().equals(cassette.getId())) {
+                alertDao.resolve(alert.getId());
+                log.info("Resolved low cash alert {} for cassette {}", alert.getId(), cassette.getId());
+            }
+        }
     }
 }
