@@ -1,24 +1,20 @@
 package com.finsync.bsync_atm.ui.pages;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
-import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zk.ui.select.annotation.VariableResolver;
+import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.Button;
 import org.zkoss.zul.Label;
-
 import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
-import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
-import com.finsync.bankingsystem.gateway.grpc.atm.EndSessionRequest;
 
 /**
  * Main Menu (Dashboard) page composer - displays menu options after successful
@@ -154,23 +150,4 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 		}
 	}
 
-	private void performLogout() {
-		String token = atmSessionManager.getSessionToken();
-
-		if (token != null && !token.isEmpty()) {
-			try {
-				EndSessionRequest request = EndSessionRequest.newBuilder()
-						.setSessionToken(token)
-						.build();
-				gatewayGrpcClient.endSession(request);
-			} catch (Exception e) {
-				// Log error but proceed with local logout
-				e.printStackTrace();
-			}
-		}
-
-		// Clear local session and redirect
-		atmSessionManager.clearSession();
-		Executions.sendRedirect("select-language.zul");
-	}
 }

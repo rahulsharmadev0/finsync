@@ -1,6 +1,5 @@
 package com.finsync.bsync_atm.logic.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
@@ -24,11 +23,17 @@ public class PinEncryptionService {
 
     private static final Logger log = Logger.getLogger(PinEncryptionService.class.getName());
 
-    @Autowired
     private IAtmSessionManager atmSessionManager;
-
-    @Autowired
     private HsmService hsmService;
+
+    // Setters for XML Dependency Injection
+    public void setAtmSessionManager(IAtmSessionManager atmSessionManager) {
+        this.atmSessionManager = atmSessionManager;
+    }
+
+    public void setHsmService(HsmService hsmService) {
+        this.hsmService = hsmService;
+    }
 
     /**
      * Encrypt PIN for transmission to Gateway using HSM.

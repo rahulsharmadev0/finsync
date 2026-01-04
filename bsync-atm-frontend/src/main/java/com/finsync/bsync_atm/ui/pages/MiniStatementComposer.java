@@ -2,7 +2,6 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;

@@ -1,18 +1,14 @@
 package com.finsync.bsync_atm.ui.pages;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zul.Textbox;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.util.HashUtil;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitRequest;

@@ -54,7 +54,7 @@ public class SelectLanguageComposer extends SelectorComposer<Component> {
      */
     private void setLanguage(String language, String languageName) {
         // Set locale in session
-        Locale locale = new Locale(language);
+        Locale locale = new Locale.Builder().setLanguage(language).build();
         Sessions.getCurrent().setAttribute("locale", locale);
 
         // Update preferred locale for ZK

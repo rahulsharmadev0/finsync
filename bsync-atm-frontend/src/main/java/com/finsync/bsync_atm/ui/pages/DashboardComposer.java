@@ -7,7 +7,7 @@ import com.finsync.bankingsystem.gateway.grpc.atm.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.zkoss.zk.ui.Component;
+
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
@@ -133,20 +133,6 @@ public class DashboardComposer extends SelectorComposer<Window> {
             Messagebox.show("Failed to load ATM dashboard: " + e.getMessage(),
                     "Error", Messagebox.OK, Messagebox.ERROR);
         }
-    }
-
-    private String formatAtmInfo(ATMInfo atm) {
-        String location = String.format("%s, %s", atm.getLocationCity(), atm.getLocationState());
-        return String.format("%s - %s", atm.getAtmId(), location);
-    }
-
-    private String getStatusLabel(ATMStatus status) {
-        return switch (status) {
-            case ONLINE -> "Online";
-            case OFFLINE -> "Offline";
-            case MAINTENANCE -> "Maintenance";
-            default -> "Unknown";
-        };
     }
 
     @Listen("onClick = #logoutBtn")

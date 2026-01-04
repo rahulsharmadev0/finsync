@@ -9,191 +9,124 @@ import com.finsync.bankingsystem.gateway.grpc.atm.AuthInitResponse;
  */
 public class AtmSessionManager implements IAtmSessionManager {
 
-    private AuthInitResponse authResponse; // Store full auth response from proto
-    private String cardNumber;
-    private String cardExpiry;
-    private String cardCvv;
-    private String encryptedPin; // Encrypted PIN for transaction operations
-    private Object lastTransactionResponse; // Store last transaction response for receipt
-
-    private Double cachedBalance; // Cache for available balance
-
-    // ATM Binding State
-    private String boundAtmId;
-    private String boundIfscCode;
-    private String boundAtmLocation;
-    private Object atmMetadata; // Store full ATM info from server
-    private boolean isAtmBound;
+    private com.finsync.bsync_atm.logic.context.IAtmTerminalContext terminalContext;
+    private com.finsync.bsync_atm.logic.context.ICustomerSessionContext sessionContext;
 
     public AtmSessionManager() {
-        // Public constructor for Spring instantiation
+        // Public constructor
     }
 
-    /**
-     * Store auth init response
-     */
+    // Setters for Dependency Injection
+    public void setAtmTerminalContext(com.finsync.bsync_atm.logic.context.IAtmTerminalContext terminalContext) {
+        this.terminalContext = terminalContext;
+    }
+
+    public void setCustomerSessionContext(com.finsync.bsync_atm.logic.context.ICustomerSessionContext sessionContext) {
+        this.sessionContext = sessionContext;
+    }
+
+    // ============================================================================
+    // Customer Session Methods (Delegated to CustomerSessionContext)
+    // ============================================================================
+
     public void setAuthResponse(AuthInitResponse authResponse) {
-        this.authResponse = authResponse;
+        sessionContext.setAuthResponse(authResponse);
     }
 
-    /**
-     * Get stored auth response
-     */
     public AuthInitResponse getAuthResponse() {
-        return authResponse;
+        return sessionContext.getAuthResponse();
     }
 
-    /**
-     * Get session token from auth response
-     */
     public String getSessionToken() {
-        return authResponse != null ? authResponse.getSessionToken() : null;
+        return sessionContext.getSessionToken();
     }
 
-    /**
-     * Store card details temporarily (for initial auth)
-     */
     public void setCardDetails(String cardNumber, String expiry, String cvv) {
-        this.cardNumber = cardNumber;
-        this.cardExpiry = expiry;
-        this.cardCvv = cvv;
+        sessionContext.setCardDetails(cardNumber, expiry, cvv);
     }
 
     public String getCardNumber() {
-        return cardNumber;
+        return sessionContext.getCardNumber();
     }
 
     public String getCardExpiry() {
-        return cardExpiry;
+        return sessionContext.getCardExpiry();
     }
 
     public String getCardCvv() {
-        return cardCvv;
+        return sessionContext.getCardCvv();
     }
 
-    /**
-     * Store encrypted PIN for use in transaction operations
-     */
     public void setEncryptedPin(String encryptedPin) {
-        this.encryptedPin = encryptedPin;
+        sessionContext.setEncryptedPin(encryptedPin);
     }
 
-    /**
-     * Get encrypted PIN for transaction operations
-     */
     public String getEncryptedPin() {
-        return encryptedPin;
+        return sessionContext.getEncryptedPin();
     }
 
-    /**
-     * Store cached balance to avoid redundant network calls
-     */
     public void setCachedBalance(Double balance) {
-        this.cachedBalance = balance;
+        sessionContext.setCachedBalance(balance);
     }
 
-    /**
-     * Get cached balance
-     */
     public Double getCachedBalance() {
-        return cachedBalance;
+        return sessionContext.getCachedBalance();
     }
 
-    /**
-     * Store last transaction response for receipt display
-     */
     public void setLastTransaction(Object transactionResponse) {
-        this.lastTransactionResponse = transactionResponse;
+        sessionContext.setLastTransaction(transactionResponse);
     }
 
-    /**
-     * Get last transaction response
-     */
     public Object getLastTransaction() {
-        return lastTransactionResponse;
+        return sessionContext.getLastTransaction();
     }
 
-    /**
-     * Check if user is authenticated
-     */
     public boolean isAuthenticated() {
-        return authResponse != null && authResponse.getSessionToken() != null &&
-                !authResponse.getSessionToken().isEmpty();
+        return sessionContext.isAuthenticated();
     }
 
     // ============================================================================
-    // ATM Binding Methods
+    // ATM Binding Methods (Delegated to AtmTerminalContext)
     // ============================================================================
 
-    /**
-     * Bind this session to a specific ATM machine
-     */
     public void bindATM(String atmId, String ifscCode, String location, Object metadata) {
-        this.boundAtmId = atmId;
-        this.boundIfscCode = ifscCode;
-        this.boundAtmLocation = location;
-        this.atmMetadata = metadata;
-        this.isAtmBound = true;
+        terminalContext.bindATM(atmId, ifscCode, location, metadata);
     }
 
-    /**
-     * Get bound ATM ID
-     */
     public String getBoundAtmId() {
-        return boundAtmId;
+        return terminalContext.getBoundAtmId();
     }
 
-    /**
-     * Get bound IFSC code
-     */
     public String getBoundIfscCode() {
-        return boundIfscCode;
+        return terminalContext.getBoundIfscCode();
     }
 
-    /**
-     * Get bound ATM location
-     */
     public String getBoundAtmLocation() {
-        return boundAtmLocation;
+        return terminalContext.getBoundAtmLocation();
     }
 
-    /**
-     * Get ATM metadata
-     */
     public Object getAtmMetadata() {
-        return atmMetadata;
+        return terminalContext.getAtmMetadata();
     }
 
-    /**
-     * Check if ATM is bound
-     */
     public boolean isAtmBound() {
-        return isAtmBound;
+        return terminalContext.isAtmBound();
     }
 
-    /**
-     * Clear ATM binding only
-     */
     public void clearAtmBinding() {
-        boundAtmId = null;
-        boundIfscCode = null;
-        boundAtmLocation = null;
-        atmMetadata = null;
-        isAtmBound = false;
+        terminalContext.clear();
     }
 
+    // ============================================================================
+    // Facade Logic
+    // ============================================================================
+
     /**
-     * Clear session data (including ATM binding)
+     * Clear session data.
+     * CRITICAL: This now correctly delegates ONLY to the Customer Context.
+     * The Terminal Context (ATM Binding) remains untouched.
      */
     public void clearSession() {
-        authResponse = null;
-        cardNumber = null;
-        cardExpiry = null;
-        cardCvv = null;
-        encryptedPin = null;
-        lastTransactionResponse = null;
-        cachedBalance = null;
-        // Do NOT clear ATM binding on session clear (logout)
-        // clearAtmBinding();
+        sessionContext.clear();
     }
 }

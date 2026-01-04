@@ -17,8 +17,6 @@ import org.zkoss.zul.Window;
 
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.AtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
@@ -198,6 +196,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 					.setEncryptedPin(encryptedPin)
 					.setRecipientAccountNumber(recipientAccount)
 					.setRecipientIfsc(recipientIfsc) // Corrected from setRecipientIfscCode
+					.setRemarks(remarks)
 					.setAmount(Amount.newBuilder().setValue(amount).setCurrency("INR").build())
 					.setIdempotencyKey(UUID.randomUUID().toString())
 					.build();
@@ -316,34 +315,17 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	@Listen("onNumpadInput = #amountBox; onChange = #amountBox")
 	public void onAmountInput(Event event) {
 		String value = amountBox.getValue();
-		// Remove existing commas and non-digits
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-
-		if (digitsOnly.isEmpty()) {
-			amountBox.setValue("");
-			return;
-		}
-
 		try {
-			// Parse as long to handle large amounts implies integers for ATM
-			long amount = Long.parseLong(digitsOnly);
-			amountBox.setValue(FormatUtil.formatAmount(amount));
+			amountBox.setValue(FormatUtil.formatAmount(value));
 		} catch (NumberFormatException e) {
-			// Fallback
-			amountBox.setValue(digitsOnly);
+			amountBox.setValue(value);
 		}
 	}
 
 	@Listen("onNumpadInput = #accountNumberBox; onChange = #accountNumberBox")
 	public void onAccountInput(Event event) {
 		String value = accountNumberBox.getValue();
-		// Use FormatUtil
-		String digitsOnly = FormatUtil.cleanDigits(value);
-		// Max length check
-		if (digitsOnly.length() > 20) {
-			digitsOnly = digitsOnly.substring(0, 20);
-		}
-		accountNumberBox.setValue(digitsOnly);
+		accountNumberBox.setValue(FormatUtil.formatAccountNumber(value));
 	}
 
 	@Listen("onChange = #ifscCodeBox; onChanging = #ifscCodeBox")

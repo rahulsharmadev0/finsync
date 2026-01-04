@@ -27,14 +27,30 @@
     <bean id="hsmService" class="com.finsync.bsync_atm.logic.service.HsmService">
         <property name="hsmConfig" ref="hsmConfig"/>
     </bean>
+
+    <!-- Pin Encryption Service -->
+    <bean id="pinEncryptionService" class="com.finsync.bsync_atm.logic.service.PinEncryptionService">
+        <property name="atmSessionManager" ref="atmSessionManager"/>
+        <property name="hsmService" ref="hsmService"/>
+    </bean>
     
     <!-- Gateway gRPC Client - communicates with banking backend -->
     <bean id="gatewayGrpcClient" class="com.finsync.bsync_atm.logic.service.GatewayGrpcClient"/>
     
-    <!-- ATM Session Manager - SESSION SCOPED (1 Session = 1 ATM Machine) -->
-    <!-- Uses JDK Dynamic Proxy (interfaces) to avoid CGLIB issues on Java 21 -->
+    <!-- Context Beans (Session Scoped) -->
+    <bean id="atmTerminalContext" class="com.finsync.bsync_atm.logic.context.AtmTerminalContext" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+    </bean>
+
+    <bean id="customerSessionContext" class="com.finsync.bsync_atm.logic.context.CustomerSessionContext" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+    </bean>
+
+    <!-- ATM Session Manager - Now a Facade injecting the contexts -->
     <bean id="atmSessionManager" class="com.finsync.bsync_atm.logic.service.AtmSessionManager" scope="session">
         <aop:scoped-proxy proxy-target-class="false"/>
+        <property name="atmTerminalContext" ref="atmTerminalContext"/>
+        <property name="customerSessionContext" ref="customerSessionContext"/>
     </bean>
 
     <!-- ========== DATABASE BEANS ========== -->

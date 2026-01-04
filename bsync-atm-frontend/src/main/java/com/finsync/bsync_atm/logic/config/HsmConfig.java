@@ -26,11 +26,12 @@ import java.util.logging.Level;
  * - Key is wiped from memory on application shutdown
  */
 public class HsmConfig implements DisposableBean {
-    
+
     private static final Logger log = Logger.getLogger(HsmConfig.class.getName());
-    
+
     private byte[] masterTransactionDemoKey;
-    
+    private byte[] masterKey;
+
     public HsmConfig() {
         try {
             Properties props = new Properties();
@@ -40,26 +41,37 @@ public class HsmConfig implements DisposableBean {
                 }
                 props.load(input);
             }
-            
+
             String transactionKeyBase64 = props.getProperty("hsm.master-transaction-demo-key");
             if (transactionKeyBase64 == null || transactionKeyBase64.isEmpty()) {
                 throw new RuntimeException("hsm.master-transaction-demo-key not configured in atm.properties");
             }
-            
+
+            String masterKeyBase64 = props.getProperty("hsm.master-key");
+            if (masterKeyBase64 == null || masterKeyBase64.isEmpty()) {
+                throw new RuntimeException("hsm.master-key not configured in atm.properties");
+            }
+
             this.masterTransactionDemoKey = HsmModule.decodeKey(transactionKeyBase64);
+            this.masterKey = HsmModule.decodeKey(masterKeyBase64);
+
             log.info("HSM Configuration initialized for ATM");
             log.info("Transaction key size: " + this.masterTransactionDemoKey.length + " bytes");
-            
+
         } catch (Exception e) {
             log.log(Level.SEVERE, "Failed to initialize HSM configuration", e);
             throw new RuntimeException("HSM initialization failed", e);
         }
     }
-    
+
     public byte[] getMasterTransactionDemoKey() {
         return masterTransactionDemoKey;
     }
-    
+
+    public byte[] getMasterKey() {
+        return masterKey;
+    }
+
     /**
      * Spring lifecycle method - called on application shutdown.
      * Securely wipes sensitive key material from memory.
@@ -69,6 +81,9 @@ public class HsmConfig implements DisposableBean {
         log.info("Wiping HSM keys from memory");
         if (masterTransactionDemoKey != null) {
             Arrays.fill(masterTransactionDemoKey, (byte) 0);
+        }
+        if (masterKey != null) {
+            Arrays.fill(masterKey, (byte) 0);
         }
     }
 }

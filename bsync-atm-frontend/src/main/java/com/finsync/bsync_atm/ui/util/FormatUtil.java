@@ -12,7 +12,7 @@ import java.util.Locale;
  */
 public final class FormatUtil {
 
-    private static final Locale INDIAN_LOCALE = new Locale("en", "IN");
+    private static final Locale INDIAN_LOCALE = new Locale.Builder().setLanguage("en").setRegion("IN").build();
     private static final NumberFormat CURRENCY_FORMAT = NumberFormat.getNumberInstance(INDIAN_LOCALE);
 
     private FormatUtil() {
@@ -36,6 +36,10 @@ public final class FormatUtil {
      */
     public static String formatAmount(long amount) {
         return CURRENCY_FORMAT.format(amount);
+    }
+
+    public static String formatAmount(String amount) {
+        return CURRENCY_FORMAT.format(parseAmount(amount));
     }
 
     /**
@@ -67,18 +71,21 @@ public final class FormatUtil {
      * Max length: 16 digits.
      */
     public static String formatCardNumber(String input) {
+        return formatInGroups(input, 4, " - ", 16);
+    }
+
+    public static String formatAccountNumber(String input) {
+        return formatInGroups(input, 4, " - ", 18);
+    }
+
+    public static String formatIfsc(String input) {
+        return formatInGroups(input, 4, " ", 11);
+    }
+
+    public static String formatInGroups(String input, int groupSize, String separator, int maxLength) {
         String digits = cleanDigits(input);
-        if (digits.length() > 16) {
-            digits = digits.substring(0, 16);
-        }
-        StringBuilder formatted = new StringBuilder();
-        for (int i = 0; i < digits.length(); i++) {
-            if (i > 0 && i % 4 == 0) {
-                formatted.append(" - ");
-            }
-            formatted.append(digits.charAt(i));
-        }
-        return formatted.toString();
+        String truncated = digits.length() > maxLength ? digits.substring(0, maxLength) : digits;
+        return truncated.replaceAll("(.{" + groupSize + "})(?!$)", "$1" + separator);
     }
 
     /**
@@ -98,15 +105,5 @@ public final class FormatUtil {
             return formatted;
         }
         return digits;
-    }
-
-    /**
-     * Formats IFSC code to Uppercase.
-     */
-    public static String formatIfsc(String input) {
-        if (input == null) {
-            return "";
-        }
-        return input.toUpperCase();
     }
 }

@@ -10,13 +10,13 @@ import com.finsync.bsync_atm.domain.model.AtmCassette;
 import com.finsync.bsync_atm.domain.model.LowCashAlert;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.function.BiPredicate;
 
 /**
  * Cash Inventory Manager for ATM.
@@ -51,24 +51,6 @@ public class CashInventoryManager {
     /** No-arg constructor for Spring XML bean instantiation */
     public CashInventoryManager() {
         this.cassetteMap = new HashMap<>();
-        log.info("CashInventoryManager instance created (session-scoped)");
-    }
-
-    @Autowired
-    public CashInventoryManager(
-            IAtmSessionManager atmSessionManager,
-            CashInventoryDao inventoryDao,
-            CassetteDao cassetteDao,
-            CassetteTransactionDao transactionDao,
-            LowCashAlertDao alertDao) {
-
-        this.atmSessionManager = atmSessionManager;
-        this.inventoryDao = inventoryDao;
-        this.cassetteDao = cassetteDao;
-        this.transactionDao = transactionDao;
-        this.alertDao = alertDao;
-        this.cassetteMap = new HashMap<>();
-
         log.info("CashInventoryManager instance created (session-scoped)");
     }
 
@@ -218,42 +200,10 @@ public class CashInventoryManager {
      */
     public synchronized void dispenseNotes(Map<Integer, Integer> breakdown, String referenceId) {
         log.info("Dispensing notes for reference: {}", referenceId);
-
-        for (Map.Entry<Integer, Integer> entry : breakdown.entrySet()) {
-            int denomination = entry.getKey();
-            int count = entry.getValue();
-
-            AtmCassette cassette = cassetteMap.get(denomination);
-            if (cassette == null || !cassette.canDispense(count)) {
-                throw new RuntimeException("Cannot dispense " + count + " notes of " + denomination);
-            }
-
-            int previousCount = cassette.getNoteCount();
-            int newCount = previousCount - count;
-
-            // Update cassette in database
-            cassetteDao.updateNoteCount(cassette.getId(), newCount);
-
-            // Record transaction
-            transactionDao.appendTransaction(
-                    atmId, cassette.getId(), denomination,
-                    TransactionType.DISPENSE, count,
-                    previousCount, newCount,
-                    referenceId, null, "Customer withdrawal");
-
-            // Update in-memory cassette
-            cassette.setNoteCount(newCount);
-
-            // Check for low cash alert
-            if (cassette.isLowCash() && !alertDao.hasActiveAlert(cassette.getId())) {
-                createLowCashAlert(cassette);
-            }
-
-            log.info("Dispensed {} x {} notes from cassette {}", count, denomination, cassette.getId());
-        }
-
-        // Refresh inventory
-        loadInventory();
+        processTransaction(breakdown, referenceId, TransactionType.DISPENSE,
+                (cassette, count) -> cassette.canDispense(count),
+                (previous, count) -> previous - count,
+                "Customer withdrawal");
     }
 
     /**
@@ -262,18 +212,33 @@ public class CashInventoryManager {
      */
     public synchronized void acceptNotes(Map<Integer, Integer> breakdown, String referenceId) {
         log.info("Accepting notes for reference: {}", referenceId);
+        processTransaction(breakdown, referenceId, TransactionType.ACCEPT,
+                (cassette, count) -> cassette.canAcceptNotes(count),
+                (previous, count) -> previous + count,
+                "Customer deposit");
+    }
+
+    /**
+     * Internal unified method for processing note transactions (Dispense/Accept)
+     */
+    private void processTransaction(Map<Integer, Integer> breakdown, String referenceId,
+            TransactionType type,
+            BiPredicate<AtmCassette, Integer> validation,
+            java.util.function.BiFunction<Integer, Integer, Integer> countCalculator,
+            String description) {
 
         for (Map.Entry<Integer, Integer> entry : breakdown.entrySet()) {
             int denomination = entry.getKey();
             int count = entry.getValue();
 
             AtmCassette cassette = cassetteMap.get(denomination);
-            if (cassette == null || !cassette.canAcceptNotes(count)) {
-                throw new RuntimeException("Cannot accept " + count + " notes of " + denomination);
+            if (cassette == null || !validation.test(cassette, count)) {
+                throw new RuntimeException(
+                        "Cannot " + type.name().toLowerCase() + " " + count + " notes of " + denomination);
             }
 
             int previousCount = cassette.getNoteCount();
-            int newCount = previousCount + count;
+            int newCount = countCalculator.apply(previousCount, count);
 
             // Update cassette in database
             cassetteDao.updateNoteCount(cassette.getId(), newCount);
@@ -281,14 +246,20 @@ public class CashInventoryManager {
             // Record transaction
             transactionDao.appendTransaction(
                     atmId, cassette.getId(), denomination,
-                    TransactionType.ACCEPT, count,
+                    type, count,
                     previousCount, newCount,
-                    referenceId, null, "Customer deposit");
+                    referenceId, null, description);
 
             // Update in-memory cassette
             cassette.setNoteCount(newCount);
 
-            log.info("Accepted {} x {} notes into cassette {}", count, denomination, cassette.getId());
+            // Check for low cash alert (only for dispense)
+            if (type == TransactionType.DISPENSE && cassette.isLowCash()
+                    && !alertDao.hasActiveAlert(cassette.getId())) {
+                createLowCashAlert(cassette);
+            }
+
+            log.info("{} {} x {} notes for cassette {}", type, count, denomination, cassette.getId());
         }
 
         // Refresh inventory
