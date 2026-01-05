@@ -9,8 +9,6 @@ import com.finsync.bsync_atm.logic.service.CashStatusService.DenominationRow;
 import com.finsync.bsync_atm.logic.config.AtmConfig;
 import com.finsync.bankingsystem.gateway.grpc.atm.*;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
@@ -61,9 +59,6 @@ public class DashboardComposer extends SelectorComposer<Window> {
 
     @Wire
     private Label nextScheduleTimeLabel;
-
-    @Wire
-    private Label engineerNameLabel;
 
     // ========== Cash Status Components ==========
     @Wire
@@ -185,11 +180,6 @@ public class DashboardComposer extends SelectorComposer<Window> {
                 default -> "Unknown";
             };
             statusLabel.setValue(statusText);
-
-            // Display authenticated user name
-            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-            String username = auth != null ? auth.getName() : "Engineer";
-            engineerNameLabel.setValue(username);
 
             log.info("Dashboard loaded successfully for ATM: {}", atmId);
 
@@ -395,86 +385,10 @@ public class DashboardComposer extends SelectorComposer<Window> {
     }
 
     /**
-     * Navigate to Cash Inventory Manager
-     */
-    @Listen("onClick = #cashInventoryBtn")
-    public void onCashInventory() {
-        Executions.sendRedirect("/secure/cash-inventory.zul");
-    }
-
-    /**
      * Refresh cash status data
      */
     @Listen("onClick = #refreshCashBtn")
     public void onRefreshCash() {
         loadCashStatus();
-    }
-
-    @Listen("onClick = #logoutBtn")
-    public void onLogout() {
-        try {
-            log.info("Engineer logging out - clearing security context only");
-
-            // Clear Spring Security context (engineer authentication)
-            SecurityContextHolder.clearContext();
-
-            // DO NOT invalidate session - ATM session must persist!
-            // The ZK session represents the ATM machine, not the engineer login
-            // 1 ZK Session = 1 ATM Machine
-
-            // Redirect to home (will go to customer flow since ATM is still bound)
-            Executions.sendRedirect("/");
-
-        } catch (Exception e) {
-            log.error("Error during logout", e);
-            Messagebox.show("Error during logout: " + e.getMessage(),
-                    "Error", Messagebox.OK, Messagebox.ERROR);
-        }
-    }
-
-    @Listen("onClick = #unbindBtn")
-    public void onUnbind() {
-        Messagebox.show("Are you sure you want to unbind this terminal from the ATM?\n\n" +
-                "This will release the lock and allow other terminals to bind to this ATM.",
-                "Confirm Unbind", Messagebox.YES | Messagebox.NO, Messagebox.QUESTION,
-                event -> {
-                    if ("onYes".equals(event.getName())) {
-                        performUnbind();
-                    }
-                });
-    }
-
-    private void performUnbind() {
-        try {
-            String atmId = atmSessionManager.getBoundAtmId();
-            String machineId = atmSessionManager.getMachineId();
-
-            log.info("Unbinding ATM '{}' from terminal '{}'", atmId, machineId);
-
-            if (machineId == null) {
-                // Fallback for sessions initiated before persistence fix
-                log.warn(
-                        "No persistent Machine ID found, attempting force unbind without lock release on server (stale cleanup will handle it)");
-            } else {
-                // Attempt server-side unbind
-                UnbindATMResponse response = gatewayGrpcClient.unbindATM(atmId, machineId);
-                log.info("Unbind response: success={}", response.getSuccess());
-
-                if (!response.getSuccess()) {
-                    log.warn("Server reported unbind failure, proceeding with local clear anyway");
-                }
-            }
-
-            // Clear local session binding
-            atmSessionManager.clearAtmBinding();
-
-            Messagebox.show("ATM unbound successfully.", "Success", Messagebox.OK, Messagebox.INFORMATION,
-                    e -> Executions.sendRedirect("/secure/atm-selection.zul"));
-
-        } catch (Exception e) {
-            log.error("Failed to unbind ATM", e);
-            Messagebox.show("Failed to unbind ATM: " + e.getMessage(),
-                    "Error", Messagebox.OK, Messagebox.ERROR);
-        }
     }
 }

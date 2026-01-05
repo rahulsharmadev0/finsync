@@ -12,6 +12,10 @@
         <!-- ZK AU requests must be accessible for ZK to work -->
         <intercept-url pattern="/zkau/**" access="IS_AUTHENTICATED_ANONYMOUSLY" />
 
+        <!-- Static resources must be accessible anonymously -->
+        <intercept-url pattern="/secure/images/**" access="IS_AUTHENTICATED_ANONYMOUSLY" />
+        <intercept-url pattern="/theme/**" access="IS_AUTHENTICATED_ANONYMOUSLY" />
+
         <!-- the login page must be accessible anonymously -->
         <intercept-url pattern="/secure/login.zul" access="IS_AUTHENTICATED_ANONYMOUSLY" />
 

@@ -111,6 +111,11 @@
         <property name="dataSource" ref="dataSource"/>
     </bean>
 
+    <!-- Logs DAO - Aggregates logs from cassette_transaction and low_cash_alert tables -->
+    <bean id="logsDao" class="com.finsync.bsync_atm.domain.dao.LogsDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
     <!-- ========== MANAGER BEANS ========== -->
     
     <!-- 

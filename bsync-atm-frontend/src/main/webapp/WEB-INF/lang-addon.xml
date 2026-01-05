@@ -19,4 +19,14 @@
 		<component-class>com.finsync.bsync_atm.ui.macros.Header</component-class>
 	</component>
 
+	<component>
+		<component-name>secureHeader</component-name>
+		<component-class>com.finsync.bsync_atm.ui.macros.SecureHeader</component-class>
+	</component>
+
+	<component>
+		<component-name>secureFooter</component-name>
+		<component-class>com.finsync.bsync_atm.ui.macros.SecureFooter</component-class>
+	</component>
+
 </language-addon>

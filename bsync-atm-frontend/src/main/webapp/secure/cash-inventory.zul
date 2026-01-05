@@ -3,15 +3,8 @@
 <zk>
     <window id="cashInventoryWin" apply="com.finsync.bsync_atm.ui.pages.CashInventoryComposer">
         <div class="page">
-            <!-- Header -->
-            <div sclass="atm-engineer-header">
-                <div sclass="header-logo">
-                    <image src="images/atm-engineer-header-logo.png"/>
-                </div>
-                <div sclass="atm-engineer-navbtn">
-                    <button id="backBtn" sclass="navbtn-settings">← BACK TO DASHBOARD</button>
-                </div>
-            </div>
+            <!-- Header Macro -->
+            <secureHeader id="secureHeader" activePage="cash-inventory"/>
 
             <!-- Main Content -->
             <div sclass="cash-inventory-main">
@@ -91,16 +84,8 @@
                     </grid>
             </div>
 
-            <!-- Footer -->
-            <div sclass="atm-engineer-footer">
-                <div sclass="atm-engineer-footerbtn">
-                    <button id="logoutBtn" sclass="navbtn-logout">LOGOUT</button>
-                </div>
-                <div sclass="footer-text">
-                    <label sclass="content-title">Logged in as:</label>
-                    <label id="engineerNameLabel" sclass="footer-user">Engineer</label>
-                </div>
-            </div>
+            <!-- Footer Macro -->
+            <secureFooter id="secureFooter"/>
         </div>
     </window>
 </zk>

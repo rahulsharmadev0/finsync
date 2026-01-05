@@ -4,8 +4,6 @@ import com.finsync.bsync_atm.domain.model.AtmCassette;
 import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
 import com.finsync.bsync_atm.logic.service.ICashInventoryManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
@@ -40,9 +38,6 @@ public class CashInventoryComposer extends SelectorComposer<Window> {
     // ========== Page Components ==========
     @Wire
     private Label atmIdLabel;
-
-    @Wire
-    private Label engineerNameLabel;
 
     @Wire
     private Rows cassetteRows;
@@ -94,10 +89,10 @@ public class CashInventoryComposer extends SelectorComposer<Window> {
             return;
         }
 
-        // Get current engineer
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        // Get current engineer ID for logging purposes
+        org.springframework.security.core.Authentication auth = 
+            org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         currentEngineerId = auth != null ? auth.getName() : "unknown";
-        engineerNameLabel.setValue(currentEngineerId);
 
         // Set ATM ID
         atmIdLabel.setValue("ATM ID: " + atmSessionManager.getBoundAtmId());
@@ -584,23 +579,5 @@ public class CashInventoryComposer extends SelectorComposer<Window> {
     public void onRefresh() {
         loadCassetteGrid();
         updateSummary();
-    }
-
-    @Listen("onClick = #backBtn")
-    public void onBack() {
-        Executions.sendRedirect("/secure/dashboard.zul");
-    }
-
-    @Listen("onClick = #logoutBtn")
-    public void onLogout() {
-        try {
-            log.info("Engineer logging out");
-            SecurityContextHolder.clearContext();
-            Executions.sendRedirect("/");
-        } catch (Exception e) {
-            log.error("Error during logout", e);
-            Messagebox.show("Error during logout: " + e.getMessage(), 
-                "Error", Messagebox.OK, Messagebox.ERROR);
-        }
     }
 }

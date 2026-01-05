@@ -33,15 +33,45 @@ body{
 	 filter: brightness(0) invert(1);
 	height:35px;
 }
-.navbtn-settings,.navbtn-logs,.navbtn-logout{
-	padding:15px 20px;
-	background-color:#ffffff;
-	color:oklch(.21 .034 264.665);
+/* Navigation buttons - consistent with other buttons */
+.navbtn,
+.navbtn.z-button {
+    background-color: oklch(.373 .034 259.733) !important;
+    color: oklch(.872 .01 258.338) !important;
+    border-color: oklch(.373 .034 259.733) !important;
+    box-shadow: none !important;
 }
-.navbtn-logs{
-	background-color:oklch(.373 .034 259.733);
-	color:oklch(.872 .01 258.338);
-	border:1px solid oklch(.446 .03 256.802);
+
+.navbtn:hover,
+.navbtn.z-button:hover {
+    background-color: oklch(.373 .034 259.733) !important;
+    color: oklch(.872 .01 258.338) !important;
+    border-color: oklch(.373 .034 259.733) !important;
+}
+
+/* Active Navigation Button State */
+.navbtn-active,
+.navbtn.z-button.navbtn-active {
+    background: #ffffff !important;
+    color: oklch(.446 .03 256.802) !important;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    box-shadow: none !important;
+    
+}
+.navbtn-logs.navbtn-active {
+	background-color: oklch(.21 .034 264.665) !important;
+	border-color: oklch(.373 .034 259.733) !important;
+}
+/* Unbind Button Danger Style */
+.navbtn-unbind {
+	background-color: #d9534f !important;
+	color: #ffffff !important;
+	margin-right: 10px;
+}
+.navbtn-unbind:hover {
+	background-color: #c9302c !important;
 }
 
 /* setting section first css */
@@ -1246,4 +1276,507 @@ body{
 .summary-value-alert.alert-active,
 .summary-value-alert.alert-active.z-label {
     color: #dc2626 !important;
+}
+
+/* ============================================
+   LOGS PAGE STYLES
+   ============================================ */
+.logs-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 40px;
+    background: #f4f6f8;
+}
+
+.logs-header-section {
+    background: #ffffff;
+    border: 1px solid #dde3e9;
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.logs-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logs-filter-buttons {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.log-btn-active {
+    background-color: oklch(.373 .034 259.733) !important;
+    color: #ffffff !important;
+    border-color: oklch(.373 .034 259.733) !important;
+}
+
+/* Logs Grid */
+.logs-grid {
+    background: #ffffff;
+    border: 1px solid #dde3e9;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    flex: 1;
+}
+
+.logs-grid .z-columns {
+    background: #f8f9fa;
+    border-bottom: 2px solid oklch(.373 .034 259.733);
+}
+
+.logs-column-header,
+.logs-column-header .z-column-content {
+    background: #f8f9fa !important;
+    color: oklch(.373 .034 259.733) !important;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 14px 16px !important;
+}
+
+.logs-grid .z-row {
+    border-bottom: 1px solid #eef0f2;
+    transition: background-color 0.15s ease;
+}
+
+.logs-grid .z-row:hover {
+    background-color: #f8f9fa;
+}
+
+.logs-grid .z-row .z-cell {
+    padding: 12px 16px;
+    vertical-align: middle;
+}
+
+.logs-grid .z-row .z-label {
+    font-size: 14px;
+    color: oklch(.21 .034 264.665);
+}
+
+/* Log Type Badges */
+.txn-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.badge-withdrawal {
+    background: rgba(220, 38, 38, 0.12);
+    color: #dc2626;
+}
+
+.badge-deposit {
+    background: rgba(22, 163, 74, 0.12);
+    color: #16a34a;
+}
+
+.badge-inquiry {
+    background: rgba(59, 130, 246, 0.12);
+    color: #3b82f6;
+}
+
+.badge-replenish {
+    background: rgba(147, 51, 234, 0.12);
+    color: #9333ea;
+}
+
+.badge-adjustment {
+    background: rgba(245, 158, 11, 0.12);
+    color: #d97706;
+}
+
+.badge-alert {
+    background: rgba(220, 38, 38, 0.15);
+    color: #dc2626;
+}
+
+.badge-resolved {
+    background: rgba(22, 163, 74, 0.12);
+    color: #16a34a;
+}
+
+.badge-acknowledged {
+    background: rgba(245, 158, 11, 0.12);
+    color: #d97706;
+}
+
+.badge-default {
+    background: rgba(107, 114, 128, 0.12);
+    color: #6b7280;
+}
+
+/* Type Icon */
+.type-icon {
+    font-size: 18px;
+    color: oklch(.551 .027 264.364);
+    margin-right: 8px;
+}
+
+/* Severity Icons */
+.severity-icon {
+    font-size: 20px;
+    cursor: help;
+}
+
+.severity-info {
+    color: #3b82f6;
+}
+
+.severity-warning {
+    color: #f59e0b;
+}
+
+.severity-error {
+    color: #dc2626;
+}
+
+.severity-success {
+    color: #16a34a;
+}
+
+/* Logs Footer */
+.logs-footer-section {
+    background: #ffffff;
+    border: 1px solid #dde3e9;
+    border-radius: 8px;
+    padding: 12px 24px;
+    margin-top: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.logs-footer-text {
+    font-size: 13px;
+    color: oklch(.551 .027 264.364);
+}
+
+/* ============================================
+   LOGIN PAGE STYLES
+   ============================================ */
+.login-main {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    background: linear-gradient(135deg, #1a1f36 0%, #2d3555 100%);
+    overflow: hidden;
+}
+
+/* Left Panel - Info & Branding */
+.login-info-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px;
+    color: #ffffff;
+    background: linear-gradient(135deg, oklch(.21 .034 264.665) 0%, oklch(.373 .034 259.733) 100%);
+}
+
+.login-branding {
+    margin-bottom: 48px;
+}
+
+.login-bank-icon,
+.login-bank-icon.z-label {
+    font-size: 48px !important;
+    display: block !important;
+    margin-bottom: 16px !important;
+}
+
+.login-brand-title,
+.login-brand-title.z-label {
+    font-size: 32px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    display: block !important;
+    margin-bottom: 8px !important;
+}
+
+.login-brand-subtitle,
+.login-brand-subtitle.z-label {
+    font-size: 16px !important;
+    color: rgba(255,255,255,0.8) !important;
+    display: block !important;
+}
+
+.login-features {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin-bottom: 48px;
+}
+
+.feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.feature-icon,
+.feature-icon.z-label {
+    font-size: 24px !important;
+    min-width: 32px !important;
+}
+
+.feature-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.feature-title,
+.feature-title.z-label {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: #ffffff !important;
+    display: block !important;
+}
+
+.feature-desc,
+.feature-desc.z-label {
+    font-size: 13px !important;
+    color: rgba(255,255,255,0.7) !important;
+    display: block !important;
+}
+
+.login-compliance {
+    padding-top: 24px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+}
+
+.compliance-text,
+.compliance-text.z-label {
+    font-size: 11px !important;
+    color: rgba(255,255,255,0.6) !important;
+    letter-spacing: 0.5px !important;
+}
+
+/* Right Panel - Login Form */
+.login-form-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+    background: #f4f6f8;
+    overflow-y: auto;
+}
+
+.login-card {
+    background: #ffffff;
+    border: 1px solid #dde3e9;
+    border-radius: 12px;
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.login-title,
+.login-title.z-label {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: oklch(.21 .034 264.665) !important;
+    display: block !important;
+    margin-bottom: 8px !important;
+}
+
+.login-subtitle,
+.login-subtitle.z-label {
+    font-size: 12px !important;
+    color: oklch(.551 .027 264.364) !important;
+    display: block !important;
+    line-height: 1.5 !important;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.login-input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #dde3e9;
+    border-radius: 6px;
+    font-size: 14px;
+    color: oklch(.21 .034 264.665);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
+
+.login-input:focus {
+    outline: none;
+    border-color: oklch(.373 .034 259.733);
+    box-shadow: 0 0 0 3px rgba(79, 130, 244, 0.15);
+}
+
+.login-input::placeholder {
+    color: #9ca3af;
+}
+
+.form-actions {
+    margin-top: 8px;
+}
+
+.login-btn-primary {
+    width: 100%;
+    padding: 14px 24px;
+    background: oklch(.373 .034 259.733);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.login-btn-primary:hover {
+    background: oklch(.21 .034 264.665);
+}
+
+.login-btn-primary:active {
+    transform: scale(0.98);
+}
+
+.login-help {
+    margin-top: 20px;
+    text-align: center;
+    padding-top: 16px;
+    border-top: 1px solid #eef0f2;
+}
+
+.help-text,
+.help-text.z-label {
+    font-size: 12px !important;
+    color: oklch(.551 .027 264.364) !important;
+}
+
+.login-security-notice {
+    margin-top: 20px;
+    padding: 14px;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 6px;
+}
+
+.notice-title,
+.notice-title.z-label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #92400e !important;
+    display: block !important;
+    margin-bottom: 6px !important;
+}
+
+.notice-text,
+.notice-text.z-label {
+    font-size: 11px !important;
+    color: #a16207 !important;
+    line-height: 1.5 !important;
+    display: block !important;
+}
+
+/* Footer */
+.login-footer {
+    background: oklch(.21 .034 264.665);
+    padding: 16px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.footer-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.footer-link,
+.footer-link.z-label {
+    font-size: 12px !important;
+    color: rgba(255,255,255,0.7) !important;
+    cursor: pointer !important;
+    transition: color 0.2s ease !important;
+}
+
+.footer-link:hover {
+    color: #ffffff !important;
+}
+
+.footer-separator,
+.footer-separator.z-label {
+    color: rgba(255,255,255,0.3) !important;
+    font-size: 12px !important;
+}
+
+.footer-copyright {
+    text-align: right;
+}
+
+.copyright-text,
+.copyright-text.z-label {
+    font-size: 11px !important;
+    color: rgba(255,255,255,0.6) !important;
+    display: block !important;
+}
+
+.version-text,
+.version-text.z-label {
+    font-size: 10px !important;
+    color: rgba(255,255,255,0.4) !important;
+    display: block !important;
+    margin-top: 4px !important;
+}
+
+/* Responsive - Stack on smaller screens */
+@media (max-width: 1024px) {
+    .login-main {
+        flex-direction: column;
+    }
+    
+    .login-info-panel {
+        padding: 40px;
+    }
+    
+    .login-form-panel {
+        padding: 30px 20px;
+    }
+    
+    .login-footer {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+    }
+    
+    .footer-copyright {
+        text-align: center;
+    }
 }

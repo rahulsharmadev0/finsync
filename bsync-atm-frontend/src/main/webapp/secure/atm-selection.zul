@@ -30,7 +30,7 @@
         <div class="page"><!-- Header -->
             <div sclass="atm-engineer-header">
                 <div sclass="header-logo">
-                    <image src="images/atm-engineer-header-logo.png"/>
+                    <image src="/secure/images/atm-engineer-header-logo.svg"/>
                 </div>
                 <div sclass="atm-engineer-navbtn">
                     <label sclass="footer-user">ATM Selection</label>

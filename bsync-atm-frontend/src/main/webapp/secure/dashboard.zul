@@ -3,17 +3,8 @@
 <zk>
     <window id="dashboardWin" apply="com.finsync.bsync_atm.ui.pages.DashboardComposer">
         <div class="page">
-            <!-- Header -->
-            <div sclass="atm-engineer-header">
-                <div sclass="header-logo">
-                    <image src="images/atm-engineer-header-logo.png"/>
-                </div>
-                <div sclass="atm-engineer-navbtn">
-                    <button id="cashInventoryBtn" sclass="navbtn-settings">CASH INVENTORY</button>
-                    <button sclass="navbtn-settings">SETTINGS</button>
-                    <button sclass="navbtn-logs">LOGS</button>
-                </div>
-            </div>
+            <!-- Header Macro -->
+            <secureHeader id="secureHeader" activePage="dashboard"/>
 
             <!-- Main Content Area - Vertical Layout -->
             <div sclass="dashboard-main">
@@ -205,17 +196,8 @@
                 </div>
             </div>
 
-            <!-- Footer -->
-            <div sclass="atm-engineer-footer">
-                <div sclass="atm-engineer-footerbtn">
-                    <button id="unbindBtn" sclass="navbtn-logout" style="background-color: #d9534f; margin-right: 10px;">UNBIND ATM</button>
-                    <button id="logoutBtn" sclass="navbtn-logout">LOGOUT</button>
-                </div>
-                <div sclass="footer-text">
-                    <label sclass="content-title">Logged in as:</label>
-                    <label id="engineerNameLabel" sclass="footer-user">Engineer</label>
-                </div>
-            </div>
+            <!-- Footer Macro -->
+            <secureFooter id="secureFooter"/>
         </div>
     </window>
 </zk>
