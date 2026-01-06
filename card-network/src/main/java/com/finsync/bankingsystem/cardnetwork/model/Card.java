@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -18,14 +19,14 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Table("cards")
 public class Card {
-    
+
     @Id
-    private Long id;
-    
+    private String cardId; // UUID
+
     private String cardNumber;
-    private String cardType; // VISA, MASTERCARD, RUPAY
-    private String expiryDate;
-    private String cvv;
+    private String cardType; // VISA, MASTERCARD, RUPAY, AMEX
+    private LocalDate expiryAt; // Card expiry date
+    private String cvvHash; // SHA-256 hash of CVV for secure validation
     private String issuerBankId;
     private String issuerBankName;
     private String accountNumber;

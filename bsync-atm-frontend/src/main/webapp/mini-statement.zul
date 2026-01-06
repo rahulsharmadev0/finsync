@@ -1,0 +1,83 @@
+<?page title="${labels.ministatement.title}" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
+<zk>
+	<window apply="com.finsync.bsync_atm.ui.pages.MiniStatementComposer" height="100%">
+		<!-- header component -->
+		<header id="headerComp"/>
+		
+		<!-- PIN Input Section -->
+		<vbox id="pinInputSection" sclass="virtualCardContainer" align="center" spacing="16px">
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="${labels.ministatement.header}" sclass="accHolder"/>
+					<label value="${labels.ministatement.info}"/>
+				</vbox>
+				<hbox align="center" id="backBtn" style="cursor:pointer" onClick='Executions.sendRedirect("main-menu.zul")'>
+					<image src="/assets/back.svg" class="icon18"/>
+					<label value="${labels.ministatement.back}"/>
+				</hbox>
+			</hbox>
+			
+			<hbox width="100%" spacing="20px" style="position: relative;">
+				<numpad id="mainNumpad" targetId="pinBox"/>
+				
+				<vlayout sclass="mid-content">
+					<vlayout>
+						<label sclass="field-label" value="${labels.ministatement.daterange.label}"/>
+						<combobox id="daysSelector" width="100%" height="50px" style="transition: all 0.3s ease;">
+						<comboitem label="${labels.ministatement.daterange.days10}" value="10"/>
+						<comboitem label="${labels.ministatement.daterange.days30}" value="30"/>
+						<comboitem label="${labels.ministatement.daterange.days60}" value="60"/>
+						<comboitem label="${labels.ministatement.daterange.days90}" value="90"/>
+						</combobox>
+						<separator height="10px"/>
+						
+						<label sclass="field-label" value="${labels.ministatement.pin.label}"/>
+						<textbox id="pinBox" readonly="true" type="password" maxlength="4" 
+								 style="width:100%;" placeholder="${labels.ministatement.pin.placeholder}" sclass="inputBox"/>
+					</vlayout>
+					
+					<hbox style="margin-left:auto;">
+						<button id="getStatementBtn" label="${labels.ministatement.button.getStatement}" sclass="verifyBtn"/>
+					</hbox>
+				</vlayout>
+			</hbox>
+		</vbox>
+		
+		<!-- Statement Display Section (Initially Hidden) -->
+		<vbox id="statementDisplaySection" visible="false" sclass="virtualCardContainer" align="center" spacing="16px" vflex="1">
+			<hbox width="100%">
+				<vbox spacing="5px" align="start" hflex="1">
+					<label value="${labels.ministatement.header}" sclass="accHolder"/>
+					<label id="accountNumberLabel" value="${labels.ministatement.account.label} ***********"/>
+				</vbox>
+				<hbox align="center" style="cursor:pointer" id="backBtn">
+					<image src="/assets/back.svg" class="icon18"/>
+					<label value="${labels.ministatement.back}"/>
+				</hbox>
+			</hbox>
+			
+			<vlayout sclass="mid-content" height="400px">
+				<listbox id="transactionList" emptyMessage="No transactions available" vflex="1" width="100%" 
+						 checkmark="false" mold="paging" pageSize="10" 
+						 style="background:transparent; border:none;">
+					<listhead>
+						<listheader label="${labels.ministatement.table.date}" width="120px"/>
+						<listheader label="${labels.ministatement.table.narration}" hflex="1"/>
+						<listheader label="${labels.ministatement.table.refno}" width="120px"/>
+						<listheader label="${labels.ministatement.table.amount}" width="120px" align="right"/>
+						<listheader label="${labels.ministatement.table.balance}" width="120px" align="right"/>
+					</listhead>
+					<!-- Items populated by Composer -->
+				</listbox>
+				
+				<hbox align="center" pack="end" width="100%">
+					<button id="printBtn" label="${labels.ministatement.button.print}" sclass="verifyBtn" width="160px"/>
+				</hbox>
+			</vlayout>
+		</vbox>
+		
+		<!-- footer component -->
+		<footer id="footerComp"/>
+	</window>
+</zk>

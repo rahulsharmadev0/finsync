@@ -1,0 +1,91 @@
+<?page title="Cash Inventory Manager" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/secure-style.css?v=${System.currentTimeMillis()}"?>
+<zk>
+    <window id="cashInventoryWin" apply="com.finsync.bsync_atm.ui.pages.CashInventoryComposer">
+        <div class="page">
+            <!-- Header Macro -->
+            <secureHeader id="secureHeader" activePage="cash-inventory"/>
+
+            <!-- Main Content -->
+            <div sclass="cash-inventory-main">
+                <!-- Page Title -->
+                <div sclass="cash-inventory-header">
+                    <div>
+                        <label value="CASH INVENTORY MANAGER" sclass="page-title"/>
+                        <label id="atmIdLabel" value="ATM ID: Loading..." sclass="atm-subtitle"/>
+                    </div>
+                    <button id="refreshBtn" label="↻ REFRESH" sclass="refresh-btn"/>
+                </div>
+
+             
+
+                <!-- Combined Control Panel: Summary + Add Cassette -->
+                <div sclass="control-panel-combined">
+                    <!-- Left: Summary Stats -->
+                    <div sclass="summary-stats-section">
+                        <div sclass="stat-card">
+                            <label value="💰 TOTAL VALUE" sclass="stat-label"/>
+                            <label id="totalValueLabel" value="₹0" sclass="stat-value primary"/>
+                        </div>
+                        <div sclass="stat-card">
+                            <label value="📄 NOTES" sclass="stat-label"/>
+                            <label id="totalNotesLabel" value="0" sclass="stat-value"/>
+                        </div>
+                        <div sclass="stat-card">
+                            <label value="📦 CASSETTES" sclass="stat-label"/>
+                            <label id="activeCassettesLabel" value="0/0" sclass="stat-value"/>
+                        </div>
+                        <div sclass="stat-card alert-card">
+                            <label value="⚠️ ALERTS" sclass="stat-label"/>
+                            <label id="lowCashAlertsLabel" value="0" sclass="stat-value alert"/>
+                        </div>
+                    </div>
+                    
+                    <!-- Center: Add New Cassette Form -->
+                    <div sclass="add-cassette-section">
+                        <label value="ADD NEW CASSETTE" sclass="section-title"/>
+                        <hlayout spacing="12px" sclass="add-cassette-form-inline">
+                            <vlayout spacing="2px">
+                                <label value="Denomination" sclass="input-label"/>
+                                <intbox id="newDenomination" width="90px" placeholder="e.g. 100" sclass="form-input"/>
+                            </vlayout>
+                            <vlayout spacing="2px">
+                                <label value="Capacity" sclass="input-label"/>
+                                <intbox id="newMaxCapacity" width="70px" value="2000" sclass="form-input"/>
+                            </vlayout>
+                            <vlayout spacing="2px">
+                                <label value="Threshold" sclass="input-label"/>
+                                <intbox id="newMinThreshold" width="60px" value="50" sclass="form-input"/>
+                            </vlayout>
+                            <vlayout spacing="2px" sclass="switch-container">
+                                <label value="Active" sclass="input-label"/>
+                                <checkbox id="newIsActive" mold="switch" checked="true"/>
+                            </vlayout>
+                        </hlayout>
+                    </div>
+                    
+                    <!-- Right: Action Button -->
+                    <div sclass="panel-action-section">
+                        <button id="addCassetteBtn" label="+ ADD" sclass="add-btn-large"/>
+                    </div>
+                </div>
+                 <grid id="cassetteGrid" sclass="cassette-grid" hflex="1">
+                        <columns>
+                            <column label="SLOT" align="center" hflex="1" style="min-width:60px"/>
+                            <column label="DENOMINATION" align="center" hflex="2" style="min-width:90px"/>
+                            <column label="NOTES" align="center" hflex="1" style="min-width:80px"/>
+                            <column label="CAPACITY" align="center" hflex="1" style="min-width:90px"/>
+                            <column label="FILL LEVEL" hflex="4" style="min-width:220px"/>
+                            <column label="MIN THRESHOLD" align="center" hflex="1" style="min-width:200px"/>
+                            <column label="STATUS" align="center" hflex="1" style="min-width:80px"/>
+                            <column label="ACTIONS" align="center" hflex="2" style="min-width:120px"/>
+                        </columns>
+                        <rows id="cassetteRows"/>
+                    </grid>
+            </div>
+
+            <!-- Footer Macro -->
+            <secureFooter id="secureFooter"/>
+        </div>
+    </window>
+</zk>

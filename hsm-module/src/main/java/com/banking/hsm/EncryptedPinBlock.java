@@ -1,25 +1,36 @@
 package com.banking.hsm;
 
 import java.io.Serializable;
-import java.util.Objects;
+import java.util.Arrays;
 
 /**
- * Represents an encrypted PIN block with its initialization vector.
- * This class is immutable and thread-safe.
+ * Immutable wrapper for encrypted PIN block data with secure handling.
+ * 
+ * This class encapsulates encrypted PIN block bytes produced by HSM operations.
+ * All sensitive data is defensively copied to prevent external modification.
+ * 
+ * <p>Security features:
+ * <ul>
+ *   <li>Defensive copying prevents external modification</li>
+ *   <li>toString() redacts sensitive data</li>
+ *   <li>Immutable design ensures thread safety</li>
+ *   <li>Proper equals() and hashCode() for collections</li>
+ * </ul>
  */
-public final class EncryptedPinBlock implements Serializable {
+final class EncryptedPinBlock implements Serializable {
     
     private static final long serialVersionUID = 1L;
     
-    private final String ciphertext;
-    private final String iv;
+    private final byte[] data;
     
     /**
      * Creates a new encrypted PIN block.
      * 
-     * @param ciphertext Base64-encoded encrypted data
-     * @param iv Base64-encoded initialization vector
+     * @param ciphertext Base64-encoded encrypted data (legacy format)
+     * @param iv Base64-encoded initialization vector (legacy format)
+     * @deprecated Use constructor with byte[] data for better type safety
      */
+    @Deprecated
     public EncryptedPinBlock(String ciphertext, String iv) {
         if (ciphertext == null || ciphertext.isEmpty()) {
             throw new IllegalArgumentException("Ciphertext cannot be null or empty");
@@ -28,26 +39,63 @@ public final class EncryptedPinBlock implements Serializable {
             throw new IllegalArgumentException("IV cannot be null or empty");
         }
         
-        this.ciphertext = ciphertext;
-        this.iv = iv;
+        this.data = (ciphertext + "|" + iv).getBytes();
     }
     
     /**
-     * Gets the encrypted ciphertext.
+     * Creates a new encrypted PIN block from raw encrypted bytes.
+     * Defensive copy is made to prevent external modification.
+     * 
+     * @param data Encrypted data bytes (never null)
+     */
+    EncryptedPinBlock(byte[] data) {
+        if (data == null) {
+            throw new IllegalArgumentException("Data cannot be null");
+        }
+        this.data = data.clone();
+    }
+    
+    /**
+     * Returns a defensive copy of the encrypted data.
+     * 
+     * @return Copy of encrypted bytes
+     */
+    byte[] getData() {
+        return data.clone();
+    }
+    
+    /**
+     * Gets the encrypted ciphertext (legacy API).
      * 
      * @return Base64-encoded ciphertext
+     * @deprecated Use getData() for raw bytes
      */
-    public String getCiphertext() {
-        return ciphertext;
+    @Deprecated
+    String getCiphertext() {
+        String combined = new String(data);
+        int idx = combined.indexOf('|');
+        return idx > 0 ? combined.substring(0, idx) : combined;
     }
     
     /**
-     * Gets the initialization vector.
+     * Gets the initialization vector (legacy API).
      * 
      * @return Base64-encoded IV
+     * @deprecated Use getData() for raw bytes
      */
-    public String getIv() {
-        return iv;
+    @Deprecated
+    String getIv() {
+        String combined = new String(data);
+        int idx = combined.indexOf('|');
+        return idx > 0 ? combined.substring(idx + 1) : "";
+    }
+    
+    /**
+     * Returns size of encrypted data without exposing sensitive content.
+     */
+    @Override
+    public String toString() {
+        return "EncryptedPinBlock{length=" + data.length + "}";
     }
     
     @Override
@@ -55,19 +103,11 @@ public final class EncryptedPinBlock implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         EncryptedPinBlock that = (EncryptedPinBlock) o;
-        return Objects.equals(ciphertext, that.ciphertext) &&
-               Objects.equals(iv, that.iv);
+        return Arrays.equals(data, that.data);
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(ciphertext, iv);
-    }
-    
-    @Override
-    public String toString() {
-        return "EncryptedPinBlock{" +
-               "ciphertext='[REDACTED]', " +
-               "iv='" + iv + "'}";
+        return Arrays.hashCode(data);
     }
 }

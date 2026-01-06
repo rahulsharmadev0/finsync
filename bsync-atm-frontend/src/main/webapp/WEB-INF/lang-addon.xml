@@ -6,17 +6,27 @@
 
 	<component>
 		<component-name>numpad</component-name>
-		<component-class>ui.macros.Numpad</component-class>
+		<component-class>com.finsync.bsync_atm.ui.macros.Numpad</component-class>
 	</component>
 
 	<component>
 		<component-name>footer</component-name>
-		<component-class>ui.macros.Footer</component-class>
+		<component-class>com.finsync.bsync_atm.ui.macros.Footer</component-class>
 	</component>
 
 	<component>
 		<component-name>header</component-name>
-		<component-class>ui.macros.Header</component-class>
+		<component-class>com.finsync.bsync_atm.ui.macros.Header</component-class>
+	</component>
+
+	<component>
+		<component-name>secureHeader</component-name>
+		<component-class>com.finsync.bsync_atm.ui.macros.SecureHeader</component-class>
+	</component>
+
+	<component>
+		<component-name>secureFooter</component-name>
+		<component-class>com.finsync.bsync_atm.ui.macros.SecureFooter</component-class>
 	</component>
 
 </language-addon>

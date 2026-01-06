@@ -1,7 +1,7 @@
 <div sclass="footer">
-	<button image="/assets/exit.svg" label="Exit" sclass="exit-button" />
-	<vbox align="end">
-		<label value="Location: Delhi" />
-		<label value="ATM ID: 73dif98349" />
+	<button id="exitBtn" image="/assets/exit.svg" label="Exit" sclass="exit-button" forward="onClick=onExit" />
+	<vbox align="end" style="margin-left: auto;">
+		<label id="location" />
+		<label id="atmId" />
 	</vbox>
 </div>

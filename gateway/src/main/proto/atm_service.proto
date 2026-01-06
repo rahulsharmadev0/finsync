@@ -1,0 +1,347 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.finsync.bankingsystem.gateway.grpc.atm";
+option java_outer_classname = "AtmServiceProto";
+
+package atm;
+
+// ============================================================================
+// ENUMS (Don't Change it)
+// ============================================================================
+enum CardType {
+  CARD_TYPE_UNSPECIFIED = 0;
+  CREDIT = 1;
+  DEBIT = 2;
+}
+
+enum CardStatus {
+  CARD_STATUS_UNSPECIFIED = 0;
+  ACTIVE = 1;
+  SUSPENDED = 2;
+  CLOSED = 3;
+  EXPIRED = 4;
+  BLOCKED = 5;
+  PENDING_ACTIVATION = 6;
+}
+
+enum AccountType {
+  ACCOUNT_TYPE_UNSPECIFIED = 0;
+  SAVINGS = 1;
+  CURRENT = 2;
+  SALARY = 3;
+}
+
+enum TransactionStatus {
+  TRANSACTION_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  APPROVED = 2;
+  DECLINED = 3;
+  FAILED = 4;
+  REVERSED = 5;
+  FLAGGED = 6;
+}
+
+// ============================================================================
+// COMMON MESSAGES
+// ============================================================================
+
+message Amount {
+  double value = 1;
+  string currency = 2; // INR default
+}
+
+
+// ============================================================================
+// SERVICE
+// ============================================================================
+//
+// ------ ATM → Gateway gRPC Request–Response Flow ------
+// 1) Customer inserts card → ATM calls InitAuth()
+// 2) ATM receives session_token → used in all next calls
+// 3) Customer chooses action (withdraw, deposit, transfer, balance)
+// 4) ATM calls that specific RPC with session_token + PIN
+// 5) Bank responds with SUCCESS or FAILED status
+// 6) ATM prints slip and returns card
+// 7) ATM calls EndSession() to close the session.
+//
+// ============================================================================
+
+
+service AtmService {
+  rpc InitAuth (AuthInitRequest) returns (AuthInitResponse);
+
+  rpc Withdraw (WithdrawRequest) returns (WithdrawResponse);
+  rpc Deposit (DepositRequest) returns (DepositResponse);
+  rpc Transfer (TransferRequest) returns (TransferResponse);
+  rpc GetBalance (BalanceRequest) returns (BalanceResponse);
+  rpc ChangePin (PinChangeRequest) returns (PinChangeResponse);
+  rpc GetMiniStatement (MiniStatementRequest) returns (MiniStatementResponse);
+
+  rpc EndSession (EndSessionRequest) returns (EndSessionResponse);
+}
+
+// ============================================================================
+// AUTH
+// ============================================================================
+
+// Request sent when customer inserts card. Gateway validates the card.
+// If valid → Gateway returns session_token.
+message AuthInitRequest {
+  string atm_id = 1;
+  string card_number = 2;
+  string expiry = 3;
+  string cvv_hash = 4; // SHA-256 hash of CVV for secure validation
+}
+
+// Response returned after validating card details.
+// Contains session_token, session_expires_at and card/account info.
+message AuthInitResponse {
+  string session_token = 1;
+
+  string card_holder_name = 2;
+  AccountType account_type = 3;
+  string account_number = 4;
+
+  CardType card_type = 5;
+  CardStatus card_status = 6;
+
+  string masked_card_number = 7;
+  string expiry_date = 8;
+
+  TransactionStatus status = 9;
+  int64 session_expires_at = 10;
+}
+
+// ============================================================================
+// WITHDRAW
+// ============================================================================
+
+message WithdrawRequest {
+  string session_token = 1;
+  Amount amount = 2;
+  string idempotency_key = 3;
+  string encrypted_pin = 4;
+}
+
+message WithdrawResponse {
+  TransactionStatus status = 1;
+
+  string transaction_id = 2;
+  int64 timestamp = 3;
+
+  Amount balance = 4;
+  string account_number = 5;
+  Amount withdrawn_amount = 6;
+}
+
+// ============================================================================
+// DEPOSIT
+// ============================================================================
+
+message DepositRequest {
+  string session_token = 1;
+  Amount amount = 2;
+  string idempotency_key = 3;
+  string encrypted_pin = 4;
+}
+
+message DepositResponse {
+  TransactionStatus status = 1;
+
+  string transaction_id = 2;
+  int64 timestamp = 3;
+
+  Amount balance = 4;
+  string account_number = 5;
+  Amount deposit_amount = 6;
+}
+
+// ============================================================================
+// TRANSFER
+// ============================================================================
+
+message TransferRequest {
+  string session_token = 1;
+  string recipient_account_number = 2;
+  string recipient_ifsc = 3;
+  Amount amount = 4;
+  string remarks = 5;
+  string idempotency_key = 6;
+  string encrypted_pin = 7;
+}
+
+message TransferResponse {
+  TransactionStatus status = 1;
+
+  string transaction_id = 2;
+  int64 timestamp = 3;
+
+  Amount balance = 4;
+  string sender_account = 5;
+  string recipient_account = 6;
+  Amount transferred_amount = 7;
+  string message = 8;
+}
+
+// ============================================================================
+// BALANCE
+// ============================================================================
+
+message BalanceRequest {
+  string session_token = 1;
+  string encrypted_pin = 2;
+}
+
+message BalanceResponse {
+  Amount available_balance = 1;
+  Amount total_balance = 2;
+  Amount hold_amount = 3;
+
+  AccountType account_type = 4;
+  string account_number = 5;
+}
+
+// ============================================================================
+// PIN CHANGE
+// ============================================================================
+
+message PinChangeRequest {
+  string session_token = 1;
+  string encrypted_old_pin = 2;
+  string encrypted_new_pin = 3;
+}
+
+message PinChangeResponse {
+  TransactionStatus status = 1;
+  string message = 2;
+}
+
+// ============================================================================
+// END SESSION
+// ============================================================================
+
+message EndSessionRequest {
+  string session_token = 1;
+}
+
+message EndSessionResponse {
+  TransactionStatus status = 1;
+  string message = 2;
+}
+
+// ============================================================================
+// MINI STATEMENT
+// ============================================================================
+
+message MiniStatementRequest {
+  string session_token = 1;
+  string encrypted_pin = 2;
+  int32 days_ago = 3;
+}
+
+message MiniStatementTransaction {
+  string date = 1;              // YYYY-MM-DD
+  string narration = 2;         // ATM-Withdrawal-DR-TXN123
+  string reference_number = 3; 
+  string transaction_type = 4;  // DR / CR
+  Amount amount = 5;
+  Amount balance = 6;
+}
+
+message MiniStatementResponse {
+  TransactionStatus status = 1;
+  string message = 2;
+  repeated MiniStatementTransaction transactions = 3;
+}
+
+// ============================================================================
+// Examples (JSON-like) - map to SAMPLE DATA FOR TESTING
+// ============================================================================
+// These examples use the sample rows from `schema.sql`:
+// - Card: CARD-001 -> card_number = "4532123456789001" (account ACCT-001 / account_number 1001234567890)
+// - ATM: ATM0000001
+// - Stored HSM encrypted PIN (card storage): TzBpuV2tJ8LJ0z+qfXac8g9lnlZJeaufveAL/aDfzYw=
+// - ATM-encrypted PIN (example, sent by ATM): QSMKdQ+dnKarIdrELyd07GPeuqWMIKB0e5XsTmWV9xU=
+// - CVV SHA-256 (for card validation): a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3
+//
+// AuthInitRequest (ATM inserts card, asks gateway to validate):
+// {
+//   "atm_id": "ATM0000001",
+//   "card_number": "4532123456789001",
+//   "expiry": "01/2029",
+//   "cvv_hash": "a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
+// }
+//
+// AuthInitResponse (gateway response when card is valid):
+// {
+//   "session_token": "7ce77170-cda9-4666-8ea2-a3ef1ad5f665",
+//   "card_holder_name": "Rahul Sharma",
+//   "account_type": "SAVINGS",
+//   "account_number": "1001234567890",
+//   "card_type": "DEBIT",
+//   "card_status": "ACTIVE",
+//   "masked_card_number": "4532********9001",
+//   "expiry_date": "2029-01-01",
+//   "status": "APPROVED",
+//   "session_expires_at": 1700750400
+// }
+//
+// WithdrawRequest (ATM sends encrypted PIN produced by ATM using HsmModule and atm key):
+// {
+//   "session_token": "7ce77170-cda9-4666-8ea2-a3ef1ad5f665",
+//   "amount": { "value": 5000.00, "currency": "INR" },
+//   "idempotency_key": "idemp-withdraw-0001",
+//   "encrypted_pin": "QSMKdQ+dnKarIdrELyd07GPeuqWMIKB0e5XsTmWV9xU="
+// }
+//
+// WithdrawResponse (gateway approves withdrawal and returns balances):
+// {
+//   "status": "APPROVED",
+//   "transaction_id": "TXN-001",
+//   "timestamp": 1700664000,
+//   "balance": { "value": 45000.00, "currency": "INR" },
+//   "account_number": "1001234567890",
+//   "withdrawn_amount": { "value": 5000.00, "currency": "INR" }
+// }
+//
+// BalanceRequest (verify PIN then return balances):
+// {
+//   "session_token": "7ce77170-cda9-4666-8ea2-a3ef1ad5f665",
+//   "encrypted_pin": "QSMKdQ+dnKarIdrELyd07GPeuqWMIKB0e5XsTmWV9xU="
+// }
+//
+// BalanceResponse
+// {
+//   "available_balance": { "value": 45000.00, "currency": "INR" },
+//   "total_balance": { "value": 50000.00, "currency": "INR" },
+//   "hold_amount": { "value": 0.00, "currency": "INR" },
+//   "account_type": "SAVINGS",
+//   "account_number": "1001234567890"
+// }
+//
+// TransferRequest (ATM initiated transfer with encrypted PIN):
+// {
+//   "session_token": "7ce77170-cda9-4666-8ea2-a3ef1ad5f665",
+//   "recipient_account_number": "1002345678901", // ACCT-003
+//   "recipient_ifsc": "FINS0000002",
+//   "amount": { "value": 10000.00, "currency": "INR" },
+//   "remarks": "Transfer via ATM",
+//   "idempotency_key": "idemp-transfer-0001",
+//   "encrypted_pin": "QSMKdQ+dnKarIdrELyd07GPeuqWMIKB0e5XsTmWV9xU="
+// }
+//
+// PinChangeRequest (old/new encrypted PINs sent by ATM):
+// {
+//   "session_token": "7ce77170-cda9-4666-8ea2-a3ef1ad5f665",
+//   "encrypted_old_pin": "QSMKdQ+dnKarIdrELyd07GPeuqWMIKB0e5XsTmWV9xU=",
+//   "encrypted_new_pin": "NEW_ENC_PIN_BASE64_EXAMPLE"
+// }
+//
+// EndSessionRequest / Response
+// { "session_token": "7ce77170-cda9-4666-8ea2-a3ef1ad5f665" }  -> { "status": "APPROVED", "message": "Session closed" }
+//
+// Notes:
+// - `encrypted_pin` fields are Base64 strings produced by the HsmModule API (IV||ciphertext).
+// - The `stored` HSM PIN in the DB for CARD-001 is: TzBpuV2tJ8LJ0z+qfXac8g9lnlZJeaufveAL/aDfzYw=
+// - For tests, use the ATM key (master-transaction-demo-key) to produce ATM-encrypted PINs that the gateway will verify/decrypt using the same HsmModule APIs.

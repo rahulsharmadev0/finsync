@@ -1,0 +1,53 @@
+<?page title="${labels.receipt.title}" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
+<zk>
+	<window apply="com.finsync.bsync_atm.ui.pages.ReceiptComposer" height="100%">
+		<!-- header component -->
+		<header id="headerComp"/>
+		
+		<vbox sclass="virtualCardContainer" align="center" spacing="16px">
+			<vbox align="center" spacing="20px" style="width:600px; background-color:rgba(0,0,0,0.7); padding:30px; border-radius:10px;">
+				<!-- Success Icon -->
+				<image src="/assets/success.svg" style="width:80px;height:80px;"/>
+				
+				<!-- Transaction Title -->
+				<label id="transactionTypeLabel" value="${labels.receipt.title}" style="font-size:28px;font-weight:bold;color:#51B256;"/>
+				
+				<!-- Transaction Details -->
+				<grid style="border:none;color:white;width:100%;">
+					<rows>
+						<row>
+							<label value="${labels.receipt.transaction.id}" style="font-size:16px;"/>
+							<label id="transactionIdLabel" style="font-size:16px;font-weight:bold;text-align:right;"/>
+						</row>
+						<row>
+							<label value="${labels.receipt.transaction.date}" style="font-size:16px;"/>
+							<label id="dateTimeLabel" style="font-size:16px;text-align:right;"/>
+						</row>
+						<row>
+							<label value="${labels.receipt.transaction.amount}" style="font-size:18px;font-weight:bold;"/>
+							<label id="amountLabel" style="font-size:18px;font-weight:bold;color:#51B256;text-align:right;"/>
+						</row>
+						<row id="accountRow">
+							<label value="${labels.receipt.account.number}" style="font-size:16px;"/>
+							<label id="accountLabel" style="font-size:16px;text-align:right;"/>
+						</row>
+						<row id="balanceRow">
+							<label value="${labels.receipt.transaction.balance}" style="font-size:16px;"/>
+							<label id="balanceLabel" style="font-size:16px;text-align:right;"/>
+						</row>
+					</rows>
+				</grid>
+				
+				<!-- Action Buttons -->
+				<hbox spacing="20px" style="margin-top:20px;">
+					<button id="printBtn" label="${labels.receipt.print.label}" sclass="verifyBtn" image="/assets/print.svg"/>
+					<button id="doneBtn" label="${labels.receipt.done.label}" sclass="verifyBtn"/>
+				</hbox>
+			</vbox>
+		</vbox>
+		
+		<!-- footer component -->
+		<footer id="footerComp"/>
+	</window>
+</zk>

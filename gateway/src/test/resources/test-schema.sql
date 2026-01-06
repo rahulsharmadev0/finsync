@@ -4,7 +4,44 @@ DROP TABLE IF EXISTS transaction;
 DROP TABLE IF EXISTS cards;
 DROP TABLE IF EXISTS account;
 DROP TABLE IF EXISTS atm;
+DROP TABLE IF EXISTS branch;
 DROP TABLE IF EXISTS customer;
+DROP TABLE IF EXISTS address;
+
+-- Address Table
+CREATE TABLE address (
+    address_id VARCHAR(50) PRIMARY KEY,
+    address_line1 VARCHAR(255),
+    address_line2 VARCHAR(255),
+    city VARCHAR(100),
+    state VARCHAR(100),
+    postal_code VARCHAR(20),
+    country VARCHAR(100) DEFAULT 'India',
+    latitude DECIMAL(10,7),
+    longitude DECIMAL(10,7),
+    is_verified BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Branch Table
+CREATE TABLE branch (
+    branch_id VARCHAR(50) PRIMARY KEY,
+    ifsc_code VARCHAR(20) UNIQUE,
+    branch_name VARCHAR(100),
+    branch_type VARCHAR(20),
+    address_id VARCHAR(50),
+    manager_name VARCHAR(100),
+    contact_phone VARCHAR(20),
+    contact_email VARCHAR(100),
+    services_offered TEXT,
+    working_hours VARCHAR(100),
+    established_date DATE,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (address_id) REFERENCES address(address_id)
+);
 
 -- Customer Table
 CREATE TABLE customer (
@@ -16,18 +53,14 @@ CREATE TABLE customer (
     gender VARCHAR(10),
     email VARCHAR(255),
     phone VARCHAR(20),
-    address TEXT,
-    city VARCHAR(100),
-    state VARCHAR(100),
-    postal_code VARCHAR(20),
-    country VARCHAR(100) DEFAULT 'India',
-    kyc_status VARCHAR(20) DEFAULT 'PENDING',
+    address_id VARCHAR(50),
     kyc_approved_date TIMESTAMP,
     kyc_document_type VARCHAR(50),
     kyc_document_number VARCHAR(100),
     customer_status VARCHAR(20) DEFAULT 'ACTIVE',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (address_id) REFERENCES address(address_id)
 );
 
 -- Account Table
@@ -35,7 +68,7 @@ CREATE TABLE account (
     account_id VARCHAR(50) PRIMARY KEY,
     account_number VARCHAR(20) UNIQUE,
     customer_id VARCHAR(50),
-    branch_id VARCHAR(50),
+    ifsc_code VARCHAR(20),
     account_type VARCHAR(20),
     account_status VARCHAR(20) DEFAULT 'ACTIVE',
     balance DECIMAL(15,2) DEFAULT 0.00,
@@ -63,10 +96,12 @@ CREATE TABLE cards (
     is_international_allowed BOOLEAN DEFAULT FALSE,
     fraud_flag BOOLEAN DEFAULT FALSE,
     failed_pin_attempts INT,
-    vault_pin_ref VARCHAR(255),
     hsm_pin VARCHAR(255),
+    cvv_hash VARCHAR(64) NOT NULL,
     risk_score INT,
     network VARCHAR(20),
+    master_key_id VARCHAR(50),
+    key_version VARCHAR(20),
     activated_at TIMESTAMP,
     blocked_at TIMESTAMP,
     last_used_at TIMESTAMP,
@@ -80,13 +115,11 @@ CREATE TABLE cards (
 -- ATM Table
 CREATE TABLE atm (
     atm_id VARCHAR(50) PRIMARY KEY,
-    address TEXT,
-    geo_coordinates VARCHAR(100),
+    address_id VARCHAR(50),
     branch_id VARCHAR(50),
     atm_type VARCHAR(20) DEFAULT 'OFFSITE',
     atm_status VARCHAR(20) DEFAULT 'ONLINE',
-    total_cash_capacity DECIMAL(15,2) DEFAULT 2000000.00,
-    current_cash_balance DECIMAL(15,2) DEFAULT 0.00,
+    -- Cash capacity and balance removed - managed by ATM Server
     cash_withdrawal_enabled BOOLEAN DEFAULT TRUE,
     cash_deposit_enabled BOOLEAN DEFAULT FALSE,
     balance_inquiry_enabled BOOLEAN DEFAULT TRUE,
@@ -94,9 +127,11 @@ CREATE TABLE atm (
     pin_change_enabled BOOLEAN DEFAULT TRUE,
     last_maintenance_at TIMESTAMP,
     next_maintenance_at TIMESTAMP,
-    last_cash_refilled_at TIMESTAMP,
+    -- Cash refill timestamp managed by ATM Server
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (address_id) REFERENCES address(address_id),
+    FOREIGN KEY (branch_id) REFERENCES branch(branch_id)
 );
 
 -- Transaction Table

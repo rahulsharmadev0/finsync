@@ -13,7 +13,7 @@ import java.util.Optional;
  * Repository for Card entity
  */
 @Repository
-public interface CardRepository extends CrudRepository<Card, Long> {
+public interface CardRepository extends CrudRepository<Card, String> {
     
     Optional<Card> findByCardNumber(String cardNumber);
     

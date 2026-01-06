@@ -1,0 +1,191 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.finsync.bankingsystem.gateway.grpc.atm";
+option java_outer_classname = "AtmManagementServiceProto";
+
+package atm;
+
+// ============================================================================
+// ATM MANAGEMENT SERVICE
+// ============================================================================
+// Service for managing ATM machines - listing, binding, and status queries.
+// Used by ATM frontend engineer interface to select and bind ATM machines.
+// ============================================================================
+
+service AtmManagementService {
+  // List all available ATMs (filtered by status)
+  rpc ListAvailableATMs (ListATMsRequest) returns (ListATMsResponse);
+  
+  // Get detailed status of a specific ATM
+  rpc GetATMStatus (ATMStatusRequest) returns (ATMStatusResponse);
+  
+  // Bind a physical terminal to a logical ATM (distributed lock)
+  rpc BindATM (BindATMRequest) returns (BindATMResponse);
+  
+  // Unbind terminal from ATM (graceful shutdown)
+  rpc UnbindATM (UnbindATMRequest) returns (UnbindATMResponse);
+  
+  // Heartbeat to maintain binding (prevents stale binding cleanup)
+  rpc HeartbeatBinding (HeartbeatRequest) returns (HeartbeatResponse);
+  
+  // Update ATM capabilities (engineer control)
+  rpc UpdateATMCapabilities (UpdateCapabilitiesRequest) returns (UpdateCapabilitiesResponse);
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum ATMStatus {
+  ATM_STATUS_UNSPECIFIED = 0;
+  ONLINE = 1;
+  OFFLINE = 2;
+  MAINTENANCE = 3;
+  OUT_OF_SERVICE = 4;
+}
+
+enum ATMType {
+  ATM_TYPE_UNSPECIFIED = 0;
+  ONSITE = 1;
+  OFFSITE = 2;
+}
+
+// ============================================================================
+// MESSAGES
+// ============================================================================
+
+// Request to list available ATMs
+message ListATMsRequest {
+  // Optional filters
+  ATMStatus status_filter = 1; // Filter by status (empty = all)
+  ATMType type_filter = 2; // Filter by type (empty = all)
+  string ifsc_code = 3; // Filter by IFSC code (empty = all)
+}
+
+// ATM information summary
+message ATMInfo {
+  string atm_id = 1;
+  string ifsc_code = 2;
+  
+  // Location details
+  string location_address_line1 = 3;
+  string location_address_line2 = 4;
+  string location_city = 5;
+  string location_state = 6;
+  string location_postal_code = 7;
+  
+  // Status and type
+  ATMStatus status = 8;
+  ATMType type = 9;
+  
+  // Capabilities
+  bool cash_withdrawal_enabled = 10;
+  bool cash_deposit_enabled = 11;
+  bool balance_inquiry_enabled = 12;
+  bool mini_statement_enabled = 13;
+  bool pin_change_enabled = 14;
+  
+  // NOTE: Cash balance and capacity removed - ATM Server manages cash inventory
+  // Gateway only tracks operational status and capabilities
+  
+  // Maintenance info
+  int64 last_maintenance_at = 15; // Unix timestamp
+  // NOTE: Cash refill timestamp managed by ATM Server, not in Gateway
+  int64 next_maintenance_at = 16; // Unix timestamp
+}
+
+// Response with list of ATMs
+message ListATMsResponse {
+  repeated ATMInfo atms = 1;
+  int32 total_count = 2;
+}
+
+// Request for specific ATM status
+message ATMStatusRequest {
+  string atm_id = 1;
+}
+
+// Response with ATM status details
+message ATMStatusResponse {
+  ATMInfo atm_info = 1;
+  string message = 2; // Error message if ATM not found
+}
+
+// ============================================================================
+// ATM BINDING MESSAGES
+// ============================================================================
+// Messages for distributed ATM terminal binding - enforces 1:1 relationship
+// between physical terminal (machine_id) and logical ATM entity (atm_id).
+// ============================================================================
+
+// Binding status enum
+enum BindingStatus {
+  BINDING_STATUS_UNSPECIFIED = 0;
+  BOUND_SUCCESSFULLY = 1; // New binding created
+  ALREADY_BOUND_SAME_MACHINE = 2; // Idempotent re-bind (same terminal)
+  ATM_BOUND_TO_ANOTHER = 3; // ATM in use by different terminal
+  MACHINE_BOUND_TO_ANOTHER = 4; // This terminal already bound to another ATM
+  ATM_NOT_FOUND = 5; // ATM does not exist
+  ATM_OFFLINE = 6; // ATM is not online
+}
+
+// Request to bind terminal to ATM
+message BindATMRequest {
+  string atm_id = 1; // ATM to bind to
+  string machine_id = 2; // Physical terminal identifier (persistent UUID)
+}
+
+// Response for bind operation
+message BindATMResponse {
+  BindingStatus status = 1; // Detailed status code
+  string atm_id = 2; // ATM ID that was bound
+  string message = 3; // Human-readable message
+}
+
+// Request to unbind terminal from ATM
+message UnbindATMRequest {
+  string atm_id = 1;
+  string machine_id = 2;
+}
+
+// Response for unbind operation
+message UnbindATMResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// Heartbeat request to maintain binding
+message HeartbeatRequest {
+  string atm_id = 1;
+  string machine_id = 2;
+}
+
+// Heartbeat response
+message HeartbeatResponse {
+  bool success = 1; // true if binding still valid
+  string message = 2;
+  int64 next_heartbeat_ms = 3; // Suggested next heartbeat interval in ms
+}
+
+// ============================================================================
+// ATM CAPABILITY UPDATE MESSAGES
+// ============================================================================
+
+// Request to update ATM capabilities
+message UpdateCapabilitiesRequest {
+  string atm_id = 1; // ATM to update
+  string machine_id = 2; // Terminal making the request (for authorization)
+  bool cash_withdrawal_enabled = 3;
+  bool cash_deposit_enabled = 4;
+  bool balance_inquiry_enabled = 5;
+  bool mini_statement_enabled = 6;
+  bool pin_change_enabled = 7;
+}
+
+// Response for capability update
+message UpdateCapabilitiesResponse {
+  bool success = 1;
+  string message = 2;
+  ATMInfo updated_atm_info = 3; // Updated ATM info after changes
+}

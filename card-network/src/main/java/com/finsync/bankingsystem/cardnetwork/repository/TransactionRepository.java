@@ -14,7 +14,7 @@ import java.util.Optional;
  * Repository for Transaction entity
  */
 @Repository
-public interface TransactionRepository extends CrudRepository<Transaction, Long> {
+public interface TransactionRepository extends CrudRepository<Transaction, String> {
     
     Optional<Transaction> findByTransactionId(String transactionId);
     

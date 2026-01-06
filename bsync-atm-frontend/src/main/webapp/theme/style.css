@@ -5,6 +5,7 @@ body {
 	padding: 0;
 	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 	background-color: #4F82F4;
+	overflow: hidden;
 }
 
 .mid-content {
@@ -70,7 +71,11 @@ body {
 	object-fit: contain;
 	vertical-align: middle;
 }
-
+.z-button:focus{
+	color: #FFFFFF;
+    border-color: #0093F9;
+    background-color: #0093F9;
+}
 .numpad-btn {
 	width: 70px;
 	height: 70px;
@@ -165,4 +170,94 @@ body {
 	color: black;
 	font-weight: bold;
 	background-color: #538bc8;
+}
+
+/* Disabled button style for unavailable services */
+.btn-disabled,
+.btn.btn-disabled {
+	background-color: #3a3a3a !important;
+	color: #888888 !important;
+	cursor: not-allowed !important;
+	opacity: 0.6;
+}
+
+.btn-disabled:hover,
+.btn.btn-disabled:hover {
+	background-color: #3a3a3a !important;
+	color: #888888 !important;
+}
+
+/* Language Selection Page Styles */
+.atm-main {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 40px;
+	max-width: 1200px;
+	margin: 0 auto;
+}
+
+.atm-welcome {
+	font-size: 48px;
+	font-weight: bold;
+	color: #ffffff;
+	text-align: center;
+	margin-bottom: 20px;
+	letter-spacing: 2px;
+}
+
+.atm-subtitle {
+	font-size: 24px;
+	color: #ffffff;
+	text-align: center;
+	margin-bottom: 50px;
+	opacity: 0.9;
+}
+
+.lang-grid {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 30px;
+	width: 100%;
+	max-width: 1100px;
+}
+
+.lang-btn {
+	width: 100% !important;
+	min-width: 400px !important;
+	height: 80px;
+	font-size: 28px;
+	font-weight: 600;
+	background-color: rgba(255, 255, 255, 0.95);
+	color: #14306d;
+	border: none;
+	border-radius: 12px;
+	cursor: pointer;
+	transition: all 0.3s ease;
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.lang-btn:hover:not(.lang-btn-disabled) {
+	background-color: #ffffff;
+	transform: translateY(-2px);
+	box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+	color: #0b2a7a;
+}
+
+.lang-btn:active:not(.lang-btn-disabled) {
+	transform: translateY(0);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.lang-btn-disabled {
+	background-color: rgba(255, 255, 255, 0.3);
+	color: rgba(255, 255, 255, 0.5);
+	cursor: not-allowed;
+	opacity: 0.5;
+}
+
+.lang-btn-disabled:hover {
+	transform: none;
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }

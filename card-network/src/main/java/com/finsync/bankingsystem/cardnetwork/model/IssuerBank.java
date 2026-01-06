@@ -20,9 +20,8 @@ import java.time.LocalDateTime;
 public class IssuerBank {
     
     @Id
-    private Long id;
+    private String bankId; // Business identifier as primary key
     
-    private String bankId;
     private String bankName;
     private String bankCode;
     private String grpcEndpoint;

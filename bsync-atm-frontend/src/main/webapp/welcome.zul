@@ -1,45 +1,12 @@
-<?page title="project-task-header" contentType="text/html;charset=UTF-8"?>
-<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
-
+<?page title="ATM Initialization" contentType="text/html;charset=UTF-8"?>
 <zk>
-	<window height="100%">
-
-		<!-- 	header component -->
-		<header id="headerComp" />
-
-
-		<!-- 		main content -->
-		<div sclass="virtualCardContainer"
-			style="flex-direction:column; gap:50px;">
-
-			<vlayout>
-				<vbox spacing="5px" align="start">
-					<label value="Welcome, Aman Yadav"
-						sclass="accHolder" />
-					<label value="Account Number: 7151254512" />
-					<label value="IFSC Code: SBI0003355" />
-				</vbox>
-
-				<vlayout sclass="rounded">
-					<hbox>
-						<button label="Cash Deposit" sclass="btn" />
-						<button label="Cash Withdrawal" sclass="btn" />
-						<button label="Fund Transfer" sclass="btn" />
-					</hbox>
-					<hbox>
-						<button label="Balance Inquiry" sclass="btn" />
-						<button label="Bank Statement" sclass="btn" />
-						<button label="PIN Change" sclass="btn" />
-					</hbox>
-				</vlayout>
-			</vlayout>
-
-			<vbox align="center" style="color:white;">
-				<label sclass="accBalance" value="₹ *******" />
-				<label value="ACCOUNT BALANCE" />
-			</vbox>
-		</div>
-		<!-- 		footer component -->
-		<footer id="footerComp" />
-	</window>
+    <window apply="com.finsync.bsync_atm.ui.pages.WelcomeComposer" height="100%">
+        <div style="display:flex; align-items:center; justify-content:center; height:100%; background:#14306d;">
+            <vbox align="center" spacing="20px">
+                <image src="/images/atm-logo.png" height="80px"/>
+                <label value="Initializing ATM..." style="color:white; font-size:24px; font-weight:bold;"/>
+                <label value="Please wait..." style="color:#ccc; font-size:16px;"/>
+            </vbox>
+        </div>
+    </window>
 </zk>

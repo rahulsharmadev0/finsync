@@ -1,8 +1,9 @@
 package com.banking.hsm.example;
 
-import com.banking.hsm.HsmModule;
-import com.banking.hsm.EncryptedPinBlock;
 import com.banking.hsm.HsmException;
+
+import com.banking.hsm.HsmModule;
+
 import java.util.Arrays;
 
 /**
@@ -55,13 +56,10 @@ public class HsmExample {
             
             // Step 2: ATM Server - Encrypt PIN
             customerPin = "1234".toCharArray();
-            EncryptedPinBlock encryptedPin = HsmModule.encryptPINBlock(masterKey, customerPin, null);
+            String encryptedPin = HsmModule.encryptPINBlock(masterKey, customerPin, null);
             System.out.println("✓ ATM: PIN encrypted");
-            String cipherPreview = encryptedPin.getCiphertext();
-            if (cipherPreview.length() > 30) {
-                cipherPreview = cipherPreview.substring(0, 30) + "...";
-            }
-            System.out.println("  Ciphertext: " + cipherPreview);
+
+            System.out.println("  Ciphertext: " + encryptedPin);
             
             // Step 3: Banking Server - Decrypt PIN
             decryptedPin = HsmModule.decryptPINBlock(masterKey, encryptedPin, null);
@@ -109,9 +107,9 @@ public class HsmExample {
             System.out.println("✓ Context: Card=" + cardNumber + ", ATM=" + atmId);
             
             // Encrypt with AAD
-            EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad);
+            String encrypted = HsmModule.encryptPINBlock(masterKey, pin, aad);
             System.out.println("✓ ATM: PIN encrypted with AAD");
-            
+
             // Decrypt with same AAD
             decryptedPin = HsmModule.decryptPINBlock(masterKey, encrypted, aad);
             System.out.println("✓ Bank: PIN decrypted with matching AAD");
@@ -149,8 +147,8 @@ public class HsmExample {
         
         // Step 2: Encode for storage
         String encodedKey = HsmModule.encodeKey(masterKey);
-        String encodedPreview = encodedKey.length() > 30 ? encodedKey.substring(0, 30) + "..." : encodedKey;
-        System.out.println("✓ Key encoded for secure storage: " + encodedPreview);
+
+        System.out.println("✓ Key encoded for secure storage: " + encodedKey);
         
         // Step 3: Wipe original key
         Arrays.fill(masterKey, (byte) 0);
@@ -163,9 +161,9 @@ public class HsmExample {
         // Step 5: Use the decoded key
         char[] pin = "9999".toCharArray();
         byte[] aad = "TEST".getBytes();
-        EncryptedPinBlock encrypted = HsmModule.encryptPINBlock(decodedKey, pin, aad);
+        String encrypted = HsmModule.encryptPINBlock(decodedKey, pin, aad);
         System.out.println("✓ Key used for encryption");
-        
+
         // Step 6: Verify
         boolean valid = HsmModule.verifyPIN(decodedKey, pin, encrypted, aad);
         System.out.println("✓ PIN verification: " + (valid ? "SUCCESS" : "FAILED"));

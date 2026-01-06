@@ -32,7 +32,22 @@
 		<grpc.version>1.62.2</grpc.version>
 		<protobuf.version>3.25.3</protobuf.version>
 		<grpc-spring-boot-starter.version>3.1.0.RELEASE</grpc-spring-boot-starter.version>
+		<proto.classifier>${os.detected.classifier}</proto.classifier>
 	</properties>
+    <profiles>
+		<profile>
+			<id>apple-silicon</id>
+			<activation>
+				<os>
+					<family>mac</family>
+					<arch>aarch64</arch>
+				</os>
+			</activation>
+			<properties>
+				<proto.classifier>osx-x86_64</proto.classifier>
+			</properties>
+		</profile>
+	</profiles>
 	<dependencies>
 		<!-- Spring Boot Starters -->
 		<dependency>
@@ -113,8 +128,23 @@
 			<groupId>com.fasterxml.jackson.datatype</groupId>
 			<artifactId>jackson-datatype-jsr310</artifactId>
 		</dependency>
+	
+	<!-- Proto Definitions (shared gRPC interfaces) -->
+	<dependency>
+		<groupId>com.finsync.bankingsystem</groupId>
+		<artifactId>proto-definitions</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</dependency>
+	
+	<!-- Gateway Dependency (for issuer_bank.proto classes) -->
+		<dependency>
+			<groupId>com.finsync.bankingsystem</groupId>
+			<artifactId>gateway</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
 
 		<!-- Database -->
+
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
@@ -179,9 +209,9 @@
 				<artifactId>protobuf-maven-plugin</artifactId>
 				<version>0.6.1</version>
 				<configuration>
-					<protocArtifact>com.google.protobuf:protoc:${protobuf.version}:exe:${os.detected.classifier}</protocArtifact>
+					<protocArtifact>com.google.protobuf:protoc:${protobuf.version}:exe:${proto.classifier}</protocArtifact>
 					<pluginId>grpc-java</pluginId>
-					<pluginArtifact>io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${os.detected.classifier}</pluginArtifact>
+					<pluginArtifact>io.grpc:protoc-gen-grpc-java:${grpc.version}:exe:${proto.classifier}</pluginArtifact>
 				</configuration>
 				<executions>
 					<execution>

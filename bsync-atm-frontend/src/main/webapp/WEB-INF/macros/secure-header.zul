@@ -1,0 +1,10 @@
+<div sclass="atm-engineer-header">
+    <div sclass="header-logo">
+        <image src="/secure/images/atm-engineer-header-logo.svg"/>
+    </div>
+    <div sclass="atm-engineer-navbtn">
+        <button id="navDashboardBtn"  sclass="navbtn">DASHBOARD</button>
+        <button id="navCashInventoryBtn" sclass="navbtn">CASH INVENTORY</button>
+        <button id="navLogsBtn"  sclass="navbtn">LOGS</button>
+    </div>
+</div>

@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.domain.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;

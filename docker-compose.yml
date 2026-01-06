@@ -1,0 +1,42 @@
+services:
+  # Shared MySQL Database for all services
+  shared-mysql:
+    image: mysql:8.0
+    container_name: shared-mysql
+    hostname: shared-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      # No default DB here as we create multiple via init script
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+      # Persist data if needed, or comment out for fresh start
+      # - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Shared Redis Cache for all services
+  shared-redis:
+    image: redis:7-alpine
+    container_name: shared-redis
+    hostname: shared-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
+  redis_data:

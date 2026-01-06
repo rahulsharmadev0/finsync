@@ -1,0 +1,205 @@
+<?page title="Message" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
+<zk xmlns:w="client">
+    <window id="msgWindow" 
+            width="600px" 
+            closable="false" 
+            sclass="atm-messagebox-window"
+            border="none">
+        <zscript><![CDATA[
+            import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+            import org.zkoss.zk.ui.event.Event;
+            import org.zkoss.zk.ui.event.EventListener;
+            
+            String message = (String) arg.get("message");
+            String title = (String) arg.get("title");
+            String type = (String) arg.get("type");
+            Integer buttons = (Integer) arg.get("buttons");
+            EventListener callback = (EventListener) arg.get("callback");
+            
+            if (buttons == null) buttons = AtmMessageBox.OK;
+            if (type == null) type = AtmMessageBox.INFO;
+            
+            String bgGradient = AtmMessageBox.getBackgroundGradient(type);
+            String color = AtmMessageBox.getColor(type);
+
+            // Expose constants for EL
+            int BTN_OK = AtmMessageBox.OK;
+            int BTN_YES_NO = AtmMessageBox.YES_NO;
+            int BTN_YES_NO_CANCEL = AtmMessageBox.YES_NO_CANCEL;
+            String ACTION_OK = AtmMessageBox.ON_OK;
+            String ACTION_YES = AtmMessageBox.ON_YES;
+            String ACTION_NO = AtmMessageBox.ON_NO;
+            String ACTION_CANCEL = AtmMessageBox.ON_CANCEL;
+        ]]></zscript>
+
+        <style>
+            .atm-messagebox-window {
+                background: ${bgGradient} !important;
+                border-radius: 15px !important;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+                overflow: hidden !important;
+            }
+            
+            .atm-messagebox-window .z-window-close {
+                display: none !important;
+            }
+            
+            .atm-messagebox-window .z-window-content {
+                background: transparent !important;
+                padding: 0 !important;
+            }
+            
+            .atm-msg-header {
+                background-color: rgba(0, 0, 0, 0.3);
+                padding: 20px 30px;
+                border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+            }
+            
+            .atm-msg-title {
+                font-size: 26px;
+                font-weight: 700;
+                color: #ffffff;
+                margin: 0;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+            }
+            
+            .atm-msg-body {
+                padding: 40px 30px;
+                text-align: center;
+            }
+            
+            .atm-msg-icon {
+                font-size: 64px;
+                color: ${color};
+                margin-bottom: 20px;
+                text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            }
+            
+            .atm-msg-text {
+                font-size: 22px;
+                color: #ffffff;
+                line-height: 1.6;
+                margin: 0;
+                font-weight: 500;
+            }
+            
+            .atm-msg-footer {
+                padding: 20px 30px 30px;
+                text-align: center;
+                display: flex;
+                justify-content: center;
+                gap: 20px;
+            }
+            
+            .atm-msg-btn {
+                min-width: 140px !important;
+                height: 55px !important;
+                font-size: 20px !important;
+                font-weight: 600 !important;
+                border-radius: 10px !important;
+                border: none !important;
+                cursor: pointer !important;
+                transition: all 0.3s ease !important;
+                text-transform: uppercase !important;
+                letter-spacing: 1px !important;
+            }
+            
+            .atm-msg-btn-primary {
+                background-color: rgba(255, 255, 255, 0.95) !important;
+                color: #14306d !important;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+            }
+            
+            .atm-msg-btn-primary:hover {
+                background-color: #ffffff !important;
+                transform: translateY(-2px) !important;
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4) !important;
+            }
+            
+            .atm-msg-btn-secondary {
+                background-color: rgba(255, 255, 255, 0.2) !important;
+                color: #ffffff !important;
+                border: 2px solid rgba(255, 255, 255, 0.5) !important;
+            }
+            
+            .atm-msg-btn-secondary:hover {
+                background-color: rgba(255, 255, 255, 0.3) !important;
+                border-color: rgba(255, 255, 255, 0.8) !important;
+                transform: translateY(-2px) !important;
+            }
+            
+            .atm-msg-btn-danger {
+                background-color: #f44336 !important;
+                color: #ffffff !important;
+                box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4) !important;
+            }
+            
+            .atm-msg-btn-danger:hover {
+                background-color: #d32f2f !important;
+                transform: translateY(-2px) !important;
+                box-shadow: 0 6px 16px rgba(244, 67, 54, 0.5) !important;
+            }
+        </style>
+
+        <div class="atm-msg-header">
+            <label value="${title}" sclass="atm-msg-title" />
+        </div>
+
+        <div class="atm-msg-body">
+            <div class="atm-msg-icon">
+                <label value="●" if="${type eq 'error'}" />
+                <label value="✓" if="${type eq 'success'}" />
+                <label value="!" if="${type eq 'warning'}" />
+                <label value="i" if="${type eq 'info'}" />
+                <label value="?" if="${type eq 'question'}" />
+            </div>
+            <label value="${message}" sclass="atm-msg-text" />
+        </div>
+
+        <div class="atm-msg-footer">
+            <zscript><![CDATA[
+                import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+                import org.zkoss.zk.ui.event.Events;
+                
+                void closeWithEvent(String eventName, Component win) {
+                    if (callback != null) {
+                        Event evt = new Event(eventName, win);
+                        callback.onEvent(evt);
+                    }
+                    win.detach();
+                }
+            ]]></zscript>
+
+            <!-- OK button -->
+            <button if="${buttons eq BTN_OK}" 
+                    label="OK" 
+                    sclass="atm-msg-btn atm-msg-btn-primary"
+                    onClick='closeWithEvent(ACTION_OK, spaceOwner)' />
+
+            <!-- YES/NO buttons -->
+            <hlayout if="${buttons eq BTN_YES_NO}" spacing="20px">
+                <button label="YES" 
+                        sclass="atm-msg-btn atm-msg-btn-primary"
+                        onClick='closeWithEvent(ACTION_YES, spaceOwner)' />
+                <button label="NO" 
+                        sclass="atm-msg-btn atm-msg-btn-secondary"
+                        onClick='closeWithEvent(ACTION_NO, spaceOwner)' />
+            </hlayout>
+
+            <!-- YES/NO/CANCEL buttons -->
+            <hlayout if="${buttons eq BTN_YES_NO_CANCEL}" spacing="15px">
+                <button label="YES" 
+                        sclass="atm-msg-btn atm-msg-btn-primary"
+                        onClick='closeWithEvent(ACTION_YES, spaceOwner)' />
+                <button label="NO" 
+                        sclass="atm-msg-btn atm-msg-btn-danger"
+                        onClick='closeWithEvent(ACTION_NO, spaceOwner)' />
+                <button label="CANCEL" 
+                        sclass="atm-msg-btn atm-msg-btn-secondary"
+                        onClick='closeWithEvent(ACTION_CANCEL, spaceOwner)' />
+            </hlayout>
+        </div>
+    </window>
+</zk>

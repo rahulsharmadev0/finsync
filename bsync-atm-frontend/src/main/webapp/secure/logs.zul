@@ -1,0 +1,52 @@
+<?page title="Transaction Logs" contentType="text/html;charset=UTF-8"?>
+<?link rel="stylesheet" type="text/css" href="/theme/secure-style.css?v=${System.currentTimeMillis()}"?>
+<zk>
+    <window id="logsWin" apply="com.finsync.bsync_atm.ui.pages.LogsComposer">
+        <div class="page">
+            <!-- Header Macro -->
+            <secureHeader id="secureHeader" activePage="logs"/>
+
+            <!-- Main Content -->
+            <div sclass="logs-main">
+                <!-- Page Title & Filters -->
+                <div sclass="logs-header-section">
+                    <div sclass="logs-title-row">
+                        <div>
+                            <label value="TRANSACTION LOGS" sclass="page-title"/>
+                            <label id="atmIdLabel" value="ATM ID: Loading..." sclass="atm-subtitle"/>
+                        </div>
+                        <div sclass="logs-filter-buttons">
+                            <button id="btnAll" label="ALL" sclass="log-btn log-btn-active"/>
+                            <button id="btnTransactions" label="TRANSACTIONS" sclass="log-btn"/>
+                            <button id="btnCashMgmt" label="CASH MGMT" sclass="log-btn"/>
+                            <button id="btnAlerts" label="ALERTS" sclass="log-btn"/>
+                            <button id="btnRefresh" label="↻ REFRESH" sclass="refresh-btn"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logs Grid -->
+                <grid id="logsGrid" sclass="logs-grid" hflex="1" vflex="1">
+                    <columns>
+                        <column label="TIMESTAMP" width="180px" sclass="logs-column-header"/>
+                        <column label="TYPE" width="220px" sclass="logs-column-header"/>
+                        <column label="DESCRIPTION" hflex="1" sclass="logs-column-header"/>
+                        <column label="SEVERITY" width="120px" align="center" sclass="logs-column-header"/>
+                    </columns>
+
+                    <rows id="logRows" height="400px" style="overflow-y: auto;">
+                        <!-- Dynamic content loaded by composer -->
+                    </rows>
+                </grid>
+
+                <!-- Content Footer (log count info) -->
+                <div sclass="logs-footer-section">
+                    <label id="footerLabel" value="Loading..." sclass="logs-footer-text"/>
+                </div>
+            </div>
+
+            <!-- Footer Macro -->
+            <secureFooter id="secureFooter"/>
+        </div>
+    </window>
+</zk>

@@ -1,6 +1,7 @@
 package com.finsync.bankingsystem.gateway.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord.IdempotencyRecordStatus;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyJdbcRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -57,7 +58,7 @@ public class IdempotencyRaceConditionTest {
                 .atmId(atmId)
                 .idempotencyKey(idempotencyKey)
                 .sessionId("SESSION-001")
-                .status("IN_PROGRESS")
+                .status(IdempotencyRecordStatus.IN_PROGRESS)
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
@@ -98,7 +99,7 @@ public class IdempotencyRaceConditionTest {
                 .atmId(atmId)
                 .idempotencyKey(idempotencyKey)
                 .sessionId("SESSION-002")
-                .status("IN_PROGRESS")
+                .status(IdempotencyRecordStatus.IN_PROGRESS)
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
@@ -133,7 +134,7 @@ public class IdempotencyRaceConditionTest {
                 .atmId(atmId)
                 .idempotencyKey(idempotencyKey)
                 .sessionId("SESSION-003")
-                .status("IN_PROGRESS")
+                .status(IdempotencyRecordStatus.IN_PROGRESS)
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
@@ -178,7 +179,7 @@ public class IdempotencyRaceConditionTest {
                 .atmId(atmId)
                 .idempotencyKey(idempotencyKey)
                 .sessionId("SESSION-004")
-                .status("IN_PROGRESS")
+                .status(IdempotencyRecordStatus.IN_PROGRESS)
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
@@ -246,7 +247,7 @@ public class IdempotencyRaceConditionTest {
                 .atmId(atmId)
                 .idempotencyKey(idempotencyKey)
                 .sessionId("SESSION-005")
-                .status("IN_PROGRESS")
+                .status(IdempotencyRecordStatus.IN_PROGRESS)
                 .createdAt(LocalDateTime.now())
                 .expiresAt(LocalDateTime.now().plusHours(24))
                 .build();
@@ -259,7 +260,7 @@ public class IdempotencyRaceConditionTest {
         // Verify status
         Optional<IdempotencyRecord> record = repo.findByAtmIdAndKey(atmId, idempotencyKey);
         Assertions.assertTrue(record.isPresent());
-        Assertions.assertEquals("FAILED", record.get().getStatus());
+        Assertions.assertEquals(IdempotencyRecordStatus.FAILED, record.get().getStatus());
         Assertions.assertEquals("Test failure", record.get().getResponse());
 
         // Delete the failed record to allow retry

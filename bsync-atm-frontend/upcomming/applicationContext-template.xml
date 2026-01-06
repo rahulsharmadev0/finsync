@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:zksp="http://www.zkoss.org/2008/zkspring/core"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans 
+                           http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
+                           http://www.springframework.org/schema/context 
+                           http://www.springframework.org/schema/context/spring-context-3.0.xsd
+                           http://www.springframework.org/schema/aop 
+                           http://www.springframework.org/schema/aop/spring-aop-2.0.xsd
+                           http://www.zkoss.org/2008/zkspring/core 
+                           http://www.zkoss.org/2008/zkspring/core/zkspring-core-4.0.xsd">
+
+    <!-- ================================================================================================ -->
+    <!-- ZK Spring Integration Configuration                                                          -->
+    <!-- Per: ZK Spring Essentials Documentation                                                      -->
+    <!-- ================================================================================================ -->
+    
+    <!-- ✅ CRITICAL: Enable ZK custom scopes (desktop, execution, webapp, page, idspace) -->
+    <!-- This allows Spring beans to be scoped to ZK sessions and desktops -->
+    <zksp:zk-config/>
+    
+    <!-- ✅ Enable component scanning for @Component, @Service, @Repository, @Controller -->
+    <context:component-scan base-package="com.finsync.bsync_atm" />
+    
+    <!-- ================================================================================================ -->
+    <!-- SECURITY & AUTHENTICATION                                                                   -->
+    <!-- ================================================================================================ -->
+    
+    <!-- ATM Engineer Authentication Service -->
+    <bean id="atmUserDetailsService" 
+          class="com.finsync.bsync_atm.zk.AtmUserDetailsService" />
+    
+    <!-- Import Spring Security Configuration -->
+    <import resource="applicationContext-security.xml" />
+    
+    <!-- ================================================================================================ -->
+    <!-- SINGLETON BEANS (Shared across all ATM sessions)                                            -->
+    <!-- ================================================================================================ -->
+    
+    <!-- ATM Configuration - Provides ATM ID, API endpoints, timeouts, etc. -->
+    <bean id="atmConfig" 
+          class="com.finsync.bsync_atm.logic.config.AtmConfig" 
+          scope="singleton" />
+    
+    <!-- Gateway gRPC Client - Shared communication channel with backend -->
+    <bean id="gatewayGrpcClient" 
+          class="com.finsync.bsync_atm.logic.service.GatewayGrpcClient" 
+          scope="singleton">
+        <constructor-arg ref="atmConfig" />
+    </bean>
+    
+    <!-- ================================================================================================ -->
+    <!-- PER-ATM SESSION BEANS (One instance per ZK Session = One per ATM)                           -->
+    <!-- ================================================================================================ -->
+    
+    <!-- CashInventoryManager - Core ATM Cash Inventory Management
+         
+         CRITICAL DESIGN: ZK Desktop Scope
+         ├─ Scope: desktop (one per ZK Session)
+         ├─ Lifetime: Session startup → session end
+         ├─ Isolation: Each ATM gets its own instance
+         └─ Purpose: Manage local cash, denominations, cassettes
+         
+         Responsibilities:
+         ✅ Track available denominations (₹100, ₹200, ₹500, ₹2000)
+         ✅ Calculate optimal note breakdowns (greedy algorithm)
+         ✅ Validate withdrawal amounts can be dispensed
+         ✅ Update inventory after transactions (dispense/deposit)
+         ✅ Generate low-cash alerts
+         ✅ Engineer note replenishment interface
+         
+         Thread Safety: Synchronized methods + Spring scope isolation
+         
+         Usage:
+         @Autowired
+         private CashInventoryManager cashInventory;
+    -->
+    <bean id="cashInventoryManager" 
+          class="com.finsync.bsync_atm.logic.service.CashInventoryManager"
+          scope="desktop">
+        <constructor-arg ref="atmConfig" />
+        <constructor-arg ref="cashInventoryDao" />
+        <constructor-arg ref="cassetteDao" />
+        <constructor-arg ref="cassetteTransactionDao" />
+        <constructor-arg ref="lowCashAlertDao" />
+    </bean>
+    
+    <!-- ATM Session Manager - Customer Session Management
+         
+         DESIGN: ZK Desktop Scope (same as CashInventoryManager)
+         ├─ Scope: desktop (per ZK Session)
+         ├─ Purpose: Store authenticated customer state
+         └─ Data:
+            ├─ authResponse (customer info, account number, card details)
+            ├─ encryptedPin (for transaction operations)
+            ├─ sessionToken (from gateway)
+            ├─ cachedBalance (to avoid redundant calls)
+            └─ lastTransactionResponse (for receipt display)
+         
+         Note: This replaces the old singleton getInstance() pattern
+         
+         Usage:
+         @Autowired
+         private AtmSessionManager sessionManager;
+    -->
+    <bean id="atmSessionManager"
+          class="com.finsync.bsync_atm.logic.service.AtmSessionManager"
+          scope="desktop" />
+    
+    <!-- ================================================================================================ -->
+    <!-- DATA ACCESS LAYER (Singleton JDBC DAOs)                                                     -->
+    <!-- ================================================================================================ -->
+    
+    <!-- Database DataSource - Connection pool for local ATM database -->
+    <bean id="dataSource"
+          class="org.springframework.jdbc.datasource.DriverManagerDataSource"
+          scope="singleton">
+        <property name="driverClassName" value="com.mysql.cj.jdbc.Driver" />
+        <property name="url" value="${atm.db.url:jdbc:mysql://localhost:3306/atm_local_db?useSSL=false&amp;serverTimezone=UTC}" />
+        <property name="username" value="${atm.db.username:root}" />
+        <property name="password" value="${atm.db.password:}" />
+    </bean>
+    
+    <!-- CashInventoryDao - Data access for ATM cash inventory
+         
+         Methods:
+         ├─ findByAtmId(atmId) - Load inventory for this ATM
+         ├─ save(atmId, inventory) - Persist inventory to database
+         ├─ findAtmsWithLowCash() - For monitoring across ATMs
+         └─ getTotalCashAcrossAllAtms() - For reporting
+         
+         Scope: Singleton (stateless, thread-safe)
+    -->
+    <bean id="cashInventoryDao"
+          class="com.finsync.bsync_atm.domain.dao.CashInventoryDao"
+          scope="singleton">
+        <constructor-arg ref="dataSource" />
+    </bean>
+    
+    <!-- CassetteDao - Data access for individual cassettes (note slots)
+         
+         Methods:
+         ├─ findById(id) - Load cassette details
+         ├─ findByAtmAndDenomination(atmId, denomination) - Find specific cassette
+         ├─ findByAtmId(atmId) - Get all cassettes for ATM
+         ├─ findLowCassettes(threshold) - For alerting
+         └─ save(cassette) - Persist changes
+         
+         Scope: Singleton (stateless, thread-safe)
+    -->
+    <bean id="cassetteDao"
+          class="com.finsync.bsync_atm.domain.dao.CassetteDao"
+          scope="singleton">
+        <constructor-arg ref="dataSource" />
+    </bean>
+    
+    <!-- CassetteTransactionDao - Audit trail for all cash movements
+         
+         Records:
+         ├─ Withdrawals (DISPENSE)
+         ├─ Deposits (DEPOSIT)
+         ├─ Engineer replenishments (REPLENISH)
+         ├─ Manual adjustments (ADJUSTMENT)
+         └─ Before/after counts, timestamps, engineer IDs
+         
+         Methods:
+         ├─ save(transaction) - Log a cash movement
+         ├─ findByAtmId(atmId) - Get history for this ATM
+         └─ findByReferenceId(refId) - Idempotency check
+         
+         Scope: Singleton (stateless, thread-safe)
+    -->
+    <bean id="cassetteTransactionDao"
+          class="com.finsync.bsync_atm.domain.dao.CassetteTransactionDao"
+          scope="singleton">
+        <constructor-arg ref="dataSource" />
+    </bean>
+    
+    <!-- LowCashAlertDao - Operational alerts for low-cash conditions
+         
+         Tracks:
+         ├─ Which cassette is low
+         ├─ When alert was created
+         ├─ Alert status (ACTIVE, ACKNOWLEDGED, RESOLVED)
+         └─ When it was acknowledged/resolved
+         
+         Methods:
+         ├─ save(alert) - Create new alert
+         ├─ findActiveAlertForAtmAndDenomination(...) - Check existing
+         └─ findByAtmId(atmId) - Get all alerts for this ATM
+         
+         Scope: Singleton (stateless, thread-safe)
+    -->
+    <bean id="lowCashAlertDao"
+          class="com.finsync.bsync_atm.domain.dao.LowCashAlertDao"
+          scope="singleton">
+        <constructor-arg ref="dataSource" />
+    </bean>
+    
+    <!-- ================================================================================================ -->
+    <!-- PROPERTY SOURCES (Optional)                                                                 -->
+    <!-- ================================================================================================ -->
+    
+    <!-- Load properties from atm.properties file for parameterization -->
+    <bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+        <property name="locations">
+            <list>
+                <value>classpath:atm.properties</value>
+                <value>file:${user.home}/.bsync-atm/atm.properties</value>
+            </list>
+            <property name="ignoreResourceNotFound" value="true" />
+        </property>
+    </bean>
+    
+</beans>

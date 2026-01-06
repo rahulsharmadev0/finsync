@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Transaction Alert</title>
+    <style>
+      body {
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        line-height: 1.6;
+        color: #333;
+        margin: 0;
+        padding: 0;
+        background-color: #ffffff;
+      }
+      .container {
+        max-width: 600px;
+        margin: 20px auto;
+        background: #fff;
+        border: 1px solid #ddd;
+      }
+      .header {
+        background-color: #004d40;
+        color: #fff;
+        padding: 15px;
+        text-align: left;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: bold;
+      }
+      .content {
+        padding: 20px;
+        font-size: 14px;
+      }
+      .footer {
+        padding: 20px;
+        font-size: 12px;
+        color: #666;
+        border-top: 1px solid #eee;
+      }
+      .bold {
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Replaced image with styled header for reliability -->
+      <div class="header">
+        <h1>FinSync Bank</h1>
+      </div>
+
+      <div class="content">
+        <p>Dear Customer,</p>
+        <p>Greetings from FinSync Bank!</p>
+
+        <p>
+          Rs. {{amount}} has been successfully {{action}} your account ending
+          {{accountLast4}} from {{narration}} on {{date}}.
+        </p>
+
+        <p>The available balance in your account is Rs. {{balance}}</p>
+
+        <p style="font-style: italic; color: #666">
+          The balance in the account does not include uncleared cheque amount,
+          if any.
+        </p>
+
+        <p>
+          For real-time account updates, WhatsApp to our Chat Banking number
+          7070022222 or dial 18002703333.
+        </p>
+
+        <br />
+        <p>
+          Warm regards,<br />
+          FinSync Bank
+        </p>
+      </div>
+
+      <div class="footer">
+        To modify or unsubscribe from Insta Alerts, log in to Net Banking >
+        Insta Alerts or visit your nearest branch.
+      </div>
+    </div>
+  </body>
+</html>

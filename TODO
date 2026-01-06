@@ -1,0 +1,361 @@
+# TODO
+
+1. Working on mini-statement feature
+2. ATM ui improvements
+3. Add Otp verification on pin change
+4. Add mini-statement pdf download
+5. Add mini-statement pdf send via email
+
+---
+
+---
+
+---
+
+Your task is to design and help implement/integrate features given below in current project.
+
+========================
+ATM FEATURES OVERVIEW
+========================
+
+The ATM Server manages multiple ATM machines concurrently.
+
+Key rules:
+
+- Each ATM machine operates in its own **independent session**.
+- The server maintains **session,state and lifecycle per ATM machine**.
+- Exactly:
+  > 1 ZK Session = 1 ATM Machine
+- Each session allows **only one Desktop (UI screen)**.
+- No Desktop sharing or multi-tab behavior is allowed.
+
+========================
+ATM LIFECYCLE & WORKFLOW
+========================
+
+Possible States: ONLINE/OFFLINE/MAINTENANCE/OUT_OF_SERVICE
+Initial State: OFFLINE
+
+Engineer Login Flow:
+
+1. Engineer logs in using bank-provided credentials (username & password)
+   NOTES: Currently Objective is to setup hardcoded credentials in `AtmUserDetailsService.java` and role description in `applicationContext-security.xml`.
+2. After login:
+   - If the ATM machine is NOT connected to any Bank ATM record:
+     - Fetch available ATM records from Bank system.
+     - Display selectable ATM list.
+     - Engineer selects one ATM to bind this machine.
+   - If already connected:
+     - Redirect to Engineer Dashboard.
+
+Once ATM is successfully connected:
+
+- ATM becomes operational.
+- Public ATM screens become available (card login, menu, withdrawal, etc.).
+
+========================
+SECURITY & ACCESS CONTROL
+========================
+
+Path: /secure/\*\*
+Access: ROLE_ENGINEER
+Purpose:
+
+- Engineer-only pages (dashboard, logs, configuration, maintenance)
+
+Path: /secure/login.zul
+Access: IS_AUTHENTICATED_ANONYMOUSLY
+Purpose:
+
+- Engineer login page
+
+Path: /{xyz}.zul
+Access: IS_AUTHENTICATED_ANONYMOUSLY
+Purpose:
+
+- Public ATM pages:
+  - Card login
+  - Main menu
+  - Withdraw
+  - Deposit
+  - Balance inquiry
+  - Mini statement
+  - PIN change ......more
+
+========================
+ENGINEER DASHBOARD REQUIREMENTS
+========================
+
+The Engineer Dashboard must display:
+
+1. ATM Metadata
+
+   - ATM ID
+   - Location
+   - ATM Type: ENUM('ONSITE', 'OFFSITE')
+   - ATM Status: ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE')
+   - Acquirer bank name
+   - IFSC code
+
+2. Cash & Capability Details
+
+   - current_cash_balance
+   - total_cash_capacity
+   - cash_withdrawal_enabled
+   - cash_deposit_enabled
+   - balance_inquiry_enabled
+   - mini_statement_enabled
+   - pin_change_enabled
+
+3. Maintenance Information
+
+   - last_maintenance_at
+   - next_maintenance_at
+   - last_cash_refilled_at
+
+4. Activity Logs
+   - Engineer login events
+   - Card login events
+   - Transactions (withdraw, deposit, balance inquiry, mini statement)
+   - Errors and exceptions
+
+---
+
+# ✅ Banking Gateway
+
+_(System of Record / Source of Truth)_
+
+## 🎯 RESPONSIBILITIES (MUST DO)
+
+### 1. ATM Identity & Ownership
+
+- Create ATM entities
+- Maintain **unique ATM ID**
+- Define:
+
+  - Location
+  - ATM type (ONSITE / OFFSITE)
+  - Acquirer bank & IFSC
+
+- Ensure **one ATM entity cannot be bound to multiple machines**
+
+---
+
+### 2. ATM Binding Authority
+
+- Validate ATM binding requests from ATM Server
+- Enforce:
+
+  - One active binding per ATM
+
+- Issue **binding token / certificate**
+- Maintain binding lifecycle
+
+---
+
+### 3. Core Banking Logic
+
+- Card validation, PIN verification, Balance checks, Debit / Credit operations, Transaction authorization & settlement
+  .....etc
+- 👉 **All money movement lives here**
+
+---
+
+### 5. Compliance, Audit & Logs
+
+- Immutable transaction logs
+- Engineer action audit
+- Regulatory reporting
+- Reconciliation & dispute handling
+
+---
+
+### 6. Heavy / Sensitive Operations
+
+- Generate mini-statement data
+- Generate PDFs
+- Email / SMS notifications
+- OTP generation & verification
+
+---
+
+## 🚫 NOT RESPONSIBILITIES (MUST NEVER DO)
+
+- ❌ Render UI
+- ❌ Maintain UI state
+- ❌ Track per-screen workflow
+- ❌ Know which screen the ATM is on
+- ❌ Handle ZK Session / Desktop
+- ❌ Cache live ATM cash state
+- ❌ Decide ATM UI navigation
+
+---
+
+---
+
+# ✅ ATM Server
+
+_(Stateful Edge / Atm Brain)_
+
+## 🎯 RESPONSIBILITIES (MUST DO)
+
+### 1. ATM Runtime Lifecycle
+
+- Boot lifecycle
+- Engineer mode vs Public mode
+- Maintain **ATM finite state machine**
+- Transition ATM between:
+
+  - NOT_READY
+  - UNBOUND
+  - OPERATIONAL
+  - MAINTENANCE
+  - OUT_OF_SERVICE
+
+---
+
+### 2. Session Ownership
+
+- Enforce:
+
+  ```
+  1 ZK Session(Internally handle 1 Thread) = 1 ATM Machine
+  ```
+
+- Ensure **session isolation per ATM**
+
+---
+
+### 3. UI Rendering (ZK Strength)
+
+- Server-side rendering of ATM screens
+- Engineer dashboard UI
+- Public ATM UI:
+
+  - Card login
+  - Menu
+  - Withdraw
+  - Mini statement
+  - PIN change
+  - ...more
+
+👉 UI logic lives **only here**
+
+---
+
+### 4. Necessory Responsibilities
+
+#### 1. Orchestration Layer [Implemented already]
+
+- Act as **command coordinator**:
+
+  - Collect input
+  - Validate format
+  - Call Banking Gateway
+  - Handle response
+
+- Manage retries & timeouts
+- Translate gateway responses → UI states
+
+#### 2. Current Note (Denomination) Management
+
+- Track available denominations
+- Dispense correct notes for withdrawal
+- Update note counts post-transaction
+- Decline transactions if insufficient notes
+- Via Engineer UI: allow note replenishment
+
+#### 3. Logging & Diagnostics
+
+- Loging of all ATM activities
+- Transaction logs (categories by type - withdraw, deposit, balance inquiry, mini statement)
+- Card login & attempts
+
+Note: Engineer authentication (via Spring Security)
+
+## 🚫 NOT RESPONSIBILITIES (MUST NEVER DO)
+
+- ❌ Create ATM entities
+- ❌ Decide ATM ownership
+- ❌ Perform debit/credit
+- ❌ Validate PIN correctness
+- ❌ Generate OTP
+- ❌ Generate mini-statement data
+- ❌ Decide transaction success
+- ❌ Act as source of financial truth
+
+---
+
+Deep understand the current analysis report and how it implement
+
+---
+
+ATM FLow:
+
+Initial State: NOT_READY
+means ATM session is just started and not bound to any ATM entity at server side.
+
+What displayed on ATM screen: Engineer Login Page
+
+After engineer login:
+
+Insted of navigate to Dashboard it should Navigate to Select ATM Page because ATM is not bound to any ATM entity at server side.
+
+Select ATM Page Flow:
+
+1. Fetch available ATM records from Bank system.
+
+2. Display selectable ATM list.
+
+3. Engineer selects one ATM to bind this atm machine.
+
+4. After selection and confirmation button click, redirect to Engineer Dashboard.
+
+Engineer Dashboard Flow:
+
+1. Display ATM metadata.
+2. Display cash & capability details.
+3. Display maintenance information.
+
+Engineer Dashboard UI:
+Have Top Bar and Bottom Bar.
+
+Top Bar: Have Navigation buttons for pages like Logs,,.
+Bottom Bar: have Logout button at left side and Engineer name at right side (css property: justify-content: space-between).
+
+--
+you have to ensure that server expose the right and points via gRPC and client consume it.
+
+---
+
+Major changes:
+Currently:
+Currently ATM id, branchCode(ifsc code) from atm.properties file.
+
+After:
+ATM id, branchCode(ifsc code) given by banking server at binding time.
+
+---
+
+```sql
+atm_binding (
+  atm_id        PK,
+  machine_id    UNIQUE,
+  binding_status ENUM('BOUND', 'UNBOUND'),
+  bound_at TIMESTAMP
+)
+```
+
+Make sure this guarantees:
+
+- ❌ Two machines cannot bind to the same ATM
+- ❌ One machine cannot bind to two ATMs
+
+## 🧩 Final Truth Table
+
+| Gateway Status | Binding | Result             |
+| -------------- | ------- | ------------------ |
+| ONLINE         | Bound   | ✅ Serve customers |
+| MAINTENANCE    | Bound   | ❌ Engineer only   |
+| ONLINE         | Unbound | ❌ Cannot operate  |
+| OFFLINE        | Bound   | ❌ Bank blocked    |

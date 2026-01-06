@@ -1,0 +1,47 @@
+<vlayout sclass="centered-layout">
+	<hbox pack="center" align="center" width="100%">
+		<button id="btn1" label="1" sclass="numpad-btn" />
+		<button id="btn2" label="2" sclass="numpad-btn" />
+		<button id="btn3" label="3" sclass="numpad-btn" />
+		<button id="btn4" label="4" sclass="numpad-btn" />
+		<button id="btn5" label="5" sclass="numpad-btn" />
+		<button id="btn6" label="6" sclass="numpad-btn" />
+		<button id="btn7" label="7" sclass="numpad-btn" />
+		<button id="btn8" label="8" sclass="numpad-btn" />
+		<button id="btn9" label="9" sclass="numpad-btn" />
+		<button id="btn0" label="0" sclass="numpad-btn" />
+	</hbox>
+	<hbox pack="center" align="center" width="100%">
+		<button id="btnQ" label="Q" sclass="numpad-btn" />
+		<button id="btnW" label="W" sclass="numpad-btn" />
+		<button id="btnE" label="E" sclass="numpad-btn" />
+		<button id="btnR" label="R" sclass="numpad-btn" />
+		<button id="btnT" label="T" sclass="numpad-btn" />
+		<button id="btnY" label="Y" sclass="numpad-btn" />
+		<button id="btnU" label="U" sclass="numpad-btn" />
+		<button id="btnI" label="I" sclass="numpad-btn" />
+		<button id="btnO" label="O" sclass="numpad-btn" />
+		<button id="btnP" label="P" sclass="numpad-btn" />
+	</hbox>
+	<hbox pack="center" align="center" width="100%">
+		<button id="btnA" label="A" sclass="numpad-btn" />
+		<button id="btnS" label="S" sclass="numpad-btn" />
+		<button id="btnD" label="D" sclass="numpad-btn" />
+		<button id="btnF" label="F" sclass="numpad-btn" />
+		<button id="btnG" label="G" sclass="numpad-btn" />
+		<button id="btnH" label="H" sclass="numpad-btn" />
+		<button id="btnJ" label="J" sclass="numpad-btn" />
+		<button id="btnK" label="K" sclass="numpad-btn" />
+		<button id="btnL" label="L" sclass="numpad-btn" />
+	</hbox>
+	<hbox pack="center" align="center" width="100%">
+		<button id="btnZ" label="Z" sclass="numpad-btn" />
+		<button id="btnX" label="X" sclass="numpad-btn" />
+		<button id="btnC" label="C" sclass="numpad-btn" />
+		<button id="btnV" label="V" sclass="numpad-btn" />
+		<button id="btnB" label="B" sclass="numpad-btn" />
+		<button id="btnN" label="N" sclass="numpad-btn" />
+		<button id="btnM" label="M" sclass="numpad-btn" />
+		<button id="btnDel" label="⌫" sclass="numpad-btn backspace-btn" />
+	</hbox>
+</vlayout>

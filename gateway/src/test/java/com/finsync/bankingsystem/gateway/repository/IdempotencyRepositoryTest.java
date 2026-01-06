@@ -1,6 +1,7 @@
 package com.finsync.bankingsystem.gateway.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord;
+import com.finsync.bankingsystem.gateway.domain.entity.IdempotencyRecord.IdempotencyRecordStatus;
 import com.finsync.bankingsystem.gateway.domain.repository.IdempotencyRedisRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -42,7 +43,7 @@ public class IdempotencyRepositoryTest {
             .idempotencyKey("key1")
             .atmId("ATM1")
             .sessionId("S1")
-            .status("IN_PROGRESS")
+            .status(IdempotencyRecordStatus.IN_PROGRESS)
             .createdAt(LocalDateTime.now())
             .expiresAt(LocalDateTime.now().plusHours(24))
             .build();
@@ -59,7 +60,7 @@ public class IdempotencyRepositoryTest {
             .idempotencyKey("key2")
             .atmId("ATM1")
             .sessionId("S1")
-            .status("IN_PROGRESS")
+            .status(IdempotencyRecordStatus.IN_PROGRESS)
             .createdAt(LocalDateTime.now())
             .expiresAt(LocalDateTime.now().plusHours(24))
             .build();

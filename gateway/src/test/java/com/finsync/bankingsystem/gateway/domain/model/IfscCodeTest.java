@@ -1,5 +1,6 @@
 package com.finsync.bankingsystem.gateway.domain.model;
 
+import com.finsync.bankingsystem.gateway.domain.entity.IfscCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
@@ -13,10 +14,10 @@ class IfscCodeTest {
     void shouldCreateValidIfscCode_SBI() {
         // Given
         String ifscString = "SBIN0123456";
-        
+
         // When
         IfscCode ifsc = IfscCode.of(ifscString);
-        
+
         // Then
         assertNotNull(ifsc);
         assertEquals("SBIN0123456", ifsc.getCode());
@@ -29,10 +30,10 @@ class IfscCodeTest {
     void shouldCreateValidIfscCode_HDFC() {
         // Given
         String ifscString = "HDFC0001234";
-        
+
         // When
         IfscCode ifsc = IfscCode.of(ifscString);
-        
+
         // Then
         assertEquals("HDFC0001234", ifsc.getCode());
         assertEquals("HDFC", ifsc.getBankCode());
@@ -44,10 +45,10 @@ class IfscCodeTest {
     void shouldNormalizeToUppercase() {
         // Given
         String lowerCaseIfsc = "icic0001234";
-        
+
         // When
         IfscCode ifsc = IfscCode.of(lowerCaseIfsc);
-        
+
         // Then
         assertEquals("ICIC0001234", ifsc.getCode());
         assertEquals("ICIC", ifsc.getBankCode());
@@ -58,10 +59,10 @@ class IfscCodeTest {
     void shouldTrimWhitespace() {
         // Given
         String ifscWithSpaces = "  SBIN0123456  ";
-        
+
         // When
         IfscCode ifsc = IfscCode.of(ifscWithSpaces);
-        
+
         // Then
         assertEquals("SBIN0123456", ifsc.getCode());
     }
@@ -71,10 +72,10 @@ class IfscCodeTest {
     void shouldAcceptAlphanumericBranchCodes() {
         // Given
         String ifscString = "PUNB0ABC123";
-        
+
         // When
         IfscCode ifsc = IfscCode.of(ifscString);
-        
+
         // Then
         assertEquals("PUNB0ABC123", ifsc.getCode());
         assertEquals("ABC123", ifsc.getBranchCode());
@@ -85,10 +86,9 @@ class IfscCodeTest {
     void shouldRejectNullIfsc() {
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of(null)
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(null));
+
         assertTrue(exception.getMessage().contains("cannot be null or empty"));
     }
 
@@ -97,10 +97,9 @@ class IfscCodeTest {
     void shouldRejectEmptyIfsc() {
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of("")
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(""));
+
         assertTrue(exception.getMessage().contains("cannot be null or empty"));
     }
 
@@ -109,10 +108,9 @@ class IfscCodeTest {
     void shouldRejectBlankIfsc() {
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of("   ")
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of("   "));
+
         assertTrue(exception.getMessage().contains("cannot be null or empty"));
     }
 
@@ -121,13 +119,12 @@ class IfscCodeTest {
     void shouldRejectIncorrectLength_TooShort() {
         // Given
         String shortIfsc = "SBIN01234";
-        
+
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of(shortIfsc)
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(shortIfsc));
+
         assertTrue(exception.getMessage().contains("must be exactly 11 characters"));
     }
 
@@ -136,13 +133,12 @@ class IfscCodeTest {
     void shouldRejectIncorrectLength_TooLong() {
         // Given
         String longIfsc = "SBIN01234567";
-        
+
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of(longIfsc)
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(longIfsc));
+
         assertTrue(exception.getMessage().contains("must be exactly 11 characters"));
     }
 
@@ -151,13 +147,12 @@ class IfscCodeTest {
     void shouldRejectMissingReservedZero() {
         // Given
         String invalidIfsc = "SBIN1123456"; // '1' instead of '0' at 5th position
-        
+
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of(invalidIfsc)
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(invalidIfsc));
+
         assertTrue(exception.getMessage().contains("5th character must be '0'"));
     }
 
@@ -166,13 +161,12 @@ class IfscCodeTest {
     void shouldRejectNumbersInBankCode() {
         // Given
         String invalidIfsc = "SB1N0123456"; // Number in bank code
-        
+
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of(invalidIfsc)
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(invalidIfsc));
+
         assertTrue(exception.getMessage().contains("Invalid IFSC code format"));
     }
 
@@ -181,13 +175,12 @@ class IfscCodeTest {
     void shouldRejectSpecialCharacters() {
         // Given
         String invalidIfsc = "SBIN@123456";
-        
+
         // When & Then
         IllegalArgumentException exception = assertThrows(
-            IllegalArgumentException.class,
-            () -> IfscCode.of(invalidIfsc)
-        );
-        
+                IllegalArgumentException.class,
+                () -> IfscCode.of(invalidIfsc));
+
         assertTrue(exception.getMessage().contains("Invalid IFSC code format"));
     }
 
@@ -196,7 +189,7 @@ class IfscCodeTest {
     void isValid_shouldReturnTrueForValidIfsc() {
         // Given
         String validIfsc = "SBIN0123456";
-        
+
         // When & Then
         assertTrue(IfscCode.isValid(validIfsc));
     }
@@ -206,7 +199,7 @@ class IfscCodeTest {
     void isValid_shouldReturnFalseForInvalidLength() {
         // Given
         String invalidIfsc = "SBIN012345";
-        
+
         // When & Then
         assertFalse(IfscCode.isValid(invalidIfsc));
     }
@@ -216,7 +209,7 @@ class IfscCodeTest {
     void isValid_shouldReturnFalseForMissingReservedZero() {
         // Given
         String invalidIfsc = "SBIN1123456";
-        
+
         // When & Then
         assertFalse(IfscCode.isValid(invalidIfsc));
     }
@@ -238,7 +231,7 @@ class IfscCodeTest {
     void toString_shouldReturnIfscCode() {
         // Given
         IfscCode ifsc = IfscCode.of("SBIN0123456");
-        
+
         // When & Then
         assertEquals("SBIN0123456", ifsc.toString());
     }
@@ -248,10 +241,10 @@ class IfscCodeTest {
     void toFormattedString_shouldReturnFormattedRepresentation() {
         // Given
         IfscCode ifsc = IfscCode.of("SBIN0123456");
-        
+
         // When
         String formatted = ifsc.toFormattedString();
-        
+
         // Then
         assertTrue(formatted.contains("SBIN"));
         assertTrue(formatted.contains("123456"));
@@ -266,7 +259,7 @@ class IfscCodeTest {
         IfscCode ifsc1 = IfscCode.of("SBIN0123456");
         IfscCode ifsc2 = IfscCode.of("SBIN0123456");
         IfscCode ifsc3 = IfscCode.of("HDFC0001234");
-        
+
         // Then
         assertEquals(ifsc1, ifsc2);
         assertNotEquals(ifsc1, ifsc3);
@@ -279,7 +272,7 @@ class IfscCodeTest {
         // Given
         IfscCode ifsc1 = IfscCode.of("sbin0123456");
         IfscCode ifsc2 = IfscCode.of("SBIN0123456");
-        
+
         // Then
         assertEquals(ifsc1, ifsc2);
     }
@@ -289,10 +282,10 @@ class IfscCodeTest {
     void ofUnchecked_shouldCreateWithoutValidation() {
         // Given - this would normally fail validation
         String potentiallyInvalidIfsc = "SBIN0123456";
-        
+
         // When
         IfscCode ifsc = IfscCode.ofUnchecked(potentiallyInvalidIfsc);
-        
+
         // Then
         assertNotNull(ifsc);
         assertEquals("SBIN0123456", ifsc.getCode());
@@ -303,18 +296,18 @@ class IfscCodeTest {
     void shouldHandleMajorIndianBanks() {
         // Given - Major Indian bank IFSC codes
         String[] ifscCodes = {
-            "SBIN0123456", // State Bank of India
-            "HDFC0001234", // HDFC Bank
-            "ICIC0001234", // ICICI Bank
-            "PUNB0123456", // Punjab National Bank
-            "BARB0123456", // Bank of Baroda
-            "CNRB0001234", // Canara Bank
-            "UBIN0123456", // Union Bank
-            "AXIS0001234", // Axis Bank
-            "KKBK0001234", // Kotak Mahindra Bank
-            "YESB0001234"  // Yes Bank
+                "SBIN0123456", // State Bank of India
+                "HDFC0001234", // HDFC Bank
+                "ICIC0001234", // ICICI Bank
+                "PUNB0123456", // Punjab National Bank
+                "BARB0123456", // Bank of Baroda
+                "CNRB0001234", // Canara Bank
+                "UBIN0123456", // Union Bank
+                "AXIS0001234", // Axis Bank
+                "KKBK0001234", // Kotak Mahindra Bank
+                "YESB0001234" // Yes Bank
         };
-        
+
         // When & Then
         for (String ifscString : ifscCodes) {
             IfscCode ifsc = IfscCode.of(ifscString);

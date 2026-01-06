@@ -1,9 +1,0 @@
-====================================================
- User Registration & Password Reset Test
-====================================================
-
-[0;34m1️⃣  Testing User Registration[0m
----------------------------------------------------
-Registering user: testuser_1762461951
-❌ Registration failed
-  HTTP Status: 400

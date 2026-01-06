@@ -1,0 +1,296 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "com.finsync.bankingsystem.cardnetwork.grpc";
+option java_outer_classname = "CardNetworkProto";
+
+package cardnetwork;
+
+// ============================================================================
+// COMMON MESSAGES
+// ============================================================================
+
+// Amount message for consistent currency handling across all operations
+message Amount {
+  double value = 1;
+  string currency = 2; // INR default
+}
+
+// ============================================================================
+// SERVICE
+// ============================================================================
+
+// Card Network Service - Main service for card transaction routing
+service CardNetworkService {
+  // Validate card details
+  rpc ValidateCard(CardValidationRequest) returns (CardValidationResponse);
+  
+  // Process withdrawal transaction
+  rpc ProcessWithdrawal(WithdrawalRequest) returns (TransactionResponse);
+  
+  // Process deposit transaction
+  rpc ProcessDeposit(DepositRequest) returns (TransactionResponse);
+  
+  // Process fund transfer
+  rpc ProcessFundTransfer(FundTransferRequest) returns (TransactionResponse);
+  
+  // Process balance inquiry
+  rpc ProcessBalanceInquiry(BalanceInquiryRequest) returns (BalanceInquiryResponse);
+  
+  // Process PIN change
+  rpc ProcessPinChange(PinChangeRequest) returns (PinChangeResponse);
+  
+  // Get transaction status
+  rpc GetTransactionStatus(TransactionStatusRequest) returns (TransactionStatusResponse);
+  
+  // Route transaction to issuer bank
+  rpc RouteToIssuerBank(RoutingRequest) returns (RoutingResponse);
+  
+  // Process initial authentication for cross-bank ATM sessions
+  rpc ProcessInitAuth(InitAuthRequest) returns (InitAuthResponse);
+
+  // Get mini statement
+  rpc GetMiniStatement(MiniStatementRequest) returns (MiniStatementResponse);
+}
+
+// Card Validation Request
+message CardValidationRequest {
+  string card_number = 1;
+  string expiry_date = 2;
+  string cvv_hash = 3; // SHA-256 hash of CVV for secure validation
+  string atm_id = 4;
+  string request_id = 5;
+  int64 timestamp = 6;
+}
+
+// Card Validation Response
+message CardValidationResponse {
+  bool is_valid = 1;
+  string response_code = 2;
+  string response_message = 3;
+  
+  // Enhanced fields for session creation at Gateway
+  string card_holder_name = 4;
+  string account_type = 5;
+  string account_number = 6;
+  string card_type = 7; // VISA, MASTERCARD, RUPAY, DEBIT
+  string card_status = 8; // ACTIVE, BLOCKED, EXPIRED, etc.
+  string masked_card_number = 9;
+  string expiry_date = 10;
+  string issuer_bank_id = 11;
+  string request_id = 12;
+}
+
+// Withdrawal Request
+message WithdrawalRequest {
+  string card_number = 1;
+  string encrypted_pin = 2;
+  Amount amount = 3;
+  string atm_id = 4;
+  string request_id = 5;
+  int64 timestamp = 6;
+  string transaction_id = 7;
+}
+
+// Deposit Request
+message DepositRequest {
+  string card_number = 1;
+  string encrypted_pin = 2;
+  Amount amount = 3;
+  string atm_id = 4;
+  string request_id = 5;
+  int64 timestamp = 6;
+  string transaction_id = 7;
+}
+
+// Fund Transfer Request
+message FundTransferRequest {
+  string sender_card_number = 1;
+  string encrypted_pin = 2;
+  string recipient_account_number = 3;
+  string recipient_bank_ifsc = 4; // IFSC Code: 11-character code (e.g., SBIN0123456) - Format: AAAA0BBBBBB (Bank Code + 0 + Branch Code)
+  Amount amount = 5;
+  string atm_id = 6;
+  string request_id = 7;
+  int64 timestamp = 8;
+  string remarks = 9;
+  string transaction_id = 10; // Pre-generated transaction ID from initiating bank - Card Network will use this ID
+}
+
+// Transaction Status Enum (matches atm_service.proto)
+enum TransactionStatus {
+  TRANSACTION_STATUS_UNSPECIFIED = 0;
+  PENDING = 1;
+  APPROVED = 2;
+  DECLINED = 3;
+  FAILED = 4;
+  REVERSED = 5;
+  FLAGGED = 6;
+}
+
+// Generic Transaction Response
+message TransactionResponse {
+  TransactionStatus status = 1;
+  string transaction_id = 2;
+  string response_code = 3;
+  string response_message = 4;
+  Amount amount = 5;
+  Amount balance = 6;
+  int64 timestamp = 7;
+  string request_id = 8;
+  TransactionDetails details = 9;
+}
+
+// Transaction Details
+message TransactionDetails {
+  string account_number = 1;
+  string bank_name = 2;
+  string transaction_type = 3;
+  string reference_number = 4;
+}
+
+// Transaction Status Request
+message TransactionStatusRequest {
+  string transaction_id = 1;
+  string request_id = 2;
+}
+
+// Transaction Status Response
+message TransactionStatusResponse {
+  string transaction_id = 1;
+  TransactionStatus status = 2;
+  string response_message = 3;
+  int64 timestamp = 4;
+  TransactionDetails details = 5;
+}
+
+// Routing Request
+message RoutingRequest {
+  string card_number = 1;
+  string transaction_type = 2; // WITHDRAWAL, DEPOSIT, TRANSFER
+  bytes payload = 3;
+  string request_id = 4;
+}
+
+// Routing Response
+message RoutingResponse {
+  bool routed = 1;
+  string issuer_bank_id = 2;
+  string issuer_bank_endpoint = 3;
+  string response_message = 4;
+}
+
+// ============================================================================
+// BALANCE INQUIRY
+// ============================================================================
+
+// Balance Inquiry Request
+message BalanceInquiryRequest {
+  string card_number = 1;
+  string encrypted_pin = 2;
+  string atm_id = 3;
+  string request_id = 4;
+  int64 timestamp = 5;
+}
+
+// Balance Inquiry Response
+message BalanceInquiryResponse {
+  bool success = 1;
+  Amount available_balance = 2;
+  Amount total_balance = 3;
+  Amount hold_amount = 4;
+  string account_type = 5;
+  string account_number = 6;
+  string response_code = 7;
+  string response_message = 8;
+  string request_id = 9;
+}
+
+// ----------------------------------------------------------------------------
+// PIN CHANGE
+// ============================================================================
+
+// PIN Change Request
+message PinChangeRequest {
+  string card_number = 1;
+  string encrypted_old_pin = 2;
+  string encrypted_new_pin = 3;
+  string atm_id = 4;
+  string request_id = 5;
+  int64 timestamp = 6;
+}
+
+// PIN Change Response
+message PinChangeResponse {
+  bool success = 1;
+  string response_code = 2;
+  string response_message = 3;
+  string request_id = 4;
+}
+
+// ============================================================================
+// INITIAL AUTHENTICATION (Cross-Bank ATM Sessions)
+// ============================================================================
+
+// Initial Authentication Request (from Acquiring Bank to Card Network)
+message InitAuthRequest {
+  string card_number = 1;
+  string expiry_date = 2;
+  string cvv_hash = 3; // SHA-256 hash of CVV for secure validation
+  string atm_id = 4;
+  string acquiring_bank_id = 5; // Bank ID of the ATM
+  string request_id = 6;
+  int64 timestamp = 7;
+}
+
+// ============================================================================
+// MINI STATEMENT
+// ============================================================================
+
+// Mini Statement Request
+message MiniStatementRequest {
+  string card_number = 1;
+  string encrypted_pin = 2;
+  string atm_id = 3;
+  string request_id = 4;
+  int64 timestamp = 5;
+  int32 days_ago = 6; // Number of days to retrieve transactions for (e.g., 7, 30, 90)
+}
+
+// Mini Statement Transaction Item
+message MiniStatementTransaction {
+  string date = 1; // YYYY-MM-DD or formatted
+  string narration = 2; // <CHANNEL>-<Remarks>-<DR/CR>-<REFERENCE>
+  string reference_number = 3;
+  string transaction_type = 4; // DR or CR
+  Amount amount = 5;
+  Amount balance = 6;
+}
+
+// Mini Statement Response
+message MiniStatementResponse {
+  bool success = 1;
+  string response_code = 2;
+  string response_message = 3;
+  repeated MiniStatementTransaction transactions = 4;
+  string request_id = 5;
+}
+
+// Initial Authentication Response (from Card Network to Acquiring Bank)
+message InitAuthResponse {
+  bool success = 1;
+  string response_code = 2; // SUCCESS, CARD_NOT_FOUND, CARD_BLOCKED, etc.
+  string response_message = 3;
+  
+  // Card and Account Details (on success)
+  string card_holder_name = 4;
+  string account_type = 5; // SAVINGS, CURRENT, SALARY
+  string account_number = 6;
+  string card_type = 7; // DEBIT, CREDIT
+  string card_status = 8; // ACTIVE, BLOCKED, EXPIRED, etc.
+  string masked_card_number = 9;
+  string expiry_date = 10;
+  string issuer_bank_id = 11;
+  string issuer_bank_name = 12;
+  string request_id = 13;
+}

@@ -1,66 +1,62 @@
 <?page title="Fund Transfer" contentType="text/html;charset=UTF-8"?>
-<?link rel="stylesheet" type="text/css" href="/theme/style.css"?>
-
+<?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
+<?component name="keyboard" macroURI="/WEB-INF/macros/keyboard.zul" class="com.finsync.bsync_atm.ui.macros.Keyboard"?>
 <zk>
-	<window apply="ui.pages.FundTransferComposer" height="100%">
-
-		<!-- 	header component -->
-		<header id="headerComp" />
-
-
+	<window apply="com.finsync.bsync_atm.ui.pages.FundTransferComposer" height="100%"><!-- 	header component -->
+		<header id="headerComp"/>
 		<div sclass="virtualCardContainer">
-
 			<vbox align="center" spacing="16px">
-
 				<hbox width="100%">
 					<vbox spacing="5px" align="start" hflex="1">
-
-						<label value="Fund Transfer" sclass="accHolder" />
-						<label
-							value="This information will be securely" />
+						<label value="${labels.fundtransfer.title}" sclass="accHolder"/>
+						<label value="${labels.fundtransfer.info}"/>
 					</vbox>
-
-					<hbox align="center">
-						<image src="/assets/back.svg" class="icon18" />
-						<label value="Back" />
+					<hbox align="center" id="backBtn">
+						<image src="/assets/back.svg" class="icon18"/>
+						<label value="Back"/>
 					</hbox>
 				</hbox>
+				<hbox width="100%" spacing="20px" style="position: relative;">
+					<numpad id="mainNumpad" targetId="accountNumberBox"/>
+					
+					<window id="keyboardWin" visible="false" mode="overlapped" title="Keyboard" border="normal" width="auto" position="center,bottom" style="background-color: #333; z-index: 2000;">
+						<keyboard id="mainKeyboard"/>
+					</window>
 
-				<hbox width="100%" spacing="20px"
-					style="position: relative;">
-
-					<numpad id="mainNumpad" targetId="cardNumberBox" />
-
-					<vlayout sclass="mid-content">
-						<vlayout>
-							<label sclass="mid-content-title"
-								value="Receiver's Bank Details" />
-
-							<textbox id="accountNumberBox"
-								style="width:100%; " placeholder="Bank account number"
-								sclass="inputBox" />
-
-							<textbox id="ifscCodeBox"
-								style="width:100%; " placeholder="IFSC Code" sclass="inputBox" />
-
+					<vlayout sclass="mid-content" id="fundtransferContent">
+						<!-- Step 1: Receiver Details -->
+						<vlayout id="step1Layout" spacing="10px">
+							<label sclass="mid-content-title" value="${labels.fundtransfer.receiver.detailsLabel}"/>
+							<textbox id="accountNumberBox" readonly="true" style="width:100%; " placeholder="Bank account number" sclass="inputBox"/>
+							<textbox id="ifscCodeBox" readonly="true" style="width:100%; " placeholder="IFSC Code" sclass="inputBox"/>
 						</vlayout>
 
-						<hbox style="margin-left:auto;">
-							<button id="verifyBtn" label="Continue"
-								sclass="verifyBtn" />
+						<!-- Step 2: Amount and Remarks -->
+						<vlayout id="step2Layout" visible="false" spacing="10px">
+							<label sclass="mid-content-title" value="Enter Transfer Details"/>
+							<textbox id="amountBox" readonly="true" style="width:100%;" placeholder="Amount (₹)" sclass="inputBox"/>
+							<textbox id="remarksBox" readonly="true" style="width:100%;" placeholder="Remarks (Optional)" sclass="inputBox"/>
+						</vlayout>
+
+						<!-- Step 3: Confirm and PIN -->
+						<vlayout id="step3Layout" visible="false" spacing="10px">
+							<label sclass="mid-content-title" value="Confirm &amp; Enter PIN"/>
+							<vbox spacing="5px">
+								<label id="confirmAmountLabel" sclass="confirm-text" style="font-size: 18px; font-weight: bold;"/>
+								<label id="confirmAccountLabel" sclass="confirm-text"/>
+							</vbox>
+							<separator height="10px"/>
+							<textbox id="pinBox" readonly="true" type="password" style="width:100%;" placeholder="Enter 4-digit PIN" sclass="inputBox"/>
+						</vlayout>
+
+						<hbox style="margin-left:auto; margin-top: 20px;">
+							<button id="actionBtn" label="Continue" sclass="verifyBtn"/>
 						</hbox>
-
 					</vlayout>
-
 				</hbox>
-
 			</vbox>
-
 		</div>
-
-		<!-- 		footer component -->
-		<!-- 		<footer id="footerComp" /> -->
-
+		
+		<footer id="footerComp" /> 
 	</window>
-
 </zk>

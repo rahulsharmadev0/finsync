@@ -1,6 +1,6 @@
 package com.finsync.bankingsystem.gateway.repository;
 
-import com.finsync.bankingsystem.gateway.domain.model.AtmSession;
+import com.finsync.bankingsystem.gateway.domain.entity.AtmSession;
 import com.finsync.bankingsystem.gateway.domain.repository.AtmSessionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -40,16 +40,14 @@ class AtmSessionRepositoryTest {
 
     @Test
     void updateLastAccessTime_refreshesExpiresAtAndWritesWithSessionTTL() throws Exception {
+        int sessionTTL = 180; // 3 minutes
         AtmSession session = AtmSession.builder()
             .sessionId("sess-123")
             .atmId("ATM-1")
             .cardNumber("411111******1111")
-            .accountId("acct-1")
-            .customerId("cust-1")
             .createdAt(LocalDateTime.now().minusMinutes(5))
             .lastAccessTime(LocalDateTime.now().minusMinutes(5))
             .expiresAt(LocalDateTime.now().minusMinutes(2))
-            .expiresInSeconds(180)
             .build();
 
         repository.updateLastAccessTime(session);
@@ -64,13 +62,13 @@ class AtmSessionRepositoryTest {
         assertThat(key).isEqualTo("atm:session:" + session.getSessionId());
 
         Duration ttl = ttlCaptor.getValue();
-        assertThat(ttl).isEqualTo(Duration.ofSeconds(session.getExpiresInSeconds()));
+        assertThat(ttl).isEqualTo(Duration.ofSeconds(sessionTTL));
 
         String json = valueCaptor.getValue();
         AtmSession written = objectMapper.readValue(json, AtmSession.class);
 
-        // expiresAt should be approximately now + expiresInSeconds
-        LocalDateTime expected = LocalDateTime.now().plusSeconds(session.getExpiresInSeconds());
+        // expiresAt should be approximately now + sessionTTL
+        LocalDateTime expected = LocalDateTime.now().plusSeconds(sessionTTL);
         // Allow small clock drift: check written.expiresAt is after now and within 5 seconds of expected
         assertThat(written.getExpiresAt()).isAfter(LocalDateTime.now().minusSeconds(1));
         assertThat(written.getExpiresAt()).isBefore(expected.plusSeconds(5));

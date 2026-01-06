@@ -1,0 +1,10 @@
+<div sclass="atm-engineer-footer">
+    <div sclass="atm-engineer-footerbtn">
+        <button id="unbindBtn" sclass="navbtn-logout navbtn-unbind">UNBIND ATM</button>
+        <button id="logoutBtn" sclass="navbtn-logout">LOGOUT</button>
+    </div>
+    <div sclass="footer-text">
+        <label sclass="content-title">Logged in as:</label>
+        <label id="engineerNameLabel" sclass="footer-user">Engineer</label>
+    </div>
+</div>

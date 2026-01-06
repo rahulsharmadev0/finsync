@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:context="http://www.springframework.org/schema/context"
+    xmlns:aop="http://www.springframework.org/schema/aop"
+    xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
+                        http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context-3.0.xsd
+                        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop-2.0.xsd">
+
+    <!-- ========== PROPERTY PLACEHOLDER ========== -->
+    <!-- <bean class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
+        <property name="location" value="classpath:atm.properties"/>
+        <property name="ignoreResourceNotFound" value="true"/>
+    </bean> -->
+
+    <!-- ========== CONFIGURATION BEANS ========== -->
+    
+    <!-- ATM Configuration - uses public constructor (loads from atm.properties) -->
+    <bean id="atmConfig" class="com.finsync.bsync_atm.logic.config.AtmConfig"/>
+    
+    <!-- HSM Configuration - loads HSM keys for PIN encryption -->
+    <bean id="hsmConfig" class="com.finsync.bsync_atm.logic.config.HsmConfig"/>
+
+    <!-- ========== SERVICE BEANS ========== -->
+    
+    <!-- HSM Service - provides PIN encryption -->
+    <bean id="hsmService" class="com.finsync.bsync_atm.logic.service.HsmService">
+        <property name="hsmConfig" ref="hsmConfig"/>
+    </bean>
+
+    <!-- Pin Encryption Service -->
+    <bean id="pinEncryptionService" class="com.finsync.bsync_atm.logic.service.PinEncryptionService">
+        <property name="atmSessionManager" ref="atmSessionManager"/>
+        <property name="hsmService" ref="hsmService"/>
+    </bean>
+    
+    <!-- Gateway gRPC Client - communicates with banking backend -->
+    <bean id="gatewayGrpcClient" class="com.finsync.bsync_atm.logic.service.GatewayGrpcClient"/>
+    
+    <!-- 
+        ATM Terminal Context - SESSION Scoped (per browser session)
+        Each browser session represents a separate ATM terminal.
+        This allows testing multiple ATM machines concurrently from different browsers.
+        NOTE: In production, this would typically be singleton for a physical terminal,
+        but for development/testing with multiple simulated ATMs, session-scope is needed.
+    -->
+    <bean id="atmTerminalContext" class="com.finsync.bsync_atm.logic.context.AtmTerminalContext" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+    </bean>
+
+    <!-- Customer Session Context - SESSION Scoped (per customer) -->
+    <bean id="customerSessionContext" class="com.finsync.bsync_atm.logic.context.CustomerSessionContext" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+    </bean>
+
+    <!-- 
+        ATM Session Manager - SESSION Scoped (facade for both contexts)
+        Session-scoped because it manages customer session state,
+        but it references the session-scoped terminal context for ATM binding.
+    -->
+    <bean id="atmSessionManager" class="com.finsync.bsync_atm.logic.service.AtmSessionManager" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+        <property name="atmTerminalContext" ref="atmTerminalContext"/>
+        <property name="customerSessionContext" ref="customerSessionContext"/>
+    </bean>
+
+    <!-- 
+        ATM Binding Heartbeat Service - SESSION Scoped
+        Maintains the distributed binding with the gateway server.
+        Session-scoped to support multiple ATM terminals from different browser sessions.
+    -->
+    <bean id="atmBindingHeartbeatService" class="com.finsync.bsync_atm.logic.service.AtmBindingHeartbeatService" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+        <constructor-arg ref="gatewayGrpcClient"/>
+        <constructor-arg ref="atmTerminalContext"/>
+    </bean>
+
+    <!-- ========== DATABASE BEANS ========== -->
+    
+    <!-- DataSource for MySQL Database -->
+    <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="com.mysql.cj.jdbc.Driver"/>
+        <property name="url" value="jdbc:mysql://localhost:3306/atm_local_db?serverTimezone=UTC"/>
+        <property name="username" value="root"/>
+        <property name="password" value="root"/>
+    </bean>
+
+    <!-- ========== DAO BEANS ========== -->
+    
+    <bean id="cashInventoryDao" class="com.finsync.bsync_atm.domain.dao.CashInventoryDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    
+    <bean id="cassetteDao" class="com.finsync.bsync_atm.domain.dao.CassetteDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    
+    <bean id="cassetteTransactionDao" class="com.finsync.bsync_atm.domain.dao.CassetteTransactionDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+    
+    <!-- ========== SERVICE BEANS ========== -->
+    
+    <!-- Cash Status Service - provides cash status data for dashboard -->
+    <bean id="cashStatusService" class="com.finsync.bsync_atm.logic.service.CashStatusService">
+        <property name="cashInventoryDao" ref="cashInventoryDao"/>
+        <property name="cassetteDao" ref="cassetteDao"/>
+    </bean>
+    
+    <bean id="lowCashAlertDao" class="com.finsync.bsync_atm.domain.dao.LowCashAlertDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- Logs DAO - Aggregates logs from cassette_transaction and low_cash_alert tables -->
+    <bean id="logsDao" class="com.finsync.bsync_atm.domain.dao.LogsDao">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- ========== MANAGER BEANS ========== -->
+    
+    <!-- 
+        Cash Inventory Manager - SESSION Scoped (per ATM terminal)
+        Each browser session represents a separate ATM with its own cash inventory state.
+        The manager caches cassette data per-session, filtered by the session's bound ATM ID.
+        Uses ICashInventoryManager interface for JDK dynamic proxy.
+    -->
+    <bean id="cashInventoryManager" class="com.finsync.bsync_atm.logic.service.CashInventoryManager" scope="session">
+        <aop:scoped-proxy proxy-target-class="false"/>
+        <property name="atmSessionManager" ref="atmSessionManager"/>
+        <property name="inventoryDao" ref="cashInventoryDao"/>
+        <property name="cassetteDao" ref="cassetteDao"/>
+        <property name="transactionDao" ref="cassetteTransactionDao"/>
+        <property name="alertDao" ref="lowCashAlertDao"/>
+    </bean>
+
+    <!-- ========== ZK / SECURITY BEANS ========== -->
+    
+    <!-- ATM User Details Service for Spring Security -->
+    <bean id="atmUserDetailsService" class="com.finsync.bsync_atm.zk.AtmUserDetailsService"/>
+    
+    <!-- Security configuration -->
+    <import resource="applicationContext-security.xml"/>
+</beans>
