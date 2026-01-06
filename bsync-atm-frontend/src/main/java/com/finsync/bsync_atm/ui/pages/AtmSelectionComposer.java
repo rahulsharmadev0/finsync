@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 
 /**
  * Controller for ATM Selection page.
- * Allows engineer to selecting an ATM to bind this terminal to.
+ * Allows engineer to select an ATM to bind this terminal to.
  */
 @Slf4j
 @VariableResolver(DelegatingVariableResolver.class)
