@@ -35,6 +35,9 @@ public class WithdrawComposer extends BaseComposer<Component> {
 	@WireVariable
 	private PinEncryptionService pinEncryptionService;
 
+	@WireVariable
+	private com.finsync.bsync_atm.logic.service.ICashInventoryManager cashInventoryManager;
+
 	@Wire
 	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
 
@@ -48,6 +51,11 @@ public class WithdrawComposer extends BaseComposer<Component> {
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
 		// Set initial numpad target
 		setNumpadTarget("amountBox");
+
+		// Ensure cash inventory is initialized
+		if (cashInventoryManager != null) {
+			cashInventoryManager.initialize();
+		}
 	}
 
 	@Listen("onClick = #amountBox; onFocus = #amountBox")
@@ -137,6 +145,40 @@ public class WithdrawComposer extends BaseComposer<Component> {
 
 	private void processWithdrawal(double amount, String pin) {
 		try {
+			// =========================================================================
+			// PHASE 1: PRE-VALIDATION (Physical Cash Check)
+			// =========================================================================
+			java.math.BigDecimal amountBd = java.math.BigDecimal.valueOf(amount);
+
+			// 1. Check if ATM has enough total cash and correct denominations
+			if (!cashInventoryManager.canDispense(amountBd)) {
+				// Try to get breakdown to see if it's a denomination mismatch or total mismatch
+				java.util.Map<Integer, Integer> breakdown = cashInventoryManager.calculateNoteBreakdown(amountBd);
+
+				String errorMsg;
+				if (cashInventoryManager.getTotalCash().compareTo(amountBd) < 0) {
+					errorMsg = "ATM temporarily out of cash or insufficient funds.";
+				} else if (breakdown == null || breakdown.isEmpty()) {
+					errorMsg = "Cannot dispense exact amount with available note denominations.";
+				} else {
+					errorMsg = "ATM cannot process this withdrawal amount.";
+				}
+
+				AtmMessageBox.showError(errorMsg, "Transaction Declined");
+				return;
+			}
+
+			// Calculate final breakdown to be used after approval
+			java.util.Map<Integer, Integer> noteBreakdown = cashInventoryManager.calculateNoteBreakdown(amountBd);
+			if (noteBreakdown == null) {
+				AtmMessageBox.showError("Unexpected cash allocation error.", "Error");
+				return;
+			}
+
+			// =========================================================================
+			// PHASE 2: EXECUTION (Gateway Call)
+			// =========================================================================
+
 			// Encrypt PIN
 			String encryptedPin = pinEncryptionService.encryptPin(pin);
 
@@ -154,8 +196,27 @@ public class WithdrawComposer extends BaseComposer<Component> {
 			// Call Gateway API
 			WithdrawResponse response = gatewayGrpcClient.withdraw(request);
 
+			// =========================================================================
+			// PHASE 3: POST-TRANSACTION (Inventory Update)
+			// =========================================================================
+
 			// Check transaction status
 			if (response.getStatus() == TransactionStatus.APPROVED) {
+				// SUCCESS: Dispense notes (Update ATM DB)
+				try {
+					cashInventoryManager.dispenseNotes(noteBreakdown, response.getTransactionId());
+				} catch (Exception e) {
+					// CRITICAL: Transaction approved but dispense failed.
+					// In real world, this would trigger a reversal.
+					// For now, we log it and show error, but money is already deducted.
+					com.finsync.bsync_atm.ui.util.AtmMessageBox.showError(
+							"Transaction Approved but Dispense Failed! Contact Support.\nRef: "
+									+ response.getTransactionId(),
+							"CRITICAL ERROR");
+					e.printStackTrace();
+					return;
+				}
+
 				// Store transaction details in session for receipt
 				atmSessionManager.setLastTransaction(response);
 
