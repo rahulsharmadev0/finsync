@@ -181,7 +181,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 
 			// Use FormatUtil for cleaning amount
 			double amount = FormatUtil.parseAmount(amountBox.getValue());
-			String recipientAccount = accountNumberBox.getValue();
+			String recipientAccount = FormatUtil.cleanDigits(accountNumberBox.getValue());
 			String recipientIfsc = ifscCodeBox.getValue();
 			String remarks = remarksBox.getValue(); // Optional - verify where to put remarks if Proto allows
 

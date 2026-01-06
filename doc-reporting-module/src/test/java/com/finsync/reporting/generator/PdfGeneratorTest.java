@@ -8,7 +8,6 @@ import com.finsync.reporting.exception.PdfGenerationException;
 import com.finsync.reporting.template.TemplateRegistry;
 import com.finsync.reporting.template.TemplateResolver;
 import net.sf.jasperreports.engine.JRDataSource;
-import net.sf.jasperreports.engine.JREmptyDataSource;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
 import org.junit.jupiter.api.AfterEach;
