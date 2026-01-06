@@ -7,6 +7,8 @@ import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zul.Textbox;
+import org.zkoss.zul.Vlayout;
+import org.zkoss.zul.Button;
 
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 
@@ -32,6 +34,15 @@ public class PinChangeComposer extends BaseComposer<Component> {
 
 	@Wire
 	private Textbox confirmPinBox;
+
+	@Wire
+	private Vlayout step1Layout;
+	@Wire
+	private Vlayout step2Layout;
+	@Wire
+	private Button actionBtn;
+
+	private int currentStep = 1;
 
 	@WireVariable
 	private PinEncryptionService pinEncryptionService;
@@ -96,8 +107,34 @@ public class PinChangeComposer extends BaseComposer<Component> {
 		confirmPinBox.setValue(digitsOnly);
 	}
 
-	@Listen("onClick = #changePinBtn")
-	public void onChangePin(Event event) {
+	@Listen("onClick = #actionBtn")
+	public void onAction(Event event) {
+		if (currentStep == 1) {
+			processStep1();
+		} else {
+			processStep2();
+		}
+	}
+
+	private void processStep1() {
+		String oldPin = oldPinBox.getValue();
+		if (oldPin.isEmpty() || oldPin.length() != 4) {
+			AtmMessageBox.showError("Please enter valid old PIN (4 digits)", "Invalid Input");
+			return;
+		}
+
+		// Proceed to step 2
+		step1Layout.setVisible(false);
+		step2Layout.setVisible(true);
+		actionBtn.setLabel("Change Now");
+
+		// Set focus to new pin box
+		currentStep = 2;
+		setNumpadTarget("newPinBox");
+		newPinBox.setFocus(true);
+	}
+
+	private void processStep2() {
 		String oldPin = oldPinBox.getValue();
 		String newPin = newPinBox.getValue();
 		String confirmPin = confirmPinBox.getValue();

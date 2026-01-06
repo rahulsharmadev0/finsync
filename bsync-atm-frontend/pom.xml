@@ -231,8 +231,14 @@
                 </configuration>
                 <executions>
                     <execution>
+                        <id>compile-protoc</id>
                         <goals>
                             <goal>compile</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>compile-custom-protoc</id>
+                        <goals>
                             <goal>compile-custom</goal>
                         </goals>
                     </execution>

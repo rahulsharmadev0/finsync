@@ -1,10 +1,8 @@
 <?page title="${labels.pinchange.title}" contentType="text/html;charset=UTF-8"?>
 <?link rel="stylesheet" type="text/css" href="/theme/style.css?v=${System.currentTimeMillis()}"?>
 <zk>
-	<window apply="com.finsync.bsync_atm.ui.pages.PinChangeComposer" height="100%">
-		<!-- header component -->
+	<window apply="com.finsync.bsync_atm.ui.pages.PinChangeComposer" height="100%"><!-- header component -->
 		<header id="headerComp"/>
-		
 		<vbox sclass="virtualCardContainer" align="center" spacing="16px">
 			<hbox width="100%">
 				<vbox spacing="5px" align="start" hflex="1">
@@ -16,37 +14,29 @@
 					<label value="${labels.pinchange.back}"/>
 				</hbox>
 			</hbox>
-			
 			<hlayout spacing="20px">
-				<numpad id="mainNumpad" targetId="oldPinBox"/>
-				
-				<vlayout sclass="mid-content" spacing="10px">
-					<!-- Old PIN -->
+				<numpad id="mainNumpad" targetId="oldPinBox"/><!-- Step 1: Old PIN -->
+				<vlayout id="step1Layout" spacing="10px">
 					<vbox hflex="1">
 						<label value="${labels.pinchange.oldpin.label}"/>
 						<textbox id="oldPinBox" readonly="true" type="password" hflex="1" placeholder="${labels.pinchange.oldpin.placeholder}" sclass="inputBox"/>
 					</vbox>
-					
-					<!-- New PIN -->
+				</vlayout><!-- Step 2: New PIN & Confirm -->
+				<vlayout id="step2Layout" visible="false" spacing="10px"><!-- New PIN -->
 					<vbox hflex="1">
 						<label value="${labels.pinchange.newpin.label}"/>
 						<textbox id="newPinBox" readonly="true" type="password" hflex="1" placeholder="${labels.pinchange.newpin.placeholder}" sclass="inputBox"/>
-					</vbox>
-					
-					<!-- Confirm PIN -->
+					</vbox><!-- Confirm PIN -->
 					<vbox hflex="1">
 						<label value="${labels.pinchange.confirmpin.label}"/>
 						<textbox id="confirmPinBox" readonly="true" type="password" hflex="1" placeholder="${labels.pinchange.confirmpin.placeholder}" sclass="inputBox"/>
 					</vbox>
-					
-					<hbox style="margin-left:auto;">
-						<button id="changePinBtn" label="${labels.pinchange.continueBtn.label}" sclass="verifyBtn"/>
-					</hbox>
 				</vlayout>
+				<hbox style="margin-left:auto;">
+					<button id="actionBtn" label="Continue" sclass="verifyBtn"/>
+				</hbox>&lt;/vlayout&gt;
 			</hlayout>
-		</vbox>
-		
-		<!-- footer component -->
+		</vbox><!-- footer component -->
 		<footer id="footerComp"/>
 	</window>
 </zk>
