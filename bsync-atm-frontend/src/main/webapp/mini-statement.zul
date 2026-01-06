@@ -12,7 +12,7 @@
 					<label value="${labels.ministatement.header}" sclass="accHolder"/>
 					<label value="${labels.ministatement.info}"/>
 				</vbox>
-				<hbox align="center" style="cursor:pointer" onClick='Executions.sendRedirect("main-menu.zul")'>
+				<hbox align="center" id="backBtn" style="cursor:pointer" onClick='Executions.sendRedirect("main-menu.zul")'>
 					<image src="/assets/back.svg" class="icon18"/>
 					<label value="${labels.ministatement.back}"/>
 				</hbox>

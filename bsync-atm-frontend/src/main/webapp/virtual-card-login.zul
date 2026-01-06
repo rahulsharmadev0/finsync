@@ -9,7 +9,7 @@
 					<label value="${labels.virtualcard.header}" sclass="accHolder"/>
 					<label value="${labels.virtualcard.info}"/>
 				</vbox>
-				<hbox align="center">
+				<hbox align="center" id="backBtn" >
 					<image src="/assets/back.svg" class="icon18"/>
 					<label value="${labels.virtualcard.back}"/>
 				</hbox>

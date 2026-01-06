@@ -9,7 +9,7 @@
 					<label value="${labels.virtualotp.title}" sclass="accHolder"/>
 					<label value="${labels.virtualotp.subtitle}"/>
 				</vbox>
-				<hbox align="center">
+				<hbox align="center" id="backBtn">
 					<image src="/assets/back.svg" class="icon18"/>
 					<label value="Back"/>
 				</hbox>

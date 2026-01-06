@@ -207,7 +207,7 @@ public class VirtualCardLoginComposer extends BaseComposer<Component> {
 
 	@Listen("onClick = #backBtn")
 	public void onBack(Event event) {
-		Executions.sendRedirect("index.zul");
+		Executions.sendRedirect("select-language.zul");
 	}
 
 }
