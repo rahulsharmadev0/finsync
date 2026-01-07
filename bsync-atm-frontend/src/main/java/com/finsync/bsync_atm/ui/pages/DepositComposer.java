@@ -13,12 +13,14 @@ import org.zkoss.zul.Textbox;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
+import com.finsync.bsync_atm.ui.util.AmountFormattingUtil;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+import com.finsync.bsync_atm.ui.util.NumpadControllerBase;
+import com.finsync.bsync_atm.ui.util.PinValidationUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.DepositResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
-import com.finsync.bsync_atm.ui.util.FormatUtil;
 
 /**
  * Deposit page composer - handles cash deposit operations.
@@ -38,103 +40,57 @@ public class DepositComposer extends BaseComposer<Component> {
 	@Wire
 	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
 
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
+	private NumpadControllerBase numpadController;
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
-		// Set initial numpad target
-		setNumpadTarget("amountBox");
+		numpadController = new NumpadControllerBase(mainNumpad);
+		numpadController.setTarget("amountBox");
 	}
 
 	@Listen("onClick = #amountBox; onFocus = #amountBox")
 	public void onAmountBoxActivate(Event event) {
-		setNumpadTarget("amountBox");
+		numpadController.setTarget("amountBox");
 	}
 
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinBoxActivate(Event event) {
-		setNumpadTarget("pinBox");
+		numpadController.setTarget("pinBox");
 	}
 
 	@Listen("onNumpadInput = #amountBox; onChange = #amountBox")
 	public void onAmountInput(Event event) {
-		String value = amountBox.getValue();
-		// Remove existing commas and non-digits
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-
-		if (digitsOnly.isEmpty()) {
-			amountBox.setValue("");
-			return;
-		}
-
-		try {
-			// Parse as long
-			long amount = Long.parseLong(digitsOnly);
-			amountBox.setValue(FormatUtil.formatAmount(amount));
-		} catch (NumberFormatException e) {
-			amountBox.setValue(digitsOnly);
-		}
+		amountBox.setValue(AmountFormattingUtil.normalizeAmountInput(amountBox.getValue()));
 	}
 
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
-		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		pinBox.setValue(digitsOnly);
+		pinBox.setValue(PinValidationUtil.normalizePinInput(pinBox.getValue()));
 	}
 
 	@Listen("onClick = #depositBtn")
 	public void onDeposit(Event event) {
-		String amountStr = amountBox.getValue();
-		String pin = pinBox.getValue();
-
-		// Validate inputs
-		if (amountStr.isEmpty()) {
-			AtmMessageBox.showError("Please enter deposit amount", "Invalid Input");
-			return;
-		}
-
-		if (pin.isEmpty() || pin.length() != 4) {
-			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
-			return;
-		}
-
 		try {
-			double amount = FormatUtil.parseAmount(amountStr);
+			double amount = AmountFormattingUtil.parseAmountOrThrow(amountBox.getValue());
+			PinValidationUtil.validatePinOrThrow(pinBox.getValue());
 
-			if (amount <= 0) {
-				AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");
-				return;
-			}
-
-			// Confirm deposit
 			AtmMessageBox.showConfirm(
 					"Deposit ₹" + String.format("%.2f", amount) + "?",
 					"Confirm Deposit",
 					evt -> {
 						if (AtmMessageBox.ON_YES.equals(evt.getName())) {
-							processDeposit(amount, pin);
+							processDeposit(amount, pinBox.getValue());
 						}
 					});
 
-		} catch (NumberFormatException e) {
-			AtmMessageBox.showError("Invalid amount format", "Error");
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid Input");
 		}
 	}
 
 	private void processDeposit(double amount, String pin) {
 		try {
-			// Encrypt PIN
 			String encryptedPin = pinEncryptionService.encryptPin(pin);
-
-			// Create deposit request
 			DepositRequest request = DepositRequest.newBuilder()
 					.setSessionToken(atmSessionManager.getSessionToken())
 					.setAmount(Amount.newBuilder()
@@ -145,29 +101,18 @@ public class DepositComposer extends BaseComposer<Component> {
 					.setIdempotencyKey(UUID.randomUUID().toString())
 					.build();
 
-			// Call Gateway API
 			DepositResponse response = gatewayGrpcClient.deposit(request);
 
-			// Check transaction status
 			if (response.getStatus() == TransactionStatus.APPROVED) {
-				// Store transaction details in session for receipt
 				atmSessionManager.setLastTransaction(response);
-
-				// Update cached balance
 				if (response.hasBalance()) {
 					atmSessionManager.setCachedBalance(response.getBalance().getValue());
 				}
-
-				// Clear sensitive data
 				pinBox.setValue("");
 				amountBox.setValue("");
-
-				// Redirect to receipt page
 				Executions.sendRedirect("receipt.zul");
 			} else {
-				AtmMessageBox.showError(
-						"Deposit failed: " + response.getStatus().name(),
-						"Transaction Failed");
+				AtmMessageBox.showError("Deposit failed: " + response.getStatus().name(), "Transaction Failed");
 			}
 
 		} catch (AuthenticationException e) {
@@ -176,7 +121,6 @@ public class DepositComposer extends BaseComposer<Component> {
 			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
 			AtmMessageBox.showError("Error processing deposit: " + e.getMessage(), "Error");
-			e.printStackTrace();
 		}
 	}
 

@@ -108,45 +108,26 @@ public class MainMenuComposer extends SelectorComposer<Component> {
 
 	/**
 	 * Apply ATM capability restrictions to menu buttons.
-	 * Disabled buttons are visually indicated and clicking shows a message.
+	 * Disables buttons and applies visual styling based on ATM capabilities.
 	 */
 	private void applyCapabilityRestrictions() {
 		log.info("Applying ATM capability restrictions to main menu");
 
-		// Deposit button
-		if (depositBtn != null && !atmSessionManager.isDepositEnabled()) {
-			depositBtn.setDisabled(true);
-			depositBtn.setSclass("btn btn-disabled");
-			log.info("Deposit disabled for this ATM");
-		}
+		disableIfUnsupported(depositBtn, atmSessionManager.isDepositEnabled(), "Deposit");
+		disableIfUnsupported(withdrawBtn, atmSessionManager.isWithdrawalEnabled(), "Withdrawal");
+		disableIfUnsupported(transferBtn, atmSessionManager.isFundTransferEnabled(), "Fund transfer");
+		disableIfUnsupported(balanceBtn, atmSessionManager.isBalanceInquiryEnabled(), "Balance inquiry");
+		disableIfUnsupported(statementBtn, atmSessionManager.isMiniStatementEnabled(), "Mini statement");
+		disableIfUnsupported(pinChangeBtn, atmSessionManager.isPinChangeEnabled(), "PIN change");
+	}
 
-		// Withdrawal button
-		if (withdrawBtn != null && !atmSessionManager.isWithdrawalEnabled()) {
-			withdrawBtn.setDisabled(true);
-			withdrawBtn.setSclass("btn btn-disabled");
-			log.info("Withdrawal disabled for this ATM");
+	private void disableIfUnsupported(Button button, boolean isEnabled, String featureName) {
+		if (button != null && !isEnabled) {
+			button.setDisabled(true);
+			button.setSclass("btn btn-disabled");
+			log.info("{} disabled for this ATM", featureName);
 		}
-
-		// Fund Transfer button
-		if (transferBtn != null && !atmSessionManager.isFundTransferEnabled()) {
-			transferBtn.setDisabled(true);
-			transferBtn.setSclass("btn btn-disabled");
-			log.info("Fund transfer disabled for this ATM");
-		}
-
-		// Balance Inquiry button
-		if (balanceBtn != null && !atmSessionManager.isBalanceInquiryEnabled()) {
-			balanceBtn.setDisabled(true);
-			balanceBtn.setSclass("btn btn-disabled");
-			log.info("Balance inquiry disabled for this ATM");
-		}
-
-		// Mini Statement button
-		if (statementBtn != null && !atmSessionManager.isMiniStatementEnabled()) {
-			statementBtn.setDisabled(true);
-			statementBtn.setSclass("btn btn-disabled");
-			log.info("Mini statement disabled for this ATM");
-		}
+	}
 
 		// PIN Change button
 		if (pinChangeBtn != null && !atmSessionManager.isPinChangeEnabled()) {

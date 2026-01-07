@@ -21,6 +21,8 @@ import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
+import com.finsync.bsync_atm.ui.util.NumpadControllerBase;
+import com.finsync.bsync_atm.ui.util.PinValidationUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
 
@@ -68,6 +70,8 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	@WireVariable
 	private PinEncryptionService pinEncryptionService;
 
+	private NumpadControllerBase numpadController;
+
 	@Override
 	public void doAfterCompose(Component comp) throws Exception {
 		super.doAfterCompose(comp);
@@ -78,61 +82,41 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 			return;
 		}
 
-		// Set initial numpad target
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "pinBox");
-		}
+		// Initialize numpad controller
+		numpadController = new NumpadControllerBase(mainNumpad);
+		numpadController.setTarget("pinBox");
 	}
 
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinBoxActivate(Event event) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "pinBox");
-		}
+		numpadController.setTarget("pinBox");
 	}
 
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
-		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		pinBox.setValue(digitsOnly);
+		pinBox.setValue(PinValidationUtil.normalizePinInput(pinBox.getValue()));
 	}
 
 	@Listen("onClick = #checkBalanceBtn")
 	public void onCheckBalance(Event event) {
-		String pin = pinBox.getValue();
-
-		// Validate PIN
-		if (pin.isEmpty() || pin.length() != 4) {
-			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
-			return;
+		try {
+			PinValidationUtil.validatePinOrThrow(pinBox.getValue());
+			fetchBalance(pinBox.getValue());
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid PIN");
 		}
-
-		// Process balance inquiry
-		fetchBalance(pin);
 	}
 
 	private void fetchBalance(String pin) {
 		try {
-			// Encrypt PIN
 			String encryptedPin = pinEncryptionService.encryptPin(pin);
-
-			// Create balance request
 			BalanceRequest request = BalanceRequest.newBuilder()
 					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedPin(encryptedPin)
 					.build();
 
-			// Call Gateway API
 			BalanceResponse response = gatewayGrpcClient.getBalance(request);
-
-			// Display balance information
 			displayBalance(response);
-
-			// Clear PIN
 			pinBox.setValue("");
 
 		} catch (AuthenticationException e) {
@@ -141,7 +125,6 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
 			AtmMessageBox.showError("Error fetching balance: " + e.getMessage(), "Error");
-			e.printStackTrace();
 		}
 	}
 

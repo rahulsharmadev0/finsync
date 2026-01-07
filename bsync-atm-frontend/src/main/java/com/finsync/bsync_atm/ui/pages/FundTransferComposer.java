@@ -18,12 +18,15 @@ import org.zkoss.zul.Window;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
+import com.finsync.bsync_atm.ui.util.AmountFormattingUtil;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+import com.finsync.bsync_atm.ui.util.FormatUtil;
+import com.finsync.bsync_atm.ui.util.NumpadControllerBase;
+import com.finsync.bsync_atm.ui.util.PinValidationUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransferRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransferResponse;
-import com.finsync.bsync_atm.ui.util.FormatUtil;
 
 public class FundTransferComposer extends BaseComposer<Component> {
 
@@ -34,12 +37,6 @@ public class FundTransferComposer extends BaseComposer<Component> {
 
 	@Wire
 	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
-
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
 
 	@Wire
 	private Window keyboardWin;
@@ -77,11 +74,11 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	private Button actionBtn;
 
 	private int currentStep = 1;
+	private NumpadControllerBase numpadController;
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
-		// Authentication handled by BaseComposer
-
+		numpadController = new NumpadControllerBase(mainNumpad);
 		initSteps();
 	}
 
@@ -91,10 +88,9 @@ public class FundTransferComposer extends BaseComposer<Component> {
 		step2Layout.setVisible(false);
 		step3Layout.setVisible(false);
 		actionBtn.setLabel("Continue");
-
 		showNumpad();
 		accountNumberBox.setFocus(true);
-		setNumpadTarget("accountNumberBox");
+		numpadController.setTarget("accountNumberBox");
 	}
 
 	// --- Step Logic ---
@@ -114,94 +110,63 @@ public class FundTransferComposer extends BaseComposer<Component> {
 		String accNum = accountNumberBox.getValue();
 		String ifsc = ifscCodeBox.getValue();
 
-		if (accNum.isEmpty()) {
-			AtmMessageBox.showError("Please enter recipient account number", "Validation Error");
-			return;
-		}
-		if (ifsc.isEmpty()) {
-			AtmMessageBox.showError("Please enter IFSC code", "Validation Error");
+		if (accNum.isEmpty() || ifsc.isEmpty()) {
+			AtmMessageBox.showError("Please enter recipient account number and IFSC code", "Validation Error");
 			return;
 		}
 
-		// Proceed to Step 2
 		currentStep = 2;
 		step1Layout.setVisible(false);
 		step2Layout.setVisible(true);
 		step3Layout.setVisible(false);
-
 		actionBtn.setLabel("Proceed");
 
 		showNumpad();
 		amountBox.setFocus(true);
-		setNumpadTarget("amountBox");
+		numpadController.setTarget("amountBox");
 	}
 
 	private void validateAndProceedToStep3() {
-		String amountStr = amountBox.getValue();
+		try {
+			double amount = AmountFormattingUtil.parseAmountOrThrow(amountBox.getValue());
 
-		if (amountStr.isEmpty()) {
-			AtmMessageBox.showError("Please enter amount", "Validation Error");
-			return;
+			confirmAmountLabel.setValue("Amount: ₹" + amountBox.getValue());
+			confirmAccountLabel.setValue("To: " + accountNumberBox.getValue() + " (" + ifscCodeBox.getValue() + ")");
+
+			currentStep = 3;
+			step1Layout.setVisible(false);
+			step2Layout.setVisible(false);
+			step3Layout.setVisible(true);
+			actionBtn.setLabel("Confirm & Transfer");
+
+			showNumpad();
+			pinBox.setFocus(true);
+			numpadController.setTarget("pinBox");
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid Input");
 		}
-
-		// Use parseAmount for validation
-		double amount = FormatUtil.parseAmount(amountStr);
-		if (amount <= 0) {
-			AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");
-			return;
-		}
-
-		// Update Confirmation Details
-		confirmAmountLabel.setValue("Amount: ₹" + amountStr);
-		confirmAccountLabel.setValue("To: " + accountNumberBox.getValue() + " (" + ifscCodeBox.getValue() + ")");
-
-		// Proceed to Step 3
-		currentStep = 3;
-		step1Layout.setVisible(false);
-		step2Layout.setVisible(false);
-		step3Layout.setVisible(true);
-
-		actionBtn.setLabel("Confirm & Transfer");
-
-		showNumpad();
-		pinBox.setFocus(true);
-		setNumpadTarget("pinBox");
 	}
 
 	private void processTransfer() {
-		String pin = pinBox.getValue();
-		if (pin.isEmpty() || pin.length() != 4) {
-			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
-			return;
-		}
-
 		try {
-			// Encrypt PIN
-			String encryptedPin = pinEncryptionService.encryptPin(pin);
+			PinValidationUtil.validatePinOrThrow(pinBox.getValue());
 
-			// Use FormatUtil for cleaning amount
-			double amount = FormatUtil.parseAmount(amountBox.getValue());
+			String encryptedPin = pinEncryptionService.encryptPin(pinBox.getValue());
+			double amount = AmountFormattingUtil.parseAmountOrThrow(amountBox.getValue());
 			String recipientAccount = FormatUtil.cleanDigits(accountNumberBox.getValue());
 			String recipientIfsc = ifscCodeBox.getValue();
-			String remarks = remarksBox.getValue(); // Optional - verify where to put remarks if Proto allows
+			String remarks = remarksBox.getValue();
 
-			// Build Request
-			// Assuming TransferRequest has these fields based on standard proto patterns
-			// Check if setRecipientIfscCode or setRecipientIfsc exists. Using
-			// setRecipientIfscCode as safer bet.
-			// Or check with what AtmGrpcServiceImpl expects.
-			// If errors update later.
 			TransferRequest request = TransferRequest.newBuilder()
 					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedPin(encryptedPin)
 					.setRecipientAccountNumber(recipientAccount)
-					.setRecipientIfsc(recipientIfsc) // Corrected from setRecipientIfscCode
+					.setRecipientIfsc(recipientIfsc)
 					.setRemarks(remarks)
 					.setAmount(Amount.newBuilder().setValue(amount).setCurrency("INR").build())
 					.setIdempotencyKey(UUID.randomUUID().toString())
 					.build();
 
-			// Call API
 			TransferResponse response = gatewayGrpcClient.transfer(request);
 
 			if (response.getStatus() == TransactionStatus.APPROVED) {
@@ -209,22 +174,19 @@ public class FundTransferComposer extends BaseComposer<Component> {
 				if (response.hasBalance()) {
 					atmSessionManager.setCachedBalance(response.getBalance().getValue());
 				}
-
-				// Redirect to Receipt
 				Executions.sendRedirect("receipt.zul");
 			} else {
-				AtmMessageBox.showError(
-						"Transfer Failed: " + response.getStatus().name() + " - " + response.getMessage(),
-						"Transaction Failed");
+				AtmMessageBox.showError("Transfer Failed: " + response.getStatus().name(), "Transaction Failed");
 			}
 
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid Input");
 		} catch (AuthenticationException e) {
 			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
 		} catch (NetworkException e) {
 			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
 			AtmMessageBox.showError("Error processing transfer: " + e.getMessage(), "Error");
-			e.printStackTrace();
 		}
 	}
 
@@ -234,7 +196,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	@Listen("onClick = #accountNumberBox; onFocus = #accountNumberBox")
 	public void onAccountFocus(Event event) {
 		showNumpad();
-		setNumpadTarget("accountNumberBox");
+		numpadController.setTarget("accountNumberBox");
 	}
 
 	/* IFSC -> Keyboard */
@@ -248,7 +210,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	@Listen("onClick = #amountBox; onFocus = #amountBox")
 	public void onAmountFocus(Event event) {
 		showNumpad();
-		setNumpadTarget("amountBox");
+		numpadController.setTarget("amountBox");
 	}
 
 	/* Remarks -> Keyboard */
@@ -262,7 +224,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinFocus(Event event) {
 		showNumpad();
-		setNumpadTarget("pinBox");
+		numpadController.setTarget("pinBox");
 	}
 
 	// --- Helper Methods ---
@@ -314,18 +276,12 @@ public class FundTransferComposer extends BaseComposer<Component> {
 
 	@Listen("onNumpadInput = #amountBox; onChange = #amountBox")
 	public void onAmountInput(Event event) {
-		String value = amountBox.getValue();
-		try {
-			amountBox.setValue(FormatUtil.formatAmount(value));
-		} catch (NumberFormatException e) {
-			amountBox.setValue(value);
-		}
+		amountBox.setValue(AmountFormattingUtil.normalizeAmountInput(amountBox.getValue()));
 	}
 
 	@Listen("onNumpadInput = #accountNumberBox; onChange = #accountNumberBox")
 	public void onAccountInput(Event event) {
-		String value = accountNumberBox.getValue();
-		accountNumberBox.setValue(FormatUtil.formatAccountNumber(value));
+		accountNumberBox.setValue(FormatUtil.formatAccountNumber(accountNumberBox.getValue()));
 	}
 
 	@Listen("onChange = #ifscCodeBox; onChanging = #ifscCodeBox")
@@ -347,22 +303,15 @@ public class FundTransferComposer extends BaseComposer<Component> {
 
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
-		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		pinBox.setValue(digitsOnly);
+		pinBox.setValue(PinValidationUtil.normalizePinInput(pinBox.getValue()));
 	}
 
 	@Listen("onClick = #backBtn")
 	public void onBack(Event event) {
 		if (currentStep > 1) {
-			// Go back one step
 			if (currentStep == 2) {
-				initSteps(); // Go to step 1
+				initSteps();
 			} else if (currentStep == 3) {
-				// Go to step 2
 				currentStep = 2;
 				step1Layout.setVisible(false);
 				step2Layout.setVisible(true);
@@ -370,7 +319,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 				actionBtn.setLabel("Proceed");
 				showNumpad();
 				amountBox.setFocus(true);
-				setNumpadTarget("amountBox");
+				numpadController.setTarget("amountBox");
 			}
 		} else {
 			Executions.sendRedirect("main-menu.zul");

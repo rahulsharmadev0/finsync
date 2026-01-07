@@ -30,6 +30,8 @@ import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
+import com.finsync.bsync_atm.ui.util.NumpadControllerBase;
+import com.finsync.bsync_atm.ui.util.PinValidationUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementTransaction;
 
@@ -74,6 +76,8 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
     @Wire
     private Combobox daysSelector;
 
+    private NumpadControllerBase numpadController;
+
     @Override
     public void doAfterCompose(Component comp) throws Exception {
         super.doAfterCompose(comp);
@@ -84,10 +88,9 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             return;
         }
 
-        // Set initial numpad target
-        if (mainNumpad != null) {
-            mainNumpad.setDynamicProperty("targetId", "pinBox");
-        }
+        // Initialize numpad controller
+        numpadController = new NumpadControllerBase(mainNumpad);
+        numpadController.setTarget("pinBox");
 
         // Set item renderer for transactions
         if (transactionList != null) {
@@ -102,33 +105,23 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
 
     @Listen("onClick = #pinBox; onFocus = #pinBox")
     public void onPinBoxActivate(Event event) {
-        if (mainNumpad != null) {
-            mainNumpad.setDynamicProperty("targetId", "pinBox");
-        }
+        numpadController.setTarget("pinBox");
     }
 
     @Listen("onNumpadInput = #pinBox")
     public void onPinInput(Event event) {
-        String value = pinBox.getValue();
-        String digitsOnly = value.replaceAll("[^0-9]", "");
-        if (digitsOnly.length() > 4) {
-            digitsOnly = digitsOnly.substring(0, 4);
-        }
-        pinBox.setValue(digitsOnly);
+        pinBox.setValue(PinValidationUtil.normalizePinInput(pinBox.getValue()));
     }
 
     @Listen("onClick = #getStatementBtn")
     public void onGetStatement(Event event) {
-        String pin = pinBox.getValue();
-
-        // Validate PIN
-        if (pin.isEmpty() || pin.length() != 4) {
-            AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
-            return;
+        try {
+            PinValidationUtil.validatePinOrThrow(pinBox.getValue());
+            int daysAgo = getDaysAgoFromSelector();
+            fetchMiniStatement(pinBox.getValue(), daysAgo);
+        } catch (IllegalArgumentException e) {
+            AtmMessageBox.showError(e.getMessage(), "Invalid PIN");
         }
-
-        int daysAgo = getDaysAgoFromSelector();
-        fetchMiniStatement(pin, daysAgo);
     }
 
     @Listen("onChange = #daysSelector")
@@ -151,10 +144,7 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
 
     private void fetchMiniStatement(String pin, int daysAgo) {
         try {
-            // Encrypt PIN
             String encryptedPin = pinEncryptionService.encryptPin(pin);
-
-            // Call Gateway API
             MiniStatementResponse response = gatewayGrpcClient.getMiniStatement(
                     atmSessionManager.getSessionToken(),
                     encryptedPin,
@@ -171,7 +161,6 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
         } catch (Exception e) {
             AtmMessageBox.showError("Error fetching statement: " + e.getMessage(), "Error");
-            e.printStackTrace();
         }
     }
 

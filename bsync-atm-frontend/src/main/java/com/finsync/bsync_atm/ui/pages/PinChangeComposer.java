@@ -11,11 +11,11 @@ import org.zkoss.zul.Vlayout;
 import org.zkoss.zul.Button;
 
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
-
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
-import com.finsync.bsync_atm.ui.util.FormatUtil;
+import com.finsync.bsync_atm.ui.util.NumpadControllerBase;
+import com.finsync.bsync_atm.ui.util.PinValidationUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.PinChangeRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
@@ -50,61 +50,42 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	@Wire
 	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
 
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
+	private NumpadControllerBase numpadController;
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
-		// Set initial numpad target
-		setNumpadTarget("oldPinBox");
+		numpadController = new NumpadControllerBase(mainNumpad);
+		numpadController.setTarget("oldPinBox");
 	}
 
 	@Listen("onClick = #oldPinBox; onFocus = #oldPinBox")
 	public void onOldPinBoxActivate(Event event) {
-		setNumpadTarget("oldPinBox");
+		numpadController.setTarget("oldPinBox");
 	}
 
 	@Listen("onClick = #newPinBox; onFocus = #newPinBox")
 	public void onNewPinBoxActivate(Event event) {
-		setNumpadTarget("newPinBox");
+		numpadController.setTarget("newPinBox");
 	}
 
 	@Listen("onClick = #confirmPinBox; onFocus = #confirmPinBox")
 	public void onConfirmPinBoxActivate(Event event) {
-		setNumpadTarget("confirmPinBox");
+		numpadController.setTarget("confirmPinBox");
 	}
 
 	@Listen("onNumpadInput = #oldPinBox")
 	public void onOldPinInput(Event event) {
-		String value = oldPinBox.getValue();
-		String digitsOnly = FormatUtil.cleanDigits(value);
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		oldPinBox.setValue(digitsOnly);
+		oldPinBox.setValue(PinValidationUtil.normalizePinInput(oldPinBox.getValue()));
 	}
 
 	@Listen("onNumpadInput = #newPinBox")
 	public void onNewPinInput(Event event) {
-		String value = newPinBox.getValue();
-		String digitsOnly = FormatUtil.cleanDigits(value);
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		newPinBox.setValue(digitsOnly);
+		newPinBox.setValue(PinValidationUtil.normalizePinInput(newPinBox.getValue()));
 	}
 
 	@Listen("onNumpadInput = #confirmPinBox")
 	public void onConfirmPinInput(Event event) {
-		String value = confirmPinBox.getValue();
-		String digitsOnly = FormatUtil.cleanDigits(value);
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		confirmPinBox.setValue(digitsOnly);
+		confirmPinBox.setValue(PinValidationUtil.normalizePinInput(confirmPinBox.getValue()));
 	}
 
 	@Listen("onClick = #actionBtn")
@@ -117,91 +98,69 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	}
 
 	private void processStep1() {
-		String oldPin = oldPinBox.getValue();
-		if (oldPin.isEmpty() || oldPin.length() != 4) {
-			AtmMessageBox.showError("Please enter valid old PIN (4 digits)", "Invalid Input");
-			return;
+		try {
+			PinValidationUtil.validatePinOrThrow(oldPinBox.getValue());
+			
+			step1Layout.setVisible(false);
+			step2Layout.setVisible(true);
+			actionBtn.setLabel("Change Now");
+			currentStep = 2;
+			numpadController.setTarget("newPinBox");
+			newPinBox.setFocus(true);
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid Input");
 		}
-
-		// Proceed to step 2
-		step1Layout.setVisible(false);
-		step2Layout.setVisible(true);
-		actionBtn.setLabel("Change Now");
-
-		// Set focus to new pin box
-		currentStep = 2;
-		setNumpadTarget("newPinBox");
-		newPinBox.setFocus(true);
 	}
 
 	private void processStep2() {
-		String oldPin = oldPinBox.getValue();
-		String newPin = newPinBox.getValue();
-		String confirmPin = confirmPinBox.getValue();
+		try {
+			String oldPin = oldPinBox.getValue();
+			String newPin = newPinBox.getValue();
+			String confirmPin = confirmPinBox.getValue();
 
-		// Validate inputs
-		if (oldPin.isEmpty() || oldPin.length() != 4) {
-			AtmMessageBox.showError("Please enter valid old PIN (4 digits)", "Invalid Input");
-			return;
+			PinValidationUtil.validatePinOrThrow(oldPin);
+			PinValidationUtil.validatePinOrThrow(newPin);
+			PinValidationUtil.validatePinOrThrow(confirmPin);
+
+			if (!newPin.equals(confirmPin)) {
+				throw new IllegalArgumentException("New PIN and confirm PIN do not match");
+			}
+
+			if (oldPin.equals(newPin)) {
+				throw new IllegalArgumentException("New PIN must be different from old PIN");
+			}
+
+			AtmMessageBox.showConfirm(
+					"Are you sure you want to change your PIN?",
+					"Confirm PIN Change",
+					evt -> {
+						if (AtmMessageBox.ON_YES.equals(evt.getName())) {
+							processPinChange(oldPin, newPin);
+						}
+					});
+
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid Input");
 		}
-
-		if (newPin.isEmpty() || newPin.length() != 4) {
-			AtmMessageBox.showError("Please enter valid new PIN (4 digits)", "Invalid Input");
-			return;
-		}
-
-		if (confirmPin.isEmpty() || confirmPin.length() != 4) {
-			AtmMessageBox.showError("Please confirm new PIN (4 digits)", "Invalid Input");
-			return;
-		}
-
-		// Check if new PIN and confirm PIN match
-		if (!newPin.equals(confirmPin)) {
-			AtmMessageBox.showError("New PIN and confirm PIN do not match", "PIN Mismatch");
-			return;
-		}
-
-		// Check if new PIN is same as old PIN
-		if (oldPin.equals(newPin)) {
-			AtmMessageBox.showError("New PIN must be different from old PIN", "Invalid PIN");
-			return;
-		}
-
-		// Confirm PIN change
-		AtmMessageBox.showConfirm(
-				"Are you sure you want to change your PIN?",
-				"Confirm PIN Change",
-				evt -> {
-					if (AtmMessageBox.ON_YES.equals(evt.getName())) {
-						processPinChange(oldPin, newPin);
-					}
-				});
 	}
 
 	private void processPinChange(String oldPin, String newPin) {
 		try {
-			// Encrypt PINs
 			String encryptedOldPin = pinEncryptionService.encryptPin(oldPin);
 			String encryptedNewPin = pinEncryptionService.encryptPin(newPin);
 
-			// Create PIN change request
 			PinChangeRequest request = PinChangeRequest.newBuilder()
 					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedOldPin(encryptedOldPin)
 					.setEncryptedNewPin(encryptedNewPin)
 					.build();
 
-			// Call Gateway API
 			PinChangeResponse response = gatewayGrpcClient.changePin(request);
 
-			// Check status
 			if (response.getStatus() == TransactionStatus.APPROVED) {
-				// Clear all PIN fields
 				oldPinBox.setValue("");
 				newPinBox.setValue("");
 				confirmPinBox.setValue("");
-
-				// Update stored encrypted PIN with new one
 				atmSessionManager.setEncryptedPin(encryptedNewPin);
 
 				AtmMessageBox.show(
@@ -209,14 +168,9 @@ public class PinChangeComposer extends BaseComposer<Component> {
 						"Success",
 						AtmMessageBox.OK,
 						AtmMessageBox.SUCCESS,
-						evt -> {
-							// Redirect to main menu
-							Executions.sendRedirect("main-menu.zul");
-						});
+						evt -> Executions.sendRedirect("main-menu.zul"));
 			} else {
-				AtmMessageBox.showError(
-						"PIN change failed: " + response.getMessage(),
-						"Failed");
+				AtmMessageBox.showError("PIN change failed: " + response.getMessage(), "Failed");
 			}
 
 		} catch (AuthenticationException e) {
@@ -225,7 +179,6 @@ public class PinChangeComposer extends BaseComposer<Component> {
 			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
 			AtmMessageBox.showError("Error changing PIN: " + e.getMessage(), "Error");
-			e.printStackTrace();
 		}
 	}
 

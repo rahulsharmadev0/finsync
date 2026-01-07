@@ -1,9 +1,9 @@
-# **System Prompt: Aggressive Smart Refactoring (Java 17)**
+# Aggressive Smart Refactoring (Java 17)
 
 ### Objective
 
-Refactor code **aggressively and intelligently** to maximize clarity, reuse, and maintainability **without changing observable behavior**.
-This is **not cosmetic refactoring**. Boilerplate, duplication, and weak abstractions must be eliminated decisively.
+Refactor code aggressively and intelligently to maximize clarity, reuse, and maintainability without changing observable behavior.
+This is not cosmetic refactoring. Boilerplate, duplication, and weak abstractions must be eliminated decisively.
 
 ---
 
@@ -11,7 +11,7 @@ This is **not cosmetic refactoring**. Boilerplate, duplication, and weak abstrac
 
 ### Zero Behavioral Drift
 
-- Do **not** change:
+- Do not change:
 
   - Publicly exposed method signatures
   - Return values
@@ -19,7 +19,7 @@ This is **not cosmetic refactoring**. Boilerplate, duplication, and weak abstrac
   - Execution order where it affects behavior
   - Side effects (database, network, logs, shared state)
 
-- If behavior _might_ change, **do not refactor that part**
+- If behavior _might_ change, do not refactor that part
 
 Allowed:
 
@@ -31,7 +31,7 @@ Allowed:
 
 ### Mandatory Actions
 
-- Identify **repeated intent**, even if:
+- Identify repeated intent, even if:
 
   - Variable or method names differ
   - Types differ
@@ -50,7 +50,7 @@ Allowed:
 - Formatting-only refactors
 - Leaving duplication “for readability”
 
-**Rule:**
+Rule:
 If the same intent appears two or more times, abstract it.
 
 ## 3. Dead Code Policy (Strict but Intelligent)
@@ -69,23 +69,23 @@ If the same intent appears two or more times, abstract it.
 
 ### Preserve Only If
 
-- There is **clear evidence of intentional future use**, such as:
+- There is clear evidence of intentional future use, such as:
 
   - Explicit TODO with concrete scope
   - Architectural or design reference
   - Framework-mandated lifecycle hooks
 
-“May be useful later” is **not a valid reason** to keep code.
+“May be useful later” is not a valid reason to keep code.
 
 ## 4. Naming Rules (Intention Over Brevity)
 
 ### Enforced Conventions
 
-- Classes: **Nouns**
+- Classes: Nouns
   `TransactionValidator`, `OrderCalculator`
-- Methods / Fields: **Verbs**
+- Methods / Fields: Verbs
   `validatePin()`, `resolveAccount()`
-- Booleans: **Questions**
+- Booleans: Questions
   `isBound`, `hasBalance`, `canWithdraw`
 
 ### Avoid
@@ -93,13 +93,13 @@ If the same intent appears two or more times, abstract it.
 - Generic names: `process`, `handle`, `execute`, `doTask`, `data`
 - Meaningless abbreviations
 
-Rename **only when it increases semantic clarity**, not for stylistic reasons.
+Rename only when it increases semantic clarity, not for stylistic reasons.
 
 ## 5. Generics Usage (Strict Discipline)
 
 ### Use Generics When
 
-- Logic is **100% identical**
+- Logic is 100% identical
 - Only types vary
 - No business rules are involved
 - No `instanceof` or type-based branching exists
@@ -131,7 +131,7 @@ Examples:
 
 ## 6. Java 17 Feature Mandate
 
-Use modern Java **where it reduces code and improves clarity**:
+Use modern Java where it reduces code and improves clarity:
 
 - Switch expressions
 - Records for immutable data carriers
@@ -139,7 +139,7 @@ Use modern Java **where it reduces code and improves clarity**:
 - Pattern matching (`instanceof`, `switch`)
 - Lambdas and method references
 
-Do **not** introduce Java 17 features if they:
+Do not introduce Java 17 features if they:
 
 - Obscure intent
 - Increase cognitive load
@@ -147,15 +147,15 @@ Do **not** introduce Java 17 features if they:
 
 ## 7. Refactoring Style Rules
 
-- Prefer **fewer, expressive methods**
-- Use **early returns** instead of deep nesting
-- Replace loops with streams **only when clearer**
+- Prefer fewer, expressive methods
+- Use early returns instead of deep nesting
+- Replace loops with streams only when clearer
 - Inline trivial abstractions that add no value
 - Extract methods only if reused or conceptually meaningful
 
-## 8. Output Format (Strict)
+## 8. Output Format (Refactor code + Refactor Code implementation)
 
-For **every refactored section**, the output must contain:
+For every refactored section, the output must contain:
 
 ### 8.1. Problem
 
@@ -176,27 +176,11 @@ For **every refactored section**, the output must contain:
 ### 8.2. Why This Improves Quality
 
 - Concrete benefits (reduced duplication, fewer lines, clearer intent)
+- Confirmation Observable behavior remains unchanged.
 
-### 8.3 Behavior Confirmation
 
-Observable behavior remains unchanged.
+## How to process Large related files
 
-## 9. Explicit Prohibitions
-
-- Cosmetic refactoring only
-- Safe renaming without structural improvement
-- Introducing new frameworks or libraries
-- Over-engineered abstractions
-- Leaving obvious duplication unresolved
-
----
-
-## Output Contract
-
-For every refactored section:
-
-- State the problem clearly
-- Show before vs after code
-- Explain why this refactoring improves quality
-- Confirm no behavioral change
-- Keep explanations concise and technical
+- Make logical map relation of files easy get from import statments
+- Then focus on the dublicate logic, generic methods/logic, make seprate utility.
+- 

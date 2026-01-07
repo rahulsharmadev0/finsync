@@ -13,12 +13,14 @@ import org.zkoss.zul.Textbox;
 import com.finsync.bsync_atm.logic.exception.AuthenticationException;
 import com.finsync.bsync_atm.logic.exception.NetworkException;
 import com.finsync.bsync_atm.logic.service.PinEncryptionService;
+import com.finsync.bsync_atm.ui.util.AmountFormattingUtil;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
+import com.finsync.bsync_atm.ui.util.NumpadControllerBase;
+import com.finsync.bsync_atm.ui.util.PinValidationUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
-import com.finsync.bsync_atm.ui.util.FormatUtil;
 
 /**
  * Withdrawal page composer - handles cash withdrawal operations.
@@ -41,18 +43,12 @@ public class WithdrawComposer extends BaseComposer<Component> {
 	@Wire
 	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
 
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
+	private NumpadControllerBase numpadController;
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
-		// Set initial numpad target
-		setNumpadTarget("amountBox");
-
-		// Ensure cash inventory is initialized
+		numpadController = new NumpadControllerBase(mainNumpad);
+		numpadController.setTarget("amountBox");
 		if (cashInventoryManager != null) {
 			cashInventoryManager.initialize();
 		}
@@ -60,86 +56,45 @@ public class WithdrawComposer extends BaseComposer<Component> {
 
 	@Listen("onClick = #amountBox; onFocus = #amountBox")
 	public void onAmountBoxActivate(Event event) {
-		setNumpadTarget("amountBox");
+		numpadController.setTarget("amountBox");
 	}
 
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinBoxActivate(Event event) {
-		setNumpadTarget("pinBox");
+		numpadController.setTarget("pinBox");
 	}
 
 	@Listen("onNumpadInput = #amountBox; onChange = #amountBox")
 	public void onAmountInput(Event event) {
-		String value = amountBox.getValue();
-		// Remove existing commas and non-digits
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-
-		if (digitsOnly.isEmpty()) {
-			amountBox.setValue("");
-			return;
-		}
-
-		try {
-			// Parse as long (ATM withdrawals are usually integers)
-			long amount = Long.parseLong(digitsOnly);
-			amountBox.setValue(FormatUtil.formatAmount(amount));
-		} catch (NumberFormatException e) {
-			amountBox.setValue(digitsOnly);
-		}
+		amountBox.setValue(AmountFormattingUtil.normalizeAmountInput(amountBox.getValue()));
 	}
 
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
-		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
-		if (digitsOnly.length() > 4) {
-			digitsOnly = digitsOnly.substring(0, 4);
-		}
-		pinBox.setValue(digitsOnly);
+		pinBox.setValue(PinValidationUtil.normalizePinInput(pinBox.getValue()));
 	}
 
 	@Listen("onClick = #withdrawBtn")
 	public void onWithdraw(Event event) {
-		String amountStr = amountBox.getValue();
-		String pin = pinBox.getValue();
-
-		// Validate inputs
-		if (amountStr.isEmpty()) {
-			AtmMessageBox.showError("Please enter withdrawal amount", "Invalid Input");
-			return;
-		}
-
-		if (pin.isEmpty() || pin.length() != 4) {
-			AtmMessageBox.showError("Please enter a valid 4-digit PIN", "Invalid PIN");
-			return;
-		}
-
 		try {
-			String cleanAmount = amountStr.replaceAll(",", "");
-			double amount = Double.parseDouble(cleanAmount); // Use cleanAmount
-
-			if (amount <= 0) {
-				AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");
-				return;
-			}
+			double amount = AmountFormattingUtil.parseAmountOrThrow(amountBox.getValue());
+			PinValidationUtil.validatePinOrThrow(pinBox.getValue());
 
 			if (amount % 100 != 0) {
-				AtmMessageBox.showError("Amount must be in multiples of ₹100", "Invalid Amount");
-				return;
+				throw new IllegalArgumentException("Amount must be in multiples of ₹100");
 			}
 
-			// Confirm withdrawal
 			AtmMessageBox.showConfirm(
 					"Withdraw ₹" + String.format("%.2f", amount) + "?",
 					"Confirm Withdrawal",
 					evt -> {
 						if (AtmMessageBox.ON_YES.equals(evt.getName())) {
-							processWithdrawal(amount, pin);
+							processWithdrawal(amount, pinBox.getValue());
 						}
 					});
 
-		} catch (NumberFormatException e) {
-			AtmMessageBox.showError("Invalid amount format", "Error");
+		} catch (IllegalArgumentException e) {
+			AtmMessageBox.showError(e.getMessage(), "Invalid Input");
 		}
 	}
 
