@@ -18,9 +18,6 @@ import org.zkoss.zk.ui.select.annotation.Wire;
 import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.*;
-import org.springframework.web.context.WebApplicationContext;
-import org.springframework.web.context.support.WebApplicationContextUtils;
-import javax.servlet.ServletContext;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -73,9 +70,6 @@ public class AtmSelectionComposer extends SelectorComposer<Window> {
 
         log.info("ATM Selection Page loaded");
 
-        // ===== DIAGNOSTIC: Log all bean states =====
-        logBeanDiagnostics(comp);
-
         // Guard: redirect if already bound
         if (atmSessionManager != null && atmSessionManager.isAtmBound()) {
             log.info("ATM already bound, redirecting to dashboard");
@@ -84,82 +78,6 @@ public class AtmSelectionComposer extends SelectorComposer<Window> {
         }
 
         loadAtms();
-    }
-
-    /**
-     * DIAGNOSTIC: Log the state of all beans to help debug injection issues
-     */
-    private void logBeanDiagnostics(Window comp) {
-        log.info("========== BEAN DIAGNOSTICS START ==========");
-
-        // Check @WireVariable injected beans
-        log.info("[WIREVARIABLE BEANS]");
-        log.info("  gatewayGrpcClient: {}", gatewayGrpcClient != null ? "INJECTED ✓" : "NULL ✗");
-        log.info("  atmSessionManager: {}", atmSessionManager != null ? "INJECTED ✓" : "NULL ✗");
-        log.info("  atmConfig: {}", atmConfig != null ? "INJECTED ✓" : "NULL ✗");
-        log.info("  hsmConfig: {}", hsmConfig != null ? "INJECTED ✓" : "NULL ✗");
-        log.info("  hsmService: {}", hsmService != null ? "INJECTED ✓" : "NULL ✗");
-
-        // Check static AtmConfig.INSTANCE
-        log.info("[STATIC SINGLETONS]");
-        log.info("  AtmConfig.INSTANCE: {}", AtmConfig.INSTANCE != null ? "EXISTS ✓" : "NULL ✗");
-        if (AtmConfig.INSTANCE != null) {
-            log.info("    grpcHost: {}", AtmConfig.INSTANCE.getGrpcHost());
-            log.info("    grpcPort: {}", AtmConfig.INSTANCE.getGrpcPort());
-        }
-
-        // Check Spring ApplicationContext directly
-        log.info("[SPRING CONTEXT]");
-        try {
-            // Correct way to get ServletContext in ZK
-            ServletContext servletContext = (ServletContext) comp.getDesktop().getWebApp().getServletContext();
-            WebApplicationContext springContext = WebApplicationContextUtils.getWebApplicationContext(servletContext);
-
-            if (springContext != null) {
-                log.info("  Spring WebApplicationContext: EXISTS ✓");
-                log.info("  Bean count: {}", springContext.getBeanDefinitionCount());
-
-                // List all registered beans
-                String[] beanNames = springContext.getBeanDefinitionNames();
-                log.info("  Registered beans ({} total):", beanNames.length);
-                for (String beanName : beanNames) {
-                    try {
-                        Object bean = springContext.getBean(beanName);
-                        log.info("    - {}: {} ({})", beanName,
-                                bean != null ? "INSTANTIATED ✓" : "NULL ✗",
-                                bean != null ? bean.getClass().getSimpleName() : "N/A");
-                    } catch (Exception e) {
-                        log.info("    - {}: FAILED ✗ ({})", beanName, e.getMessage());
-                    }
-                }
-
-                // Try to get specific beans by type
-                log.info("[SPRING CONTEXT - GET BY TYPE]");
-                tryGetBean(springContext, "GatewayGrpcClient", GatewayGrpcClient.class);
-                tryGetBean(springContext, "AtmSessionManager", IAtmSessionManager.class);
-                tryGetBean(springContext, "AtmConfig", AtmConfig.class);
-                tryGetBean(springContext, "HsmConfig", HsmConfig.class);
-                tryGetBean(springContext, "HsmService", HsmService.class);
-
-            } else {
-                log.warn("  Spring WebApplicationContext: NULL ✗");
-            }
-        } catch (Exception e) {
-            log.error("  Error accessing Spring context: {}", e.getMessage());
-        }
-
-        log.info("========== BEAN DIAGNOSTICS END ==========");
-    }
-
-    private void tryGetBean(WebApplicationContext ctx, String name, Class<?> type) {
-        try {
-            Object bean = ctx.getBean(type);
-            log.info("    {} by type: {} ({})", name,
-                    bean != null ? "FOUND ✓" : "NULL ✗",
-                    bean != null ? bean.getClass().getName() : "N/A");
-        } catch (Exception e) {
-            log.info("    {} by type: NOT FOUND ✗ ({})", name, e.getMessage());
-        }
     }
 
     private void loadAtms() {

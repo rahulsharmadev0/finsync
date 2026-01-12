@@ -1,6 +1,5 @@
 package com.finsync.bsync_atm.ui.pages;
 
-import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -12,9 +11,6 @@ import org.zkoss.zul.Button;
 
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 
-import com.finsync.bsync_atm.logic.exception.AuthenticationException;
-import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.PinEncryptionService;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.PinChangeRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.PinChangeResponse;
@@ -23,7 +19,7 @@ import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
 /**
  * PIN Change page composer - handles ATM PIN change operations.
  */
-public class PinChangeComposer extends BaseComposer<Component> {
+public class PinChangeComposer extends TransactionComposer {
 	private static final long serialVersionUID = 1L;
 
 	@Wire
@@ -43,18 +39,6 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	private Button actionBtn;
 
 	private int currentStep = 1;
-
-	@WireVariable
-	private PinEncryptionService pinEncryptionService;
-
-	@Wire
-	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
-
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
@@ -179,54 +163,51 @@ public class PinChangeComposer extends BaseComposer<Component> {
 	}
 
 	private void processPinChange(String oldPin, String newPin) {
-		try {
-			// Encrypt PINs
-			String encryptedOldPin = pinEncryptionService.encryptPin(oldPin);
-			String encryptedNewPin = pinEncryptionService.encryptPin(newPin);
+		executeTransaction(() -> {
+			try {
+				// Encrypt PINs
+				String encryptedOldPin = encryptPin(oldPin);
+				String encryptedNewPin = encryptPin(newPin);
 
-			// Create PIN change request
-			PinChangeRequest request = PinChangeRequest.newBuilder()
-					.setSessionToken(atmSessionManager.getSessionToken())
-					.setEncryptedOldPin(encryptedOldPin)
-					.setEncryptedNewPin(encryptedNewPin)
-					.build();
+				// Create PIN change request
+				PinChangeRequest request = PinChangeRequest.newBuilder()
+						.setSessionToken(atmSessionManager.getSessionToken())
+						.setEncryptedOldPin(encryptedOldPin)
+						.setEncryptedNewPin(encryptedNewPin)
+						.build();
 
-			// Call Gateway API
-			PinChangeResponse response = gatewayGrpcClient.changePin(request);
+				// Call Gateway API
+				PinChangeResponse response = gatewayGrpcClient.changePin(request);
 
-			// Check status
-			if (response.getStatus() == TransactionStatus.APPROVED) {
-				// Clear all PIN fields
-				oldPinBox.setValue("");
-				newPinBox.setValue("");
-				confirmPinBox.setValue("");
+				// Check status
+				if (response.getStatus() == TransactionStatus.APPROVED) {
+					// Clear all PIN fields
+					oldPinBox.setValue("");
+					newPinBox.setValue("");
+					confirmPinBox.setValue("");
 
-				// Update stored encrypted PIN with new one
-				atmSessionManager.setEncryptedPin(encryptedNewPin);
+					// Update stored encrypted PIN with new one
+					atmSessionManager.setEncryptedPin(encryptedNewPin);
 
-				AtmMessageBox.show(
-						"PIN changed successfully!",
-						"Success",
-						AtmMessageBox.OK,
-						AtmMessageBox.SUCCESS,
-						evt -> {
-							// Redirect to main menu
-							Executions.sendRedirect("main-menu.zul");
-						});
-			} else {
-				AtmMessageBox.showError(
-						"PIN change failed: " + response.getMessage(),
-						"Failed");
+					AtmMessageBox.show(
+							"PIN changed successfully!",
+							"Success",
+							AtmMessageBox.OK,
+							AtmMessageBox.SUCCESS,
+							evt -> {
+								// Redirect to main menu
+								Executions.sendRedirect("main-menu.zul");
+							});
+				} else {
+					AtmMessageBox.showError(
+							"PIN change failed: " + response.getMessage(),
+							"Failed");
+				}
+
+			} catch (Exception e) {
+				throw new RuntimeException(e);
 			}
-
-		} catch (AuthenticationException e) {
-			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
-		} catch (NetworkException e) {
-			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
-		} catch (Exception e) {
-			AtmMessageBox.showError("Error changing PIN: " + e.getMessage(), "Error");
-			e.printStackTrace();
-		}
+		});
 	}
 
 	@Listen("onClick = #backBtn")

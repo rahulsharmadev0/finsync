@@ -2,28 +2,25 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.UUID;
 
-import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
+import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zul.Textbox;
 
-import com.finsync.bsync_atm.logic.exception.AuthenticationException;
-import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.PinEncryptionService;
-import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.WithdrawResponse;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 
 /**
  * Withdrawal page composer - handles cash withdrawal operations.
  */
-public class WithdrawComposer extends BaseComposer<Component> {
+public class WithdrawComposer extends TransactionComposer {
 	private static final long serialVersionUID = 1L;
 
 	@Wire
@@ -33,19 +30,7 @@ public class WithdrawComposer extends BaseComposer<Component> {
 	private Textbox pinBox;
 
 	@WireVariable
-	private PinEncryptionService pinEncryptionService;
-
-	@WireVariable
 	private com.finsync.bsync_atm.logic.service.ICashInventoryManager cashInventoryManager;
-
-	@Wire
-	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
-
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
 
 	@Override
 	protected void doAfterComposeAuthenticated(Component comp) throws Exception {
@@ -72,7 +57,7 @@ public class WithdrawComposer extends BaseComposer<Component> {
 	public void onAmountInput(Event event) {
 		String value = amountBox.getValue();
 		// Remove existing commas and non-digits
-		String digitsOnly = value.replaceAll("[^0-9]", "");
+		String digitsOnly = FormatUtil.cleanDigits(value);
 
 		if (digitsOnly.isEmpty()) {
 			amountBox.setValue("");
@@ -91,7 +76,7 @@ public class WithdrawComposer extends BaseComposer<Component> {
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
 		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
+		String digitsOnly = FormatUtil.cleanDigits(value);
 		if (digitsOnly.length() > 4) {
 			digitsOnly = digitsOnly.substring(0, 4);
 		}
@@ -115,8 +100,7 @@ public class WithdrawComposer extends BaseComposer<Component> {
 		}
 
 		try {
-			String cleanAmount = amountStr.replaceAll(",", "");
-			double amount = Double.parseDouble(cleanAmount); // Use cleanAmount
+			double amount = FormatUtil.parseAmount(amountStr);
 
 			if (amount <= 0) {
 				AtmMessageBox.showError("Amount must be greater than zero", "Invalid Amount");
@@ -130,7 +114,7 @@ public class WithdrawComposer extends BaseComposer<Component> {
 
 			// Confirm withdrawal
 			AtmMessageBox.showConfirm(
-					"Withdraw ₹" + String.format("%.2f", amount) + "?",
+					"Withdraw ₹" + FormatUtil.formatAmount(amount) + "?",
 					"Confirm Withdrawal",
 					evt -> {
 						if (AtmMessageBox.ON_YES.equals(evt.getName())) {
@@ -209,7 +193,7 @@ public class WithdrawComposer extends BaseComposer<Component> {
 					// CRITICAL: Transaction approved but dispense failed.
 					// In real world, this would trigger a reversal.
 					// For now, we log it and show error, but money is already deducted.
-					com.finsync.bsync_atm.ui.util.AtmMessageBox.showError(
+					AtmMessageBox.showError(
 							"Transaction Approved but Dispense Failed! Contact Support.\nRef: "
 									+ response.getTransactionId(),
 							"CRITICAL ERROR");
@@ -237,13 +221,8 @@ public class WithdrawComposer extends BaseComposer<Component> {
 						"Transaction Failed");
 			}
 
-		} catch (AuthenticationException e) {
-			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
-		} catch (NetworkException e) {
-			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			AtmMessageBox.showError("Error processing withdrawal: " + e.getMessage(), "Error");
-			e.printStackTrace();
+			handleTransactionError(e);
 		}
 	}
 

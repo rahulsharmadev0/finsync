@@ -3,22 +3,12 @@ package com.finsync.bsync_atm.ui.pages;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
-import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zk.ui.select.annotation.VariableResolver;
-import org.zkoss.zk.ui.select.annotation.WireVariable;
-import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.Label;
 import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vbox;
 
-import com.finsync.bsync_atm.logic.exception.AuthenticationException;
-import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
-import com.finsync.bsync_atm.logic.service.PinEncryptionService;
-import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.BalanceRequest;
@@ -28,15 +18,11 @@ import com.finsync.bankingsystem.gateway.grpc.atm.BalanceResponse;
  * Balance Inquiry page composer - displays account balance after PIN
  * verification.
  */
-@VariableResolver(DelegatingVariableResolver.class)
-public class BalanceInquiryComposer extends SelectorComposer<Component> {
+public class BalanceInquiryComposer extends TransactionComposer {
 	private static final long serialVersionUID = 1L;
 
 	@Wire
 	private Textbox pinBox;
-
-	@Wire
-	private Numpad mainNumpad;
 
 	@Wire
 	private Vbox pinInputSection;
@@ -59,42 +45,21 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	@Wire
 	private Label accountNumberLabel;
 
-	@WireVariable
-	private IAtmSessionManager atmSessionManager;
-
-	@WireVariable
-	private GatewayGrpcClient gatewayGrpcClient;
-
-	@WireVariable
-	private PinEncryptionService pinEncryptionService;
-
 	@Override
-	public void doAfterCompose(Component comp) throws Exception {
-		super.doAfterCompose(comp);
-
-		// Check authentication
-		if (!atmSessionManager.isAuthenticated()) {
-			Executions.sendRedirect("virtual-card-login.zul");
-			return;
-		}
-
+	public void doAfterComposeAuthenticated(Component comp) throws Exception {
 		// Set initial numpad target
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "pinBox");
-		}
+		setNumpadTarget("pinBox");
 	}
 
 	@Listen("onClick = #pinBox; onFocus = #pinBox")
 	public void onPinBoxActivate(Event event) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", "pinBox");
-		}
+		setNumpadTarget("pinBox");
 	}
 
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
 		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
+		String digitsOnly = FormatUtil.cleanDigits(value);
 		if (digitsOnly.length() > 4) {
 			digitsOnly = digitsOnly.substring(0, 4);
 		}
@@ -116,33 +81,30 @@ public class BalanceInquiryComposer extends SelectorComposer<Component> {
 	}
 
 	private void fetchBalance(String pin) {
-		try {
-			// Encrypt PIN
-			String encryptedPin = pinEncryptionService.encryptPin(pin);
+		executeTransaction(() -> {
+			try {
+				// Encrypt PIN
+				String encryptedPin = encryptPin(pin);
 
-			// Create balance request
-			BalanceRequest request = BalanceRequest.newBuilder()
-					.setSessionToken(atmSessionManager.getSessionToken())
-					.setEncryptedPin(encryptedPin)
-					.build();
+				// Create balance request
+				BalanceRequest request = BalanceRequest.newBuilder()
+						.setSessionToken(atmSessionManager.getSessionToken())
+						.setEncryptedPin(encryptedPin)
+						.build();
 
-			// Call Gateway API
-			BalanceResponse response = gatewayGrpcClient.getBalance(request);
+				// Call Gateway API
+				BalanceResponse response = gatewayGrpcClient.getBalance(request);
 
-			// Display balance information
-			displayBalance(response);
+				// Display balance information
+				displayBalance(response);
 
-			// Clear PIN
-			pinBox.setValue("");
+				// Clear PIN
+				pinBox.setValue("");
 
-		} catch (AuthenticationException e) {
-			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
-		} catch (NetworkException e) {
-			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
-		} catch (Exception e) {
-			AtmMessageBox.showError("Error fetching balance: " + e.getMessage(), "Error");
-			e.printStackTrace();
-		}
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
+		});
 	}
 
 	private void displayBalance(BalanceResponse response) {

@@ -5,29 +5,16 @@ import java.util.List;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
-import org.zkoss.zk.ui.select.SelectorComposer;
 import org.zkoss.zk.ui.select.annotation.Listen;
 import org.zkoss.zk.ui.select.annotation.Wire;
-import org.zkoss.zk.ui.select.annotation.VariableResolver;
-import org.zkoss.zk.ui.select.annotation.WireVariable;
-import org.zkoss.zkplus.spring.DelegatingVariableResolver;
 import org.zkoss.zul.Combobox;
-import org.zkoss.zul.Hbox;
-import org.zkoss.zul.Label;
 import org.zkoss.zul.Listbox;
 import org.zkoss.zul.Listcell;
 import org.zkoss.zul.Listitem;
 import org.zkoss.zul.ListitemRenderer;
-import org.zkoss.zul.ListModelList;
 import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vbox;
 
-import com.finsync.bsync_atm.logic.exception.AuthenticationException;
-import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.IAtmSessionManager;
-import com.finsync.bsync_atm.logic.service.GatewayGrpcClient;
-import com.finsync.bsync_atm.logic.service.PinEncryptionService;
-import com.finsync.bsync_atm.ui.macros.Numpad;
 import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementResponse;
@@ -37,18 +24,11 @@ import com.finsync.bankingsystem.gateway.grpc.atm.MiniStatementTransaction;
  * Mini Statement page composer - displays transaction history after PIN
  * verification.
  */
-@VariableResolver(DelegatingVariableResolver.class)
-public class MiniStatementComposer extends SelectorComposer<Component> {
+public class MiniStatementComposer extends TransactionComposer {
     private static final long serialVersionUID = 1L;
 
     @Wire
     private Textbox pinBox;
-
-    @Wire
-    private Hbox backBtn;
-
-    @Wire
-    private Numpad mainNumpad;
 
     @Wire
     private Vbox pinInputSection;
@@ -60,57 +40,27 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
     private Listbox transactionList;
 
     @Wire
-    private Label accountNumberLabel;
-
-    @WireVariable
-    private IAtmSessionManager atmSessionManager;
-
-    @WireVariable
-    private GatewayGrpcClient gatewayGrpcClient;
-
-    @WireVariable
-    private PinEncryptionService pinEncryptionService;
-
-    @Wire
     private Combobox daysSelector;
 
     @Override
-    public void doAfterCompose(Component comp) throws Exception {
-        super.doAfterCompose(comp);
-
-        // Check authentication
-        if (!atmSessionManager.isAuthenticated()) {
-            Executions.sendRedirect("virtual-card-login.zul");
-            return;
-        }
-
+    public void doAfterComposeAuthenticated(Component comp) throws Exception {
         // Set initial numpad target
-        if (mainNumpad != null) {
-            mainNumpad.setDynamicProperty("targetId", "pinBox");
-        }
+        setNumpadTarget("pinBox");
 
-        // Set item renderer for transactions
         if (transactionList != null) {
             transactionList.setItemRenderer(new TransactionListitemRenderer());
-        }
-
-        // Set default selection to "Last 30 Days" (index 1)
-        if (daysSelector != null) {
-            daysSelector.setSelectedIndex(1);
         }
     }
 
     @Listen("onClick = #pinBox; onFocus = #pinBox")
     public void onPinBoxActivate(Event event) {
-        if (mainNumpad != null) {
-            mainNumpad.setDynamicProperty("targetId", "pinBox");
-        }
+        setNumpadTarget("pinBox");
     }
 
     @Listen("onNumpadInput = #pinBox")
     public void onPinInput(Event event) {
         String value = pinBox.getValue();
-        String digitsOnly = value.replaceAll("[^0-9]", "");
+        String digitsOnly = FormatUtil.cleanDigits(value);
         if (digitsOnly.length() > 4) {
             digitsOnly = digitsOnly.substring(0, 4);
         }
@@ -127,115 +77,96 @@ public class MiniStatementComposer extends SelectorComposer<Component> {
             return;
         }
 
-        int daysAgo = getDaysAgoFromSelector();
-        fetchMiniStatement(pin, daysAgo);
+        // Process statement request
+        fetchMiniStatement(pin, getDaysAgoFromSelector());
     }
 
-    @Listen("onChange = #daysSelector")
+    @Listen("onSelect = #daysSelector")
     public void onDaysChange(Event event) {
-        // User selected a new date range - could trigger auto-refresh if PIN already
-        // entered
-        // For now, just logging the change
+        // Refresh logic if needed in future
     }
 
     private int getDaysAgoFromSelector() {
         if (daysSelector != null && daysSelector.getSelectedItem() != null) {
+            String val = daysSelector.getSelectedItem().getValue();
             try {
-                return Integer.parseInt(daysSelector.getSelectedItem().getValue().toString());
+                return Integer.parseInt(val);
             } catch (NumberFormatException e) {
-                return 30; // Default fallback
+                return 30; // default
             }
         }
-        return 30; // Default
+        return 30;
     }
 
     private void fetchMiniStatement(String pin, int daysAgo) {
-        try {
-            // Encrypt PIN
-            String encryptedPin = pinEncryptionService.encryptPin(pin);
+        executeTransaction(() -> {
+            try {
+                // Encrypt PIN
+                String encryptedPin = encryptPin(pin);
 
-            // Call Gateway API
-            MiniStatementResponse response = gatewayGrpcClient.getMiniStatement(
-                    atmSessionManager.getSessionToken(),
-                    encryptedPin,
-                    daysAgo);
+                // Call Gateway API
+                MiniStatementResponse response = gatewayGrpcClient.getMiniStatement(
+                        atmSessionManager.getSessionToken(),
+                        encryptedPin,
+                        daysAgo);
 
-            if (response != null) {
+                // Display statement
                 displayStatement(response);
-                pinBox.setValue("");
-            }
 
-        } catch (AuthenticationException e) {
-            AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
-        } catch (NetworkException e) {
-            AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
-        } catch (Exception e) {
-            AtmMessageBox.showError("Error fetching statement: " + e.getMessage(), "Error");
-            e.printStackTrace();
-        }
+                // Clear PIN
+                pinBox.setValue("");
+
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
     }
 
     private void displayStatement(MiniStatementResponse response) {
-        List<MiniStatementTransaction> transactions = response.getTransactionsList();
-
-        if (transactions.isEmpty()) {
-            AtmMessageBox.showInfo("No transactions found for the selected period.", "Info");
-        } else {
-            // Use ListModel for better data management
-            ListModelList<MiniStatementTransaction> model = new ListModelList<>(transactions);
-            transactionList.setModel(model);
-        }
-
-        if (accountNumberLabel != null && atmSessionManager.getAuthResponse() != null) {
-            accountNumberLabel
-                    .setValue("Account: " + atmSessionManager.getAuthResponse().getAccountNumber());
-        }
-
-        // Toggle Visibility
+        // Hide PIN section
         if (pinInputSection != null)
             pinInputSection.setVisible(false);
         if (statementDisplaySection != null)
             statementDisplaySection.setVisible(true);
+
+        // Render list
+        if (transactionList != null) {
+            List<MiniStatementTransaction> txns = response.getTransactionsList();
+            org.zkoss.zul.ListModelList<MiniStatementTransaction> model = new org.zkoss.zul.ListModelList<>(txns);
+            transactionList.setModel(model);
+        }
     }
 
     /**
      * Custom ListitemRenderer for MiniStatementTransaction
-     * Following ZK best practices for separating data from presentation
      */
-    private static class TransactionListitemRenderer implements ListitemRenderer<MiniStatementTransaction> {
+    public static class TransactionListitemRenderer implements ListitemRenderer<MiniStatementTransaction> {
         @Override
         public void render(Listitem item, MiniStatementTransaction txn, int index) throws Exception {
             // Date
+            // Date
             new Listcell(txn.getDate()).setParent(item);
 
-            // Narration
+            // Description
             new Listcell(txn.getNarration()).setParent(item);
 
-            // Reference Number
-            new Listcell(txn.getReferenceNumber()).setParent(item);
-
-            // Amount (Styled based on DR/CR)
-            String amountStr = FormatUtil.formatAmount(Math.abs(txn.getAmount().getValue()));
-            Listcell amountCell = new Listcell();
-
-            if ("DR".equalsIgnoreCase(txn.getTransactionType())) {
-                amountCell.setLabel("- " + amountStr);
-                amountCell.setStyle("color: #FF5252; font-weight: bold;");
+            // Amount
+            Listcell amountCell = new Listcell(FormatUtil.formatAmount(txn.getAmount().getValue()));
+            if ("CREDIT".equalsIgnoreCase(txn.getTransactionType())) {
+                amountCell.setStyle("color: green;");
             } else {
-                amountCell.setLabel("+ " + amountStr);
-                amountCell.setStyle("color: #4CAF50; font-weight: bold;");
+                amountCell.setStyle("color: red;");
             }
             amountCell.setParent(item);
 
-            // Balance
-            String balanceStr = FormatUtil.formatAmount(txn.getBalance().getValue());
-            new Listcell(balanceStr).setParent(item);
+            // Ref No
+            new Listcell(txn.getReferenceNumber()).setParent(item);
         }
     }
 
     @Listen("onClick = #printBtn")
     public void onPrint(Event event) {
-        AtmMessageBox.showInfo("Statement printed successfully (PDF download simulation).", "Print Statement");
+        AtmMessageBox.showInfo("Printing receipt...", "Print");
     }
 
     @Listen("onClick = #backBtn")

@@ -2,7 +2,6 @@ package com.finsync.bsync_atm.ui.pages;
 
 import java.util.UUID;
 
-import org.zkoss.zk.ui.select.annotation.WireVariable;
 import org.zkoss.zk.ui.Component;
 import org.zkoss.zk.ui.Executions;
 import org.zkoss.zk.ui.event.Event;
@@ -15,31 +14,16 @@ import org.zkoss.zul.Textbox;
 import org.zkoss.zul.Vlayout;
 import org.zkoss.zul.Window;
 
-import com.finsync.bsync_atm.logic.exception.AuthenticationException;
-import com.finsync.bsync_atm.logic.exception.NetworkException;
-import com.finsync.bsync_atm.logic.service.PinEncryptionService;
-import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bankingsystem.gateway.grpc.atm.Amount;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransactionStatus;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransferRequest;
 import com.finsync.bankingsystem.gateway.grpc.atm.TransferResponse;
+import com.finsync.bsync_atm.ui.util.AtmMessageBox;
 import com.finsync.bsync_atm.ui.util.FormatUtil;
 
-public class FundTransferComposer extends BaseComposer<Component> {
+public class FundTransferComposer extends TransactionComposer {
 
 	private static final long serialVersionUID = 1L;
-
-	@WireVariable
-	private PinEncryptionService pinEncryptionService;
-
-	@Wire
-	private com.finsync.bsync_atm.ui.macros.Numpad mainNumpad;
-
-	protected void setNumpadTarget(String targetId) {
-		if (mainNumpad != null) {
-			mainNumpad.setDynamicProperty("targetId", targetId);
-		}
-	}
 
 	@Wire
 	private Window keyboardWin;
@@ -186,16 +170,11 @@ public class FundTransferComposer extends BaseComposer<Component> {
 			String remarks = remarksBox.getValue(); // Optional - verify where to put remarks if Proto allows
 
 			// Build Request
-			// Assuming TransferRequest has these fields based on standard proto patterns
-			// Check if setRecipientIfscCode or setRecipientIfsc exists. Using
-			// setRecipientIfscCode as safer bet.
-			// Or check with what AtmGrpcServiceImpl expects.
-			// If errors update later.
 			TransferRequest request = TransferRequest.newBuilder()
 					.setSessionToken(atmSessionManager.getSessionToken())
 					.setEncryptedPin(encryptedPin)
 					.setRecipientAccountNumber(recipientAccount)
-					.setRecipientIfsc(recipientIfsc) // Corrected from setRecipientIfscCode
+					.setRecipientIfsc(recipientIfsc)
 					.setRemarks(remarks)
 					.setAmount(Amount.newBuilder().setValue(amount).setCurrency("INR").build())
 					.setIdempotencyKey(UUID.randomUUID().toString())
@@ -218,13 +197,8 @@ public class FundTransferComposer extends BaseComposer<Component> {
 						"Transaction Failed");
 			}
 
-		} catch (AuthenticationException e) {
-			AtmMessageBox.showError("Authentication failed: " + e.getMessage(), "Error");
-		} catch (NetworkException e) {
-			AtmMessageBox.showError("Network error: " + e.getMessage(), "Error");
 		} catch (Exception e) {
-			AtmMessageBox.showError("Error processing transfer: " + e.getMessage(), "Error");
-			e.printStackTrace();
+			handleTransactionError(e);
 		}
 	}
 
@@ -348,7 +322,7 @@ public class FundTransferComposer extends BaseComposer<Component> {
 	@Listen("onNumpadInput = #pinBox")
 	public void onPinInput(Event event) {
 		String value = pinBox.getValue();
-		String digitsOnly = value.replaceAll("[^0-9]", "");
+		String digitsOnly = FormatUtil.cleanDigits(value);
 		if (digitsOnly.length() > 4) {
 			digitsOnly = digitsOnly.substring(0, 4);
 		}
