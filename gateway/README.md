@@ -37,10 +37,3 @@ This project implements a secure ATM ↔ CBS (Core Banking System) communication
 - Account status validation
 - Failed PIN attempt tracking (auto-block after 3 attempts)
 
-## REST API Endpoints
-
-Comming soon
-
-
-TODO:
-

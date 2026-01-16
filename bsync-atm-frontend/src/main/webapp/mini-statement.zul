@@ -51,7 +51,7 @@
 					<label value="${labels.ministatement.header}" sclass="accHolder"/>
 					<label id="accountNumberLabel" value="${labels.ministatement.account.label} ***********"/>
 				</vbox>
-				<hbox align="center" style="cursor:pointer" id="backBtn">
+				<hbox align="center" style="cursor:pointer" id="backBtn1">
 					<image src="/assets/back.svg" class="icon18"/>
 					<label value="${labels.ministatement.back}"/>
 				</hbox>

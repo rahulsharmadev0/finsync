@@ -1,12 +1,5 @@
-# ATM Transaction Flow Analysis - Executive Summary
-
-## Document Overview
-
-A comprehensive **1,294-line deep analysis report** of the ATM transaction flow in the FinSync Banking System Gateway has been generated. The report is available at:
-
-📄 **[ATM_TRANSACTION_FLOW_ANALYSIS.md](ATM_TRANSACTION_FLOW_ANALYSIS.md)**
-
----
+# ATM Transaction Flow Analysis
+This document provides a comprehensive analysis of the ATM transaction flow architecture implemented in the FinSync banking demo system. It covers the key components, design patterns, and transaction processing steps involved in handling ATM withdrawal requests.
 
 ## What's Covered
 

@@ -23,9 +23,6 @@ mvn clean install -f otp-module/pom.xml -DskipTests
 echo "[5/9] Building Doc Reporting Module..."
 mvn clean install -f doc-reporting-module/pom.xml -DskipTests
 
-echo "[6/9] Building Validator Suite..."
-mvn clean install -f validatorsuite/pom.xml -DskipTests
-
 # 2. Build Services
 echo "[7/9] Building Gateway Service..."
 mvn clean package -f gateway/pom.xml -DskipTests

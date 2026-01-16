@@ -1,8 +1,0 @@
-<zk>
-    <window title="Hello ZK" border="normal" width="300px" position="center,center" mode="overlapped">
-        <vlayout>
-            <label value="Hello World! Welcome to Netbanking Portal." />
-            <button label="Click Me" onClick='Messagebox.show("Setup Successful!")' />
-        </vlayout>
-    </window>
-</zk>

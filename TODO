@@ -1,361 +1,150 @@
-# TODO
+# OTP Module Integration - Banking Gateway
+
+## Project Overview
 
-1. Working on mini-statement feature
-2. ATM ui improvements
-3. Add Otp verification on pin change
-4. Add mini-statement pdf download
-5. Add mini-statement pdf send via email
+The OTP module (RFC6238 TOTP/HOTP) is production-ready and must be integrated into three critical banking operations: **cash withdrawal, PIN change, and fund transfer**. Current system validates encrypted PIN but lacks two-factor verification for sensitive transactions.
+
+## Integration Points
+
+### 1. GATEWAY - OTP Module Dependency
+
+ - [ ] Add OTP module as Maven dependency in gateway/pom.xml
+ - [ ] Configure OTP library in gateway pom.xml: <dependency><groupId>com.rahulsharmadev.otp</groupId><artifactId>otp-module</artifactId><version>1.0.0</version></dependency>
+ - [ ] Verify Java 17+ compatibility (gateway uses Java 21)
+
+### 2. OTP Service Creation
 
----
+ - [ ] Create OtpService in gateway/src/main/java/com/finsync/bankingsystem/gateway/feature/otp/
+ - [ ] Implement methods:
 
----
+- generateOtpSecret(cardNumber) - Create TOTP secret on card setup
+- generateOtp(cardNumber) - Generate 6-digit TOTP for current timestamp
+- verifyOtp(cardNumber, userCode, drift) - Verify OTP with time window tolerance (±1 step = 30 seconds)
+- storeOtpSecret(cardNumber, secret) - Persist encrypted secret in database
+- retrieveOtpSecret(cardNumber) - Fetch from secure storage
 
----
+### 3. Database Schema Enhancement
 
-Your task is to design and help implement/integrate features given below in current project.
+ - [ ] Extend Card entity with OTP fields:
 
-========================
-ATM FEATURES OVERVIEW
-========================
+- otpSecret (String, encrypted TOTP secret in Base32)
+- otpEnabled (Boolean, default false)
+- otpBackupCodes (List, regenerated after use)
+- otpLastUsed (Long, prevent replay attacks)
+   - [ ] Create database migration: V3_AddOtpFieldsToCard.sql
+   - [ ] Add indices on card_number for OTP lookups
 
-The ATM Server manages multiple ATM machines concurrently.
+### 4. Withdrawal Operation - OTP Integration
 
-Key rules:
+ - [ ] Modify AtmTransactionService.withdraw():
 
-- Each ATM machine operates in its own **independent session**.
-- The server maintains **session,state and lifecycle per ATM machine**.
-- Exactly:
-  > 1 ZK Session = 1 ATM Machine
-- Each session allows **only one Desktop (UI screen)**.
-- No Desktop sharing or multi-tab behavior is allowed.
+- After PIN validation, require OTP verification
+- Call otpService.generateOtp(cardNumber) and send to registered device/email
+- Add OTP field to WithdrawRequestDto
+- Validate OTP before funds debit using otpService.verifyOtp()
+- Log OTP verification attempts for audit trail
+   - [ ] Update WithdrawComposer (ATM frontend):
+- Add OTP prompt screen after PIN entry
+- Display "OTP sent to registered device"
+- Implement OTP input field (6 digits)
+- Show 30-second countdown timer
+- Handle OTP timeout and retry logic
+
+### 5. PIN Change Operation - OTP Integration
+
+ - [ ] Modify AtmTransactionService.changePIN():
+
+- Require OTP verification before PIN change
+- Flow: Validate old PIN → Generate OTP → Verify OTP → Update PIN
+- Call otpService.verifyOtp() with user-entered OTP
+- Implement replay protection (check otpLastUsed timestamp)
+   - [ ] Update InternalPinChangeStep.execute():
+- Add OTP validation step before cardService.changePin()
+- Throw exception if OTP invalid/expired
+   - [ ] Update PinChangeComposer (ATM frontend):
+- Add OTP entry screen between old/new PIN and confirmation
+- Display OTP delivery confirmation
+
+### 6. Fund Transfer Operation - OTP Integration
+
+ - [ ] Modify AtmTransactionService.transfer():
+
+- Add OTP requirement for all fund transfers
+- Implement OTP prompt after amount and recipient entry
+- Validate OTP before executing transfer step
+- Log transfer + OTP verification for compliance
+   - [ ] Update transfer execution steps:
+- Add OTP validation check in step pipeline
+- Pass OTP status through AtmExecutionContext
+   - [ ] Update FundTransferComposer (ATM frontend):
+- Insert OTP entry screen before final confirmation
+- Display transfer summary with OTP countdown
+
+## Security Considerations
+
+ - [ ] Use TOTP (time-based) over HOTP for better security
+ - [ ] Implement 6-digit OTP with 30-second window (default)
+ - [ ] Store OTP secret encrypted with HSM or key vault
+ - [ ] Prevent OTP reuse within 30-second period (otpLastUsed)
+ - [ ] Implement rate limiting: max 3 OTP attempts per transaction
+ - [ ] Log all OTP generation/verification events for audit
+ - [ ] Create backup codes (8 codes) for account recovery
+ - [ ] Disable OTP request display in logs (masked logging)
+
+## OTP Secret Management
+
+ - [ ] On card issuance: Generate 32-character Base32 secret
+ - [ ] Option 1 - User Setup: Display QR code for Google Authenticator setup
+ - [ ] Option 2 - System Setup: Generate and display recovery codes
+ - [ ] Store encrypted in Card table + OTP secrets vault
+ - [ ] Support secret regeneration after card replacement
+
+## DTOs & Proto Updates
 
-========================
-ATM LIFECYCLE & WORKFLOW
-========================
+ - [ ] Add to WithdrawRequestDto: String otp (optional, required after first PIN validation)
+ - [ ] Add to PinChangeRequestDto: String otp
+ - [ ] Add to TransferRequestDto: String otp
+ - [ ] Update proto definitions (atm_service.proto):
 
-Possible States: ONLINE/OFFLINE/MAINTENANCE/OUT_OF_SERVICE
-Initial State: OFFLINE
+- Add otp field to WithdrawRequest
+- Add otp field to PinChangeRequest
+- Add otp field to TransferRequest
 
-Engineer Login Flow:
+## Frontend OTP Delivery
 
-1. Engineer logs in using bank-provided credentials (username & password)
-   NOTES: Currently Objective is to setup hardcoded credentials in `AtmUserDetailsService.java` and role description in `applicationContext-security.xml`.
-2. After login:
-   - If the ATM machine is NOT connected to any Bank ATM record:
-     - Fetch available ATM records from Bank system.
-     - Display selectable ATM list.
-     - Engineer selects one ATM to bind this machine.
-   - If already connected:
-     - Redirect to Engineer Dashboard.
+ - [ ] Implement OTP delivery mechanism:
 
-Once ATM is successfully connected:
+- Option A: SMS to registered mobile
+- Option B: Email to registered email
+- Option C: In-app push notification
+- Option D: Hardware token (Google Authenticator)
+   - [ ] Update OtpService.sendOtp() to integrate with delivery service
+   - [ ] Create OtpDeliveryService for multi-channel support
 
-- ATM becomes operational.
-- Public ATM screens become available (card login, menu, withdrawal, etc.).
+## Error Handling
 
-========================
-SECURITY & ACCESS CONTROL
-========================
+ - [ ] Create OTP-specific exceptions:
 
-Path: /secure/\*\*
-Access: ROLE_ENGINEER
-Purpose:
+- OtpNotEnabledException - OTP not set up for card
+- InvalidOtpException - Code mismatch
+- OtpExpiredException - Code older than 30 seconds
+- OtpRateLimitExceededException - Too many attempts
+- OtpSecretNotFoundException - Missing/corrupted secret
+   - [ ] Handle graceful degradation (fall back to PIN-only if OTP fails)
+   - [ ] Provide user-friendly error messages
 
-- Engineer-only pages (dashboard, logs, configuration, maintenance)
+## Testing Requirements
 
-Path: /secure/login.zul
-Access: IS_AUTHENTICATED_ANONYMOUSLY
-Purpose:
+ - [ ] Unit tests for OtpService (generate, verify logic)
+ - [ ] Integration tests: OTP generation + verification flow
+ - [ ] Test time window tolerance (current ± 1 time-step)
+ - [ ] Test replay attack prevention (otpLastUsed)
+ - [ ] Test with gateway, card-network, and frontend components
+ - [ ] Verify OTP module tests still pass with integration code
 
-- Engineer login page
+## Documentation
 
-Path: /{xyz}.zul
-Access: IS_AUTHENTICATED_ANONYMOUSLY
-Purpose:
-
-- Public ATM pages:
-  - Card login
-  - Main menu
-  - Withdraw
-  - Deposit
-  - Balance inquiry
-  - Mini statement
-  - PIN change ......more
-
-========================
-ENGINEER DASHBOARD REQUIREMENTS
-========================
-
-The Engineer Dashboard must display:
-
-1. ATM Metadata
-
-   - ATM ID
-   - Location
-   - ATM Type: ENUM('ONSITE', 'OFFSITE')
-   - ATM Status: ENUM('ONLINE', 'OFFLINE', 'MAINTENANCE', 'OUT_OF_SERVICE')
-   - Acquirer bank name
-   - IFSC code
-
-2. Cash & Capability Details
-
-   - current_cash_balance
-   - total_cash_capacity
-   - cash_withdrawal_enabled
-   - cash_deposit_enabled
-   - balance_inquiry_enabled
-   - mini_statement_enabled
-   - pin_change_enabled
-
-3. Maintenance Information
-
-   - last_maintenance_at
-   - next_maintenance_at
-   - last_cash_refilled_at
-
-4. Activity Logs
-   - Engineer login events
-   - Card login events
-   - Transactions (withdraw, deposit, balance inquiry, mini statement)
-   - Errors and exceptions
-
----
-
-# ✅ Banking Gateway
-
-_(System of Record / Source of Truth)_
-
-## 🎯 RESPONSIBILITIES (MUST DO)
-
-### 1. ATM Identity & Ownership
-
-- Create ATM entities
-- Maintain **unique ATM ID**
-- Define:
-
-  - Location
-  - ATM type (ONSITE / OFFSITE)
-  - Acquirer bank & IFSC
-
-- Ensure **one ATM entity cannot be bound to multiple machines**
-
----
-
-### 2. ATM Binding Authority
-
-- Validate ATM binding requests from ATM Server
-- Enforce:
-
-  - One active binding per ATM
-
-- Issue **binding token / certificate**
-- Maintain binding lifecycle
-
----
-
-### 3. Core Banking Logic
-
-- Card validation, PIN verification, Balance checks, Debit / Credit operations, Transaction authorization & settlement
-  .....etc
-- 👉 **All money movement lives here**
-
----
-
-### 5. Compliance, Audit & Logs
-
-- Immutable transaction logs
-- Engineer action audit
-- Regulatory reporting
-- Reconciliation & dispute handling
-
----
-
-### 6. Heavy / Sensitive Operations
-
-- Generate mini-statement data
-- Generate PDFs
-- Email / SMS notifications
-- OTP generation & verification
-
----
-
-## 🚫 NOT RESPONSIBILITIES (MUST NEVER DO)
-
-- ❌ Render UI
-- ❌ Maintain UI state
-- ❌ Track per-screen workflow
-- ❌ Know which screen the ATM is on
-- ❌ Handle ZK Session / Desktop
-- ❌ Cache live ATM cash state
-- ❌ Decide ATM UI navigation
-
----
-
----
-
-# ✅ ATM Server
-
-_(Stateful Edge / Atm Brain)_
-
-## 🎯 RESPONSIBILITIES (MUST DO)
-
-### 1. ATM Runtime Lifecycle
-
-- Boot lifecycle
-- Engineer mode vs Public mode
-- Maintain **ATM finite state machine**
-- Transition ATM between:
-
-  - NOT_READY
-  - UNBOUND
-  - OPERATIONAL
-  - MAINTENANCE
-  - OUT_OF_SERVICE
-
----
-
-### 2. Session Ownership
-
-- Enforce:
-
-  ```
-  1 ZK Session(Internally handle 1 Thread) = 1 ATM Machine
-  ```
-
-- Ensure **session isolation per ATM**
-
----
-
-### 3. UI Rendering (ZK Strength)
-
-- Server-side rendering of ATM screens
-- Engineer dashboard UI
-- Public ATM UI:
-
-  - Card login
-  - Menu
-  - Withdraw
-  - Mini statement
-  - PIN change
-  - ...more
-
-👉 UI logic lives **only here**
-
----
-
-### 4. Necessory Responsibilities
-
-#### 1. Orchestration Layer [Implemented already]
-
-- Act as **command coordinator**:
-
-  - Collect input
-  - Validate format
-  - Call Banking Gateway
-  - Handle response
-
-- Manage retries & timeouts
-- Translate gateway responses → UI states
-
-#### 2. Current Note (Denomination) Management
-
-- Track available denominations
-- Dispense correct notes for withdrawal
-- Update note counts post-transaction
-- Decline transactions if insufficient notes
-- Via Engineer UI: allow note replenishment
-
-#### 3. Logging & Diagnostics
-
-- Loging of all ATM activities
-- Transaction logs (categories by type - withdraw, deposit, balance inquiry, mini statement)
-- Card login & attempts
-
-Note: Engineer authentication (via Spring Security)
-
-## 🚫 NOT RESPONSIBILITIES (MUST NEVER DO)
-
-- ❌ Create ATM entities
-- ❌ Decide ATM ownership
-- ❌ Perform debit/credit
-- ❌ Validate PIN correctness
-- ❌ Generate OTP
-- ❌ Generate mini-statement data
-- ❌ Decide transaction success
-- ❌ Act as source of financial truth
-
----
-
-Deep understand the current analysis report and how it implement
-
----
-
-ATM FLow:
-
-Initial State: NOT_READY
-means ATM session is just started and not bound to any ATM entity at server side.
-
-What displayed on ATM screen: Engineer Login Page
-
-After engineer login:
-
-Insted of navigate to Dashboard it should Navigate to Select ATM Page because ATM is not bound to any ATM entity at server side.
-
-Select ATM Page Flow:
-
-1. Fetch available ATM records from Bank system.
-
-2. Display selectable ATM list.
-
-3. Engineer selects one ATM to bind this atm machine.
-
-4. After selection and confirmation button click, redirect to Engineer Dashboard.
-
-Engineer Dashboard Flow:
-
-1. Display ATM metadata.
-2. Display cash & capability details.
-3. Display maintenance information.
-
-Engineer Dashboard UI:
-Have Top Bar and Bottom Bar.
-
-Top Bar: Have Navigation buttons for pages like Logs,,.
-Bottom Bar: have Logout button at left side and Engineer name at right side (css property: justify-content: space-between).
-
---
-you have to ensure that server expose the right and points via gRPC and client consume it.
-
----
-
-Major changes:
-Currently:
-Currently ATM id, branchCode(ifsc code) from atm.properties file.
-
-After:
-ATM id, branchCode(ifsc code) given by banking server at binding time.
-
----
-
-```sql
-atm_binding (
-  atm_id        PK,
-  machine_id    UNIQUE,
-  binding_status ENUM('BOUND', 'UNBOUND'),
-  bound_at TIMESTAMP
-)
-```
-
-Make sure this guarantees:
-
-- ❌ Two machines cannot bind to the same ATM
-- ❌ One machine cannot bind to two ATMs
-
-## 🧩 Final Truth Table
-
-| Gateway Status | Binding | Result             |
-| -------------- | ------- | ------------------ |
-| ONLINE         | Bound   | ✅ Serve customers |
-| MAINTENANCE    | Bound   | ❌ Engineer only   |
-| ONLINE         | Unbound | ❌ Cannot operate  |
-| OFFLINE        | Bound   | ❌ Bank blocked    |
+ - [ ] Update API contract documentation with OTP requirements
+ - [ ] Document OTP setup process for cardholders
+ - [ ] Create OTP troubleshooting guide
+ - [ ] Add OTP security architecture to HSM_INTEGRATION_GUIDE.md

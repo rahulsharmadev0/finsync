@@ -1,4 +1,4 @@
-# Banking System Database Schema Documentation
+# Banking System Database Schema
 
 ## Overview
 
